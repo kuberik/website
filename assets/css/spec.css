@@ -34,6 +34,11 @@
 .flavor + .cwin{margin-top:16px}
 #spec-win[data-flavor="kustomize"] [data-fl="helm"],#spec-win[data-flavor="helm"] [data-fl="kustomize"]{display:none!important}
 #spec-win[data-flavor="helm"] .pane-helm{grid-column:1 / -1}
+/* three Helm files sit in one row from 1024 (the longest line, the 46-character annotation key, fits its column) */
+@media(min-width:1024px){
+  #spec-win[data-flavor="helm"] .cwin-panes{grid-template-columns:minmax(0,280fr) minmax(0,300fr) minmax(0,420fr)}
+  #spec-win[data-flavor="helm"] .pane-helm{grid-column:auto;border-top:0;border-left:1px solid oklch(1 0 0/.1)}
+}
 
 @media(min-width:1200px){.pane pre{font-size:13px;line-height:22px}}
 /* four panes side by side from 1920: the claim is "this is everything", so all four stay visible. Column weights follow
@@ -46,8 +51,6 @@
   .pane:not(:first-child){border-left:1px solid oklch(1 0 0/.1)}
   .pane pre{padding:16px 12px;font-size:13px;line-height:22px}
   .pane-head{padding:0 12px}
-  #spec-win[data-flavor="helm"] .cwin-panes{grid-template-columns:minmax(0,280fr) minmax(0,280fr) minmax(0,765fr)}
-  #spec-win[data-flavor="helm"] .pane-helm{grid-column:auto}
 }
 @media(min-width:2400px){.pane pre{font-size:14px;line-height:22px;padding:20px 20px}.pane-head{padding:0 20px;font-size:14px}.cwin-head{font-size:14px}}
 
