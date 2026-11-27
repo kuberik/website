@@ -15,7 +15,7 @@
 	import Chrome from './Chrome.svelte';
 	import Cursor from './Cursor.svelte';
 	import { CHAPTERS, LOOP, chapterAt, chapterFill, chaptersFor, surfAt, moveAt, pressAt, confirmOpen, CONFIRM_SURF, tallyShown, NEW_AT, NEW_SHINE, type Surf, type Move } from './script';
-	import { PLACES, phaseOf, AUTHOR, type Phase } from './scenario';
+	import { PLACES, markOf, AUTHOR, FIX_AUTHOR, EV, type Phase } from './scenario';
 	import { waveMark } from '$lib/view-models/wave-mark';
 	import Toast from '$lib/components/Toast.svelte';
 	import Chip from '$lib/components/Chip.svelte';
@@ -31,7 +31,7 @@ import { flipRecord, flipPlay, type Pos } from './flip';
 
 	let { t, playing, userPlaying, reduced, onseek, ontoggle, onshown, eventIdx, seekN = 0 }: { t: number; playing: boolean; reduced: boolean; onseek: (chip: number) => void; ontoggle: () => void; onshown?: () => void; eventIdx: number; userPlaying: boolean; seekN?: number } = $props();
 	/* scene lane 6: `seekN` counts the reader's (and the harness's) seeks. A change of `t` without a new seek is PLAYED, however far it jumps: the phone's
-	   shorter story (item 17h) plays its kept chapters back to back, so its story clock jumps 2.4 -> 5.0 and 10.4 -> 17.9 on a played cut */
+	   shorter story (item 17h) plays its kept chapters back to back, so its story clock jumps 16.4 -> 23.9 on a played cut (gates -> all sites) */
 
 	let host: HTMLElement | undefined = $state();
 	let W = $state(1120), H = $state(640);
@@ -57,7 +57,7 @@ import { flipRecord, flipPlay, type Pos } from './flip';
 	/* the shell's sidebar is COLLAPSED (owner 2026-11-12, as Railway's): the product's own 56 px icon rail. Its 'sidebar-collapsed' key is seeded in the
 	   island's in-memory storage (stubs/island-storage.ts), never the visitor's localStorage */
 	$effect(() => { void (phone ? import('$lib/MobileTabBar.svelte').then((m) => (Tabs = m.default)) : import('$lib/Sidebar.svelte').then((m) => (Side = m.default))); });
-	$effect(() => { if (t >= 4 && !Layer) void import('$lib/components/new/ApprovalLayer.svelte').then((m) => (Layer = m.default)); });
+	$effect(() => { if (t >= EV.fix + 2 && !Layer) void import('$lib/components/new/ApprovalLayer.svelte').then((m) => (Layer = m.default)); });
 
 	/* ---- the surface: lazy chunk per surface, cut with a 120 ms out / 200 ms in cross-fade ---- */
 	let shown = $state<Surf | null>(null);
@@ -543,7 +543,7 @@ import { flipRecord, flipPlay, type Pos } from './flip';
 
 	/* ---- the NEW tag (owner 2026-11-12): the product's own chip (role "newest", the mint the product prints a current build in) on the release's line in the
 	   Builds card, from the release to the loop's end. Landing chrome placed against the product's DOM (nothing injected into it); it shines once as it lands. ---- */
-	const NEW_BUILD = '4.46.0-46';
+	const NEW_BUILD = $derived(t < EV.fix ? '4.46.0-46' : '4.47.0-47'); /* the newest build: the bad one until the fix is released */
 	let tag = $state<{ x: number; y: number } | null>(null);
 	let newRow = $state<{ x: number; y: number; w: number; h: number } | null>(null); /* lane 36 (AD r1 P2-3): the release's row carries a soft mint wash (landing chrome, like the tag): the protagonist was the quietest row on the card */
 	$effect(() => {
@@ -567,10 +567,12 @@ import { flipRecord, flipPlay, type Pos } from './flip';
 	/* scene lane 6 (owner item 17a): the chapter bar's dev · staging · prod strip, drawn with the product's own WaveMark (the environment strip's mark): a
 	   dot per tier, a pie for prod's five regions; it fills as the story's places take the build. Re-derived only when a CR changes */
 	const KIND: Record<Phase, 'notreached' | 'deploying' | 'checking' | 'done'> = { old: 'notreached', deploying: 'deploying', checking: 'checking', done: 'done' };
-	const marks = $derived.by(() => { void eventIdx; const tt = untrack(() => t); return (['dev', 'staging', 'prod'] as const).map((env) => ({ env, mark: waveMark(PLACES.filter((p) => p.env === env).map((p) => ({ state: KIND[phaseOf(p, tt)] }))) })); });
+	const marks = $derived.by(() => { void eventIdx; const tt = untrack(() => t); return (['dev', 'staging', 'prod'] as const).map((env) => ({ env, mark: waveMark(PLACES.filter((p) => p.env === env).map((p) => ({ state: KIND[markOf(p, tt)] }))) })); });
 	const chips = $derived(chaptersFor(phone));
 	/* scene lane 6 (owner item 17c): the film opens on the product's own toast for the release, then the NEW tag shines */
 	const toastOn = $derived(!reduced && t >= 0.25 && t < 2.05);
+	/* owner 2026-11-27: the fix's release lands the same way, on staging's page, as the rolled-back staging settles */
+	const fixToastOn = $derived(!reduced && t >= EV.fix + 0.1 && t < EV.fix + 1.3); /* gone before staging takes the fix (EV.stagingGo): one change at a time */
 	const fill = $derived(chapterFill(t));
 	void CHAPTERS;
 </script>
@@ -598,6 +600,7 @@ import { flipRecord, flipPlay, type Pos } from './flip';
 			</div>
 			{#if Layer && phone}<Layer />{/if}
 			<div class="film-toast"><Toast open={toastOn} tone="success" message="4.46.0-46 released" description={AUTHOR} dismissable={false} /></div>
+			<div class="film-toast"><Toast open={fixToastOn} tone="success" message="4.47.0-47 released" description={FIX_AUTHOR} dismissable={false} /></div>
 			<Cursor x={ptr.x} y={ptr.y} on={ptr.on} press={ptr.press} touch={phone} />
 		</div>
 	</div>

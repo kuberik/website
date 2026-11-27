@@ -24,7 +24,7 @@
 	].filter((b) => b.show));
 	let scroller: HTMLElement | undefined = $state();
 	$effect(() => {
-		if (!narrow || !scroller) return;
+		if ((!narrow && !tight) || !scroller) return; /* a tight bar that clips its tabs keeps the lit one in view too */
 		void bits.length; /* the tally growing narrows the scroller: centre again */
 		const el = scroller.children[litK] as HTMLElement | undefined;
 		if (el) {

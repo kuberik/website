@@ -36,6 +36,7 @@ function resolve(name: string, root: ParentNode, phone: boolean): HTMLElement | 
 		case 'approve-confirm': return q('[data-action="approve-confirm"]');
 		/* scene lane 6 (item 17b): the prod box of the page header's environment strip (staging's rollout page), and the App page's Pipeline tab */
 		case 'env-prod': return [...root.querySelectorAll<HTMLElement>('[data-env-row] [data-env-box]')].find((b) => !b.closest('.film-snap') && /^prod$/i.test(text(b.querySelector('.env-name')))) ?? null;
+		case 'env-staging': return [...root.querySelectorAll<HTMLElement>('[data-env-row] [data-env-box]')].find((b) => !b.closest('.film-snap') && /^staging$/i.test(text(b.querySelector('.env-name')))) ?? null;
 		/* 0.10.0: staging's row on the App page's Progress card (its link to staging's rollout page) */
 		case 'pipe-staging': return [...root.querySelectorAll<HTMLElement>('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && /checkout-api-staging/.test(a.getAttribute('data-stage-row') ?? '')) ?? null;
 		/* 0.10.0: the product's "Rolled back automatically" banner (CalmBanner), whole */

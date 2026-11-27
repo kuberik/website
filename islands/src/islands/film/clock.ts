@@ -3,9 +3,9 @@
  * the wait for a person is fast, the catch plays in near real time. Every CR timestamp is placed through this one map, so every age
  * or timer the product prints agrees with the chrome clock. Pure; no display strings except the clock face.
  */
-export const LOOP = 34.0; /* 0.10.0: + the rollback beat (27.4-34.0: 4.47 deploys, bakes, fails, the Rollout deploys 4.46 again; staging rolls 4.47 back by itself, held, then the 1 s dissolve) */ // /* scene lane 7 (item 17d/f): the build moves 0.5 s later (the approver's avatar holds), and the all-green Pipeline tab holds 3 s after the last wave settles (24.6) before the 1 s dissolve */ // /* scene lane 5: the all-sites beat on the App page's Pipeline tab; the last frame (every site green) holds ~1.8 s before the wrap */ /* scene lane 4: the all-sites beat is out until the App page's Pipeline tab lands (owner item 8): the loop ends as prod us-east-1's bake completes */
+export const LOOP = 34.4; /* owner 2026-11-27: the bad build's beat first (0-7.6: released, staging fails its bake, rolled back by itself), then the fix's story as it was, 6.0 s later; the all-green end holds 2.8 s, then the 1 s dissolve */
 /** [story second, minutes after 00:00]. 10:11 as the release lands, staging in minutes, the approval wait and the canary compressed, the waves fastest (lane 33) */
-const PTS: [number, number][] = [[0, 10 * 60 + 11], [4.4, 10 * 60 + 19], [9.8, 10 * 60 + 40], [17.7, 10 * 60 + 52], [24.6, 11 * 60 + 38], [27.4, 11 * 60 + 40], [27.45, 11 * 60 + 52], [34.0, 11 * 60 + 58]] /* 0.10.0: the cut to staging skips the minutes 4.47 took to be released and reach staging's bake */;
+const PTS: [number, number][] = [[0, 10 * 60 + 11], [3.2, 10 * 60 + 17], [4.8, 10 * 60 + 18], [5.8, 10 * 60 + 18.4], [7.6, 10 * 60 + 20.5], [7.65, 11 * 60 + 20], [10.4, 11 * 60 + 28], [15.8, 11 * 60 + 49], [23.7, 12 * 60 + 1], [30.6, 12 * 60 + 47], [34.4, 12 * 60 + 50]]; /* the bad build: released 10:11, rolled back 10:18 (staging's 1m bake runs near real time, so its timer never reads Finishing); the fix is released at 11:20 (the clock jumps as the chapter changes, 7.6 -> 7.65) */
 
 /** seconds after 00:00 at story second `t` (extrapolated linearly outside 0..LOOP) */
 export function clockSeconds(t: number): number {
