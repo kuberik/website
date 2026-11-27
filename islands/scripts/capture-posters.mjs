@@ -11,7 +11,7 @@
 //   .ph-center the chapter bar, centred in the box the bar's grid centres it in (cl/cr insets) + its offset; .ph-chrome the tally / play at the right;
 //   .ph-left   the left piece (clock, env strip; on the phone the tabs too, clipped where their scroller ends, an edge anchored to the panel's right).
 // Bands (BANDS, window widths): a band is shot at its widest W and serves every W above the previous band's, so a poster is never upscaled (scale <= 1)
-// and never below ~0.93. The phone (CW 390) and desktop (CW 1000) films and the chapter bar's own layouts (narrow < 600, tight < 1000) never share a band.
+// and never below ~0.93. The phone (CW 390) and desktop (CW 1000) films and the chapter bar's own layouts (narrow < 600, tight < 1100) never share a band.
 //
 // usage: node scripts/capture-posters.mjs [url]   (playwright from the dashboard's node_modules; ImageMagick `convert` for the crops and webp)
 // writes ../static/island-poster/p-<W>-<layer>-<theme>.webp and ../data/island_poster.yaml (v: the posters' content hash, the panel style, the bands).
@@ -29,8 +29,8 @@ const BANDS = [
 	[298, 340, 498, 278], [318, 360, 498, 299], [339, 381, 498, 319], [348, 390, 498, 340], /* the phone tabs scroll (clipped) below a 339.3 px window */
 	[599, 673, 638, 567],
 	[663, 737, 638, 600], [694, 768, 638, 664], /* the tight bar's tabs scroll (clipped) below a 664 px window */
-	[940, 1086, 638, 878], [999, 1145, 638, 941],
-	[1060, 1206, 638, 1000], [1118, 1264, 638, 1061],
+	[905, 1051, 638, 878], [940, 1086, 638, 906], [999, 1145, 638, 941], /* 0.10.0: six chapters: the tabs scroll (clipped) below a 906.2 px window */
+	[1060, 1206, 638, 1000], [1099, 1245, 638, 1061], [1118, 1264, 638, 1100], /* 0.10.0: the bar is tight below a 1100 px window (six chapters) */
 	[1438, 1920, 821, 1438], [1598, 2400, 912, 1598],
 ];
 /* the film's first-frame camera y (canvas px) at every window width of a band: the desktop frame lifts its page up to ~11 px so the frame's foot lands in a
