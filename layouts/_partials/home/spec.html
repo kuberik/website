@@ -8,16 +8,22 @@
   <div class="cont">
     <div class="head">
       <h2 class="title reveal" id="room-h">This is everything you write.</h2>
-      <p class="title-body reveal">Two new resources, a Rollout and a ReleaseSource. Your Flux Kustomization gets one annotation and your Deployment one <code>${VERSION}</code> placeholder. Gates and health checks are optional.</p>
+      <p class="title-body reveal">Two new resources, a Rollout and a ReleaseSource. Your Flux Kustomization or HelmRelease gets one annotation. Gates, health checks and rollback are optional.</p>
     </div>
-    <div class="cwin reveal" id="spec-win">
+    {{- /* 0.10.0: Kustomize or Helm. One switch over the window; the panes and tabs of the other flavour hide (spec.css, spec.js). */}}
+    <div class="flavor reveal" role="group" aria-label="How Flux applies my-app">
+      <button class="flavor-btn" type="button" data-flavor="kustomize" aria-pressed="true">Kustomization</button>
+      <button class="flavor-btn" type="button" data-flavor="helm" aria-pressed="false">HelmRelease</button>
+    </div>
+    <div class="cwin reveal" id="spec-win" data-flavor="kustomize">
       <div class="cwin-head">
-        <span class="cwin-dir">my-app/</span><span class="cwin-count">4 files</span>
+        <span class="cwin-dir">my-app/</span><span class="cwin-count" data-count-kustomize="4 files" data-count-helm="3 files">4 files</span>
         <div class="cwin-tabs" role="tablist" aria-label="Files in my-app/">
           <button class="cwin-tab" type="button" role="tab" id="tab-rollout" aria-controls="pane-rollout" aria-selected="true" data-tab>rollout.yaml<b class="ftag ftag-solid">Yours</b></button>
           <button class="cwin-tab" type="button" role="tab" id="tab-releasesource" aria-controls="pane-releasesource" aria-selected="false" tabindex="-1" data-tab>releasesource.yaml<b class="ftag ftag-solid">Yours</b></button>
-          <button class="cwin-tab" type="button" role="tab" id="tab-kustomization" aria-controls="pane-kustomization" aria-selected="false" tabindex="-1" data-tab>kustomization.yaml<b class="ftag">+1 annotation</b></button>
-          <button class="cwin-tab" type="button" role="tab" id="tab-deployment" aria-controls="pane-deployment" aria-selected="false" tabindex="-1" data-tab>deployment.yaml<b class="ftag">+1 placeholder</b></button>
+          <button class="cwin-tab" data-fl="kustomize" type="button" role="tab" id="tab-kustomization" aria-controls="pane-kustomization" aria-selected="false" tabindex="-1" data-tab>kustomization.yaml<b class="ftag">+1 annotation</b></button>
+          <button class="cwin-tab" data-fl="kustomize" type="button" role="tab" id="tab-deployment" aria-controls="pane-deployment" aria-selected="false" tabindex="-1" data-tab>deployment.yaml<b class="ftag">+1 placeholder</b></button>
+          <button class="cwin-tab" data-fl="helm" type="button" role="tab" id="tab-helmrelease" aria-controls="pane-helmrelease" aria-selected="false" tabindex="-1" data-tab>helmrelease.yaml<b class="ftag">+1 annotation</b></button>
         </div>
       </div>
       <div class="cwin-panes">
@@ -30,7 +36,8 @@ metadata:
 spec:
   releaseSourceRef:
     name: my-app
-  bakeTime: <span class="s">10m</span></code></pre>
+  bakeTime: <span class="s">10m</span>
+  autoRollback: {}</code></pre>
         </div>
         <div class="pane" id="pane-releasesource" aria-labelledby="tab-releasesource">
           <div class="pane-head"><span>releasesource.yaml</span><b class="ftag ftag-solid">Yours</b></div>
@@ -45,7 +52,7 @@ spec:
       semver:
         range: <span class="s">"&gt;=0.1.0"</span></code></pre>
         </div>
-        <div class="pane" id="pane-kustomization" aria-labelledby="tab-kustomization">
+        <div class="pane" data-fl="kustomize" id="pane-kustomization" aria-labelledby="tab-kustomization">
           <div class="pane-head"><span>kustomization.yaml</span><b class="ftag">+1 annotation</b></div>
 <pre tabindex="0" role="region" aria-label="kustomization.yaml"><code>apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: <span class="k">Kustomization</span>
@@ -61,7 +68,7 @@ spec:
     kind: GitRepository
     name: my-app</code></pre>
         </div>
-        <div class="pane" id="pane-deployment" aria-labelledby="tab-deployment">
+        <div class="pane" data-fl="kustomize" id="pane-deployment" aria-labelledby="tab-deployment">
           <div class="pane-head"><span>deployment.yaml</span><b class="ftag">+1 placeholder</b></div>
 <pre tabindex="0" role="region" aria-label="deployment.yaml"><code>apiVersion: apps/v1
 kind: <span class="k">Deployment</span>
@@ -72,6 +79,24 @@ spec:
       containers:
       - name: app
         image: ghcr.io/me/my-app:<span class="var">${VERSION}</span></code></pre>
+        </div>
+        <div class="pane pane-helm" data-fl="helm" id="pane-helmrelease" aria-labelledby="tab-helmrelease">
+          <div class="pane-head"><span>helmrelease.yaml</span><b class="ftag">+1 annotation</b></div>
+<pre tabindex="0" role="region" aria-label="helmrelease.yaml"><code>apiVersion: helm.toolkit.fluxcd.io/v2
+kind: <span class="k">HelmRelease</span>
+metadata:
+  name: my-app
+  annotations:
+    <span class="a">rollout.kuberik.com/values.image.tag.from:</span>
+      my-app
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: my-app
+      sourceRef:
+        kind: HelmRepository
+        name: my-charts</code></pre>
         </div>
       </div>
     </div>

@@ -9,6 +9,7 @@
   const { el } = VG;
   const f2 = KB.f2;
   KB.ICON.thumbtack = 'M9 3h6l-.75 6 3.75 3.75H6L9.75 9Z M12 12.75V21';
+  KB.ICON.undo = 'M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11';   // 0.10.0: the Rolled back chip (lucide undo-2)
 
   function markOneX(p, cx, cy, s, pie = null) {
     if (s !== 'fail') return KB.markOne(p, cx, cy, s, pie);
@@ -28,11 +29,11 @@
       page's pin banner is bg-held-tint / border-held-line / text-held), with the thumbtack glyph. Right-aligned at xr,
       centred on cy. v6j drew it as a neutral bordered pill on the card fill, the button's shape beside "Clear pin". */
   /* r8 (b22): compact = the phone header's chip (11 px word, 8 px narrower), so the header keeps 10 / 11 px gaps */
-  function pinChip(p, xr, cy, s = 'Pinned', { compact = false } = {}) {
+  function pinChip(p, xr, cy, s = 'Pinned', { compact = false, icon = 'thumbtack' } = {}) {
     const g = el('g', { class: 'c-held si-pin' }, p);
-    const fs = compact ? 11 : 12, h = 20, w = Math.round(s.length * (compact ? 6 : 6.6) + (compact ? 26 : 30)), x = xr - w, y = cy - h / 2;
+    const fs = compact ? 11 : 12, h = 20, w = s ? Math.round(s.length * (compact ? 6 : 6.6) + (compact ? 26 : 30)) : 22, x = xr - w, y = cy - h / 2;
     el('rect', { x: x + 0.5, y: y + 0.5, width: w - 1, height: h - 1, rx: 4, 'stroke-width': 1, class: 'nsl' }, g);
-    KB.icon(g, 'thumbtack', x + (compact ? 11 : 13), cy, compact ? 11 : 12, 'ic si-pin-ic');
+    KB.icon(g, icon, s ? x + (compact ? 11 : 13) : x + w / 2, cy, compact ? 11 : 12, 'ic si-pin-ic');
     const t = el('text', { x: x + (compact ? 19 : 22), y: cy + (compact ? 3.8 : 4), 'font-size': fs, 'font-weight': 500 }, g);
     t.textContent = s;
     return { g, w, x, y };

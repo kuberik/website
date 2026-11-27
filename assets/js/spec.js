@@ -36,6 +36,20 @@
       e.preventDefault(); select(j, true);
     });
   });
+  // 0.10.0: the Kustomization / HelmRelease switch. CSS hides the other flavour's tabs and panes; on the phone a hidden
+  // selected tab hands the selection to the first visible one (rollout.yaml).
+  var cnt = w.querySelector('.cwin-count');
+  Array.prototype.forEach.call(document.querySelectorAll('.flavor-btn'), function (b) {
+    b.addEventListener('click', function () {
+      var f = b.getAttribute('data-flavor');
+      w.setAttribute('data-flavor', f);
+      Array.prototype.forEach.call(document.querySelectorAll('.flavor-btn'), function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      if (cnt) cnt.textContent = cnt.getAttribute('data-count-' + f);
+      var cur = tabs.findIndex(function (t) { return t.getAttribute('aria-selected') === 'true'; });
+      var fl = cur >= 0 && tabs[cur].getAttribute('data-fl');
+      if (fl && fl !== f) select(0, false);
+    });
+  });
   roles();
   if (mq.addEventListener) mq.addEventListener('change', roles); else if (mq.addListener) mq.addListener(roles);
 })();

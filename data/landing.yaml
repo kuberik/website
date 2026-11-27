@@ -3,7 +3,7 @@
 hero:
   eyebrow: "Open source · Apache 2.0 · Works with Flux"
   h1: "Safe, hands-off deployments for Kubernetes."
-  sub: "Declare deploy windows, dependencies, canaries, smoke tests and health checks once, and Kuberik promotes every release from dev to every production region."
+  sub: "Declare deploy windows, dependencies, canaries, smoke tests and health checks once, and Kuberik promotes every release from dev to every production region, and rolls it back when it fails."
   proof: "Runs in your cluster · no agent to install"
 
 # THESIS: the two-tone statement (Linear) and the loop drawn below it. The only "special" section: it is the
@@ -42,17 +42,26 @@ features:
       links:
         - { text: "Run a canary", href: "/docs/releases/canary/" }
         - { text: "Roll out in waves", href: "/docs/releases/promote/#roll-production-out-in-waves" }
+    # Rollback (0.10.0; the seventh card, was Step in): spec.autoRollback. A failed bake deploys the newest earlier build that
+    # baked, unless a consumer's dependency sets providerRollback: Block (docs/releases/rollback.md).
+    - id: stepin
+      hue: lagoon
+      name: "Automatic rollback"
+      title: "A failed release rolls itself back."
+      body: "When a release fails its bake, Kuberik deploys the last build that baked. It won't roll back a service a running consumer still needs."
+      link: { text: "Roll back automatically", href: "/docs/releases/rollback/" }
+
     - id: health
       hue: mint
       name: "Health checks"
       title: "A release has to stay healthy for the whole bake."
-      body: "Kuberik watches your Flux Kustomization and Datadog monitors from the deploy to the end of the bake time. If one of them fails, so does the release, and it goes no further."
+      body: "Kuberik watches your Flux Kustomization or HelmRelease and your Datadog monitors from the deploy to the end of the bake time. If one of them fails, so does the release, and it goes no further."
       link: { text: "Add health checks", href: "/docs/gates/health-checks/" }
     - id: gitops
       hue: lagoon
       name: "GitOps"
       title: "Flux stays in charge of your cluster."
-      body: "Kuberik never applies manifests. It writes the new version into your Kustomization's substitutions, and Flux rolls out the Deployment and everything else that uses it."
+      body: "Kuberik never applies manifests. It writes the new version into your Kustomization or HelmRelease, and Flux rolls out everything that uses it."
       link: { text: "Connect Flux", href: "/docs/integrations/fluxcd/" }
     - id: dashboard
       hue: lagoon
@@ -66,12 +75,3 @@ features:
       title: "Every new tag becomes a release you can trace."
       body: "A ReleaseSource watches your OCI registry, orders the tags by version and records each release's digest and the git commit it was built from."
       link: { text: "Publish releases", href: "/docs/releases/publish/" }
-    # Step in (the seventh card): day-2 operation, the one person-driven story: a failed release, rolled back from the
-    # history, which pins the build (spec.wantedVersion). The full list of manual actions stays on the docs page.
-    - id: stepin
-      hue: lagoon
-      name: "Rollback"
-      title: "Step in when a release needs you."
-      body: "When a release fails, roll it back from the rollout's history; Kuberik keeps that build pinned until you clear the pin."
-      link: { text: "Roll back a release", href: "/docs/operate/manual-actions/#roll-back-to-the-previous-version" }
-

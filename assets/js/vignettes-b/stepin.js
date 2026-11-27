@@ -1,37 +1,10 @@
-/* STEP IN v6k (b19 on b18's v6j: B1 full-width canvas, S6 Pinned status chip, Baked hold 620 ms, dark bake bar; v6j by ic-designer-vignettes-b18; NEW-SECTION-SPEC.md, BRIEF-V6J.md). Composition: a cursor story on ONE object,
-   the rollout card of checkout-api in PROD us-east-1 (the section placeholder's card: header with the PROD chip and the
-   Pinned chip, a three-row release history, a footer with the note and one button). The cursor is the only other actor.
-   Claim: "Step in when a release needs you." A person acts twice: clears a pin, later rolls back. The product does the rest.
-
-   The loop never empties (BRIEF-V6J). One cycle, 8.5 s (v6k; v6j 8.0), from the resolved hold:
-     pinned on 4.45.0-45 (4.46.0-46 failed)  ->  the person clears the pin  ->  4.47.0-47 arrives at the top of the history
-     (the rows slide down one), deploys, bakes, Baked  ->  4.48.0-48 likewise  ->  4.49.0-49 arrives, deploys, bakes, and
-     FAILS (error-rate over 1%)  ->  the person rolls back to 4.48.0-48 from its row ("Roll back to this")  ->  Pinned,
-     4.48.0-48 deploys and runs, rolled back  ->  the resolved hold (rest) = the placeholder's frame, three versions on.
-   Why three builds a cycle, not two (the brief proposed: fix deploys, then the next one fails): the rest frame must equal the
-   placeholder in every cycle (Failed / Running, rolled back / Baked). With +2 a cycle, last cycle's failed build sits in row
-   three at rest and that row would read Failed, two failures on screen. +3 keeps every row truthful, and it answers the
-   "a product that always fails" worry on its own: two builds deploy and bake untouched for every one that needs a person.
-   Labels: versions advance by 3 a cycle through S.label (44/45/46 at cycle 0's rest, 47/48/49 at cycle 1's ...).
-
-   Mechanics. The history is a clipped window; each history row is ONE row object per role (role 1 = the first healthy build
-   of the cycle, 2 = the second, the one later rolled back to, 3 = the failing one). A row object lives exactly one loop: it
-   enters at the top at its shift, slides down at the next two shifts, and leaves at the bottom at its own shift one loop
-   later. Since the entering and the leaving row of a shift are the same role, the leaving one is a twin ("exit") sprite that
-   takes over from the row 0.25 s before the shift (identical pixels: same mark state, same text, same label), slides out and
-   fades; the row itself, hidden, rewrites its version label and enters at the top. No frame element ever moves or fades:
-   the card, header, dividers and footer are painted once.
-
-   New in the kit (kb-stepin.js / .css, a pure addition): the `fail` StatusMark state in the dashboard's danger hue
-   (--k-danger-*, light and dark), the thumbtack glyph, KB.pinChip, KB.button.
-   Deviations from NEW-SECTION-SPEC: the failure shows no "Retry" footer button (the row action is the one action drawn, one
-   change at a time); at 390 the row action sits at the row's right end as at 1440 (the state word beside it is "Baked",
-   short, so it fits and no row height changes); 390 keeps the reason text, as the placeholder does.
-   Loop 8.5 s (v6k, brief <= 8.5), rest 8.2 (the resolved state holds 7.92 -> 9.42 when the pin clears, 1.5 s, the longest;
-   Baked holds 0.62 s, Failed 0.7 s before the row action shows). */
+/* AUTOMATIC ROLLBACK (0.10.0, on Step in v6k: same card, same rows, same 8.5 s loop; the cursor and the pin are gone).
+   Claim: "A failed release rolls itself back." Nobody acts: two builds deploy and bake, the third FAILS its bake, and
+   Kuberik deploys the build before it again (the header's "Rolled back" chip springs in, the footer says why). The next
+   cycle's first build clears the chip. Rows, roles, exit twins and labels work exactly as in Step in v6k (git history). */
 VG.def('stepin', {
   loop: 8.5, rest: 8.2, vb: (ph) => (ph ? [326, 254] : [840, 316]),
-  label: 'The rollout card of checkout-api in prod us-east-1: when a release fails its health check, a person rolls it back from the rollout history to the build before it, and Kuberik keeps that build pinned until the person clears the pin; then new builds deploy again',
+  label: 'The rollout card of checkout-api in prod us-east-1: two builds deploy and bake, the third fails its bake, and Kuberik rolls back to the build before it on its own; then new builds deploy again',
   build(svg, id, ph) {
     const { el, w, E } = VG;
     const L = 8.5;
@@ -74,10 +47,7 @@ VG.def('stepin', {
     // (Pinned, Running, rolled back: 7.92 -> 9.95, until the pin clears) stays the longest.
     const SH = [1.70, 3.32, 4.94];                    // a build arrives at the top (rows slide 250 ms io)
     const PROG = 0.40, BAKED = 0.85, FAIL = 0.95;     // since a build's arrival: Deploying -> Baking -> Baked | Failed
-    const P1 = 1.34, A1 = 1.42;                       // press Clear pin; the pin clears
-    const HOV = 6.75, P2 = 7.09, A2 = 7.17;           // the row action shows; press; the rollback is set (Pinned)
-    const HALF = 4.5;                                 // splits the two acts (pin cleared early, rollback late)
-    const RB = A2 + 0.10, RUN = A2 + 0.60;            // 4.48 deploys; runs, rolled back
+    const RB = SH[2] + FAIL + 0.6, RUN = RB + 0.5;   // the bake fails; 600 ms later 4.48 deploys again on its own; runs, rolled back
     const DEM = SH[0] + 0.55;                         // the next cycle: once 4.47' deploys, the old rolled-back row is just Baked
     const ver = (n) => `4.${n}.0-${n}`;
     const vOf = (r) => (k) => ver(41 + 3 * k + r);    // r = 0, 1, 2; k = 1 at cycle 0's rest -> 44, 45, 46
@@ -120,8 +90,6 @@ VG.def('stepin', {
       [[0, 'act', 'dep'], [PROG, 'prog', 'bake'], [BAKED, 'rest', 'baked'], [tR2(RB), 'act', 'dep'], [tR2(RUN), 'rest', 'run'], [tR2(DEM), 'rest', 'baked']],
       [[0, 'act', 'dep'], [PROG, 'prog', 'bake'], [FAIL, 'fail', 'fail']]
     ];
-    const ACT_X = XR, ACT_LABEL = 'Roll back to this';
-    const press2 = (t) => w(t, P2, P2 + 0.04, 'out') * (1 - w(t, P2 + 0.04, P2 + 0.12, 'out'));
     for (let r = 0; r < 3; r++) {
       const tau = tauOf(r), sc = SCRIPT[r];
       const slot = (q) => -1 + D[r].reduce((a, d) => a + w(q, d, d + 0.25, 'io'), 0);
@@ -130,8 +98,6 @@ VG.def('stepin', {
       if (r === 1) {
         const tint = S.sprite({ ...rowBox, parent: row, track: (t) => { const q = tau(t); return { o: w(q, tR2(RUN), tR2(RUN) + 0.15, 'out') * (1 - w(q, tR2(DEM), tR2(DEM) + 0.15, 'in')) }; } });
         el('rect', { x: rowBox.x, y: rowBox.y, width: rowBox.w, height: rowBox.h, class: 'row-run' }, tint.g);
-        const hov = S.sprite({ ...rowBox, parent: row, track: (t) => ({ o: t > HALF ? w(t, HOV, HOV + 0.12, 'out') * (1 - w(t, RUN + 0.06, RUN + 0.19, 'in')) : 0 }) });
-        el('rect', { x: rowBox.x, y: rowBox.y, width: rowBox.w, height: rowBox.h, class: 'row-hover' }, hov.g);
       }
       const bandEnd = r === 2 ? FAIL - 0.05 : BAKED;
       const fill = (q) => (r === 2 ? w(Math.min(q, bandEnd), PROG, PROG + 0.7, 'lin') : w(q, PROG, BAKED, 'lin'));
@@ -162,13 +128,6 @@ VG.def('stepin', {
         const sp = S.sprite({ x: whatX - 2, y: ROW0 - 10, w: XR - whatX + 4, h: 20, parent: row, track: (t) => ({ o: ww(tau(t))[s] || 0 }) });
         T(sp.g, whatX, ROW0 + 4.5, WORD[s], FS, 400, wordCls(s));
       }
-      // role 2: the row's hover action, "Roll back to this" (shows when the pointer reaches the row, pressed, then leaves)
-      if (r === 1) {
-        const bh = ph ? 24 : 28, afs = ph ? 12 : 13, bw = Math.round(ACT_LABEL.length * afs * 0.54 + 24);
-        const act = S.sprite({ x: ACT_X - bw - 2, y: ROW0 - bh / 2 - 2, w: bw + 4, h: bh + 4, parent: row, origin: [ACT_X - bw / 2, ROW0],
-          track: (t) => ({ o: t > HALF ? w(t, HOV, HOV + 0.12, 'out') * (1 - w(t, A2, A2 + 0.13, 'in')) : 0, s: 1 - 0.04 * press2(t) }) });
-        KB.button(act.g, ACT_X, ROW0, ACT_LABEL, { h: bh, fs: afs });
-      }
       // the exit twin: the row's last state at slot 2; opaque from HAND - 30 ms (it overlaps the row by 3 samples, identical
       // pixels, so no compositor frame ever interpolates both at half opacity), takes over at HAND, slides out under the footer and fades (150 ms in)
       const last = sc[sc.length - 1];
@@ -178,39 +137,21 @@ VG.def('stepin', {
       T(ex.g, whatX, ROW0 + 4.5, WORD[last[2]], FS, 400, wordCls(last[2]));
     }
 
-    // ---- the header's Pinned chip: leaves when the pin clears (150 ms in), springs in (3 %) when the rollback pins
-    const pinned = (t) => (t < HALF ? 1 - w(t, A1, A1 + 0.15, 'in') : w(t, A2, A2 + 0.12, 'out'));
-    const pc = S.sprite({ x: XR - 84, y: hc - 13, w: 86, h: 26, origin: [XR - 38, hc], track: (t) => ({ o: pinned(t), s: t < HALF ? 1 - 0.04 * w(t, A1, A1 + 0.15, 'in') : 0.94 + 0.06 * w(t, A2, A2 + 0.25, 'spring') }) });
-    KB.pinChip(pc.g, XR, hc, 'Pinned', { compact: ph });
+    // ---- the header's Rolled back chip: springs in (3 %) when the rollback deploys, leaves (150 ms in) when the next build arrives
+    const E1 = SH[0] + 1;                             // splits the loop: chip leaving early, chip arriving late
+    const rb = (t) => (t < E1 ? 1 - w(t, SH[0], SH[0] + 0.15, 'in') : w(t, RB, RB + 0.12, 'out'));
+    const pc = S.sprite({ x: XR - 110, y: hc - 13, w: 112, h: 26, origin: [XR - 40, hc], track: (t) => ({ o: rb(t), s: t < E1 ? 1 - 0.04 * w(t, SH[0], SH[0] + 0.15, 'in') : 0.94 + 0.06 * w(t, RB, RB + 0.25, 'spring') }) });
+    KB.pinChip(pc.g, XR, hc, ph ? '' : 'Rolled back', { compact: ph, icon: 'undo' });
 
-    // ---- the footer: the pinned note + Clear pin, or the unpinned note
-    const press1 = (t) => w(t, P1, P1 + 0.04, 'out') * (1 - w(t, P1 + 0.04, P1 + 0.12, 'out'));
-    const pinIn = (t) => (t < HALF ? 1 - w(t, A1, A1 + 0.13, 'in') : w(t, A2 + 0.13, A2 + 0.26, 'out'));
-    const freeIn = (t) => (t < HALF ? w(t, A1 + 0.13, A1 + 0.26, 'out') : 1 - w(t, A2, A2 + 0.13, 'in'));
+    // ---- the footer: why it rolled back, or the plain note (old out 130 ms in, new in 130 ms out)
     const fy = FD + (C.y + C.h - FD) / 2;            // footer centre line
-    const nPin = S.sprite({ x: X + pad - 2, y: FD + 4, w: C.w - 2 * pad - 80, h: C.y + C.h - FD - 8, track: (t) => ({ o: pinIn(t) }) });
-    if (ph) { T(nPin.g, X + pad, fy - 4.5, 'Nothing newer deploys', 12, 400, 'subtle'); T(nPin.g, X + pad, fy + 12.5, 'until the pin is cleared.', 12, 400, 'subtle'); }
-    else T(nPin.g, X + pad, fy + 4.5, 'Nothing newer deploys until the pin is cleared.', 13, 400, 'subtle');
+    const rbIn = (t) => (t < E1 ? 1 - w(t, SH[0], SH[0] + 0.13, 'in') : w(t, RB + 0.13, RB + 0.26, 'out'));
+    const freeIn = (t) => (t < E1 ? w(t, SH[0] + 0.13, SH[0] + 0.26, 'out') : 1 - w(t, RB, RB + 0.13, 'in'));
+    const nRb = S.sprite({ x: X + pad - 2, y: FD + 4, w: C.w - 2 * pad, h: C.y + C.h - FD - 8, track: (t) => ({ o: rbIn(t) }) });
+    if (ph) { T(nRb.g, X + pad, fy - 4.5, 'The bake failed, so Kuberik', 12, 400, 'subtle'); T(nRb.g, X + pad, fy + 12.5, 'deployed the last good build.', 12, 400, 'subtle'); }
+    else T(nRb.g, X + pad, fy + 4.5, 'The bake failed, so Kuberik deployed the last build that baked.', 13, 400, 'subtle');
     const nFree = S.sprite({ x: X + pad - 2, y: FD + 4, w: C.w - 2 * pad, h: C.y + C.h - FD - 8, track: (t) => ({ o: freeIn(t) }) });
     T(nFree.g, X + pad, fy + (ph ? 4 : 4.5), 'Each build deploys once its gates pass.', ph ? 12 : 13, 400, 'subtle');
-    const btnBox = { x: XR - 96, y: fy - 19, w: 98, h: 38 };
-    const btn = S.sprite({ ...btnBox, origin: [XR - 40, fy], track: (t) => ({ o: t < HALF ? 1 - w(t, A1 + 0.04, A1 + 0.17, 'in') : w(t, A2 + 0.13, A2 + 0.26, 'out'), s: t < HALF ? 1 - 0.04 * press1(t) : 0.97 + 0.03 * w(t, A2 + 0.13, A2 + 0.35, 'spring') }) });
-    KB.button(btn.g, XR, fy, 'Clear pin', ph ? {} : { h: 34, fs: 14 });
-
-    // ---- the pointer (a person acts): enters, an eased slightly curved travel, dwells, presses, steps aside
-    const pointer = (A, B, tin, t0, t1, tp, tl, bend) => {
-      const s = S.sprite({ x: A[0] - 2, y: A[1] - 2, w: 17, h: 23, origin: [A[0], A[1]], track: (t) => {
-        if (t < tin - 0.01 || t > tl + 0.25) return { o: 0, x: 0, y: 0 };
-        const m = w(t, t0, t1, 'io'), l = w(t, tl, tl + 0.2, 'in');
-        const pr = w(t, tp, tp + 0.04, 'out') * (1 - w(t, tp + 0.04, tp + 0.12, 'out'));
-        return { x: (B[0] - A[0]) * m + Math.sin(m * Math.PI) * bend + 14 * l, y: (B[1] - A[1]) * m + 10 * l, s: 1 - 0.06 * pr, o: w(t, tin, tin + 0.12, 'out') * (1 - l) };
-      } });
-      KB.cursor(s.g, A[0], A[1]);
-    };
-    const bc = [XR - 38, fy + 2];
-    pointer(ph ? [304, 248] : [812, 306], bc, 0.45, 0.57, 1.12, P1, 1.52, ph ? 10 : 18);
-    const rc = [ACT_X - 52, ROW0 + RH + 2];
-    pointer(ph ? [308, 244] : [818, 290], rc, 6.16, 6.28, 6.84, P2, RUN + 0.06, ph ? 14 : 22);
     return S.finish(null);   // no root track: the frame never fades
   }
 });
