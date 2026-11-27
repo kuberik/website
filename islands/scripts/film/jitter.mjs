@@ -45,8 +45,8 @@ await p.evaluate(() => { window.__F.length = 20000; });
 /* events: story seconds at which something switches (cuts, covers, camera keyframes, presses, waves); read from the page's own module is not exposed, so the
    list is the script's table (kept in step with script.ts / scenario.ts) */
 const EVS = JSON.parse(process.env.EVS ?? 'null') ?? (phone
-  ? { wrap: 0, toast: 0.25, 'cut stg': 2.4, 'cam rb': 3.18, rbBake: 3.9, 'cam failing': 4.8, 'cam banner': 5.8, rbBackOk: 6.7, 'fix toast': 7.7, 'cam stagingGo': 9.18, 'cut gates': 11.0, approveOpen: 13.25, approved: 14.7, deploy: 15.8, 'cut app': 23.9, 'cut pipe': 24.8, w2Deploy: 25.6, w2Check: 26.8, w2Done: 27.9, w3Deploy: 28.1, w3Check: 29.3, w3Done: 30.4, 'cam head': 30.9, 'wrap-out': 34.4 }
-  : { wrap: 0, toast: 0.25, 'cut stg': 2.4, 'cam rb': 3.18, rbBake: 3.9, 'cam failing': 4.8, 'cam banner': 5.8, rbBackOk: 6.7, 'fix toast': 7.7, 'cam stagingGo': 9.18, 'cut gates': 11.0, approveOpen: 13.25, approved: 14.7, deploy: 15.8, 'cut overview': 16.4, step2Go: 18.5, 'cam health': 19.8, hcLat: 21.4, 'cam bake': 21.7, 'cut app': 23.9, 'cut pipe': 24.8, w2Deploy: 25.6, w2Check: 26.8, w2Done: 27.9, w3Deploy: 28.1, w3Check: 29.3, w3Done: 30.4, 'wrap-out': 34.4 });
+  ? { wrap: 0, toast: 0.25, 'cut gates': 5.0, approveOpen: 7.25, approved: 8.7, deploy: 9.8, 'cut rollback': 15.7, 'cam failing': 17.6, 'cam banner': 19.6, rbBackOk: 21.6, 'cut app': 23.7, 'wrap-out': 28.0 }
+  : { wrap: 0, toast: 0.25, 'cut stg': 2.4, 'cam stagingGo': 3.18, 'cut gates': 5.0, approveOpen: 7.25, approved: 8.7, deploy: 9.8, 'cut overview': 10.4, step2Go: 12.5, 'cam health': 13.8, hcLat: 15.4, 'cam bake': 15.7, 'cam failing': 17.6, 'cam banner': 19.6, rbBackOk: 21.6, 'cut app': 23.7, 'wrap-out': 28.0 });
 /* each event's real time = the first logged frame whose story t passed it (the wrap: t falls back) */
 const evAt = {};
 for (const [k, e] of Object.entries(EVS)) {

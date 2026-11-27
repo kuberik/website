@@ -42,7 +42,7 @@ await p.evaluate(() => {
   };
   window.__iv = setInterval(tick, 50);
 });
-const LOOP = 34.4 /* owner 2026-11-27: the bad build's rollback first, then the fix */, total = +loops * LOOP * 1000 + 3000;
+const LOOP = 28.0 /* 0.10.0: one build, rollback after the canary */, total = +loops * LOOP * 1000 + 3000;
 const pix = [];
 const start = Date.now();
 while (Date.now() - start < total) {

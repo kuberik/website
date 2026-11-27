@@ -47,9 +47,7 @@ export function surfaceProps(s: Surf, ei: number): Record<string, unknown> {
 	const keep = lastChange ? { change: lastChange, checks: null } : {};
 	if (s === 'change') return { ...keep, scenario: 'incident', checks: null };
 	if (isRollout(s)) return { ...keep, Tab: tabComp[s] };
-	/* owner 2026-11-27: the Progress tab draws the fix (its `?release=` param, the product's release switcher). Its default is the OLDEST release still in
-	   flight, and the bad build 4.46.0-46, rolled back in staging and never promoted, counts as in flight until prod runs a newer build */
-	if (s === 'app' || s === 'pipe') return { ...keep, state: 'incident', name: APP, tab: s === 'pipe' ? 'progress' : 'overview', ...(s === 'pipe' ? { release: '4.47.0-47' } : {}) };
+	if (s === 'app' || s === 'pipe') return { ...keep, state: 'incident', name: APP, tab: s === 'pipe' ? 'progress' : 'overview' };
 	return { ...keep, state: 'incident' };
 }
 const base = `/rollouts/${CLUSTER}/${NS}/${APP}`;

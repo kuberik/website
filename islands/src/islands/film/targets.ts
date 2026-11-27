@@ -36,11 +36,12 @@ function resolve(name: string, root: ParentNode, phone: boolean): HTMLElement | 
 		case 'approve-confirm': return q('[data-action="approve-confirm"]');
 		/* scene lane 6 (item 17b): the prod box of the page header's environment strip (staging's rollout page), and the App page's Pipeline tab */
 		case 'env-prod': return [...root.querySelectorAll<HTMLElement>('[data-env-row] [data-env-box]')].find((b) => !b.closest('.film-snap') && /^prod$/i.test(text(b.querySelector('.env-name')))) ?? null;
-		case 'env-staging': return [...root.querySelectorAll<HTMLElement>('[data-env-row] [data-env-box]')].find((b) => !b.closest('.film-snap') && /^staging$/i.test(text(b.querySelector('.env-name')))) ?? null;
 		/* 0.10.0: staging's row on the App page's Progress card (its link to staging's rollout page) */
 		case 'pipe-staging': return [...root.querySelectorAll<HTMLElement>('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && /checkout-api-staging/.test(a.getAttribute('data-stage-row') ?? '')) ?? null;
 		/* 0.10.0: the product's "Rolled back automatically" banner (CalmBanner), whole */
 		case 'rb-banner': return [...root.querySelectorAll<HTMLElement>('section.cb')].find((b) => !b.closest('.film-snap') && /Rolled back automatically/.test(text(b))) ?? null;
+		/* 0.10.0: the App link in a rollout page's header (its way back to the App page) */
+		case 'app-link': { const as = [...root.querySelectorAll<HTMLElement>('a[href="/apps/checkout-api"]')].filter((a) => !a.closest('.film-snap')); return as.find((a) => /^All environments$/.test(text(a))) ?? as[0] ?? null; } /* the environment strip's "All environments" (to the App page) */
 		case 'tab-pipeline': return [...root.querySelectorAll<HTMLElement>('a[title="Progress"]')].find((a) => !a.closest('.film-snap')) ?? null;
 		case 'attention': return q('[data-approve-open]')?.closest<HTMLElement>('[class*="rounded"]') ?? null;
 		case 'banner-rollback': return byText(root, 'button, a', /^Roll back$/);
@@ -70,7 +71,7 @@ function resolve(name: string, root: ParentNode, phone: boolean): HTMLElement | 
 		/* scene lane 4: the standalone Health checks card (the pipeline's Check panel has its own "Health checks" row, which is not this) */
 		case 'health-checks': { const pc = cardOf(root, /Deployment pipeline/i); const hs = [...root.querySelectorAll<HTMLElement>('h2,h3')].filter((h) => /^Health checks/i.test(text(h)) && !pc?.contains(h)); return (hs[0]?.closest('section, [data-card], .card, [class*="rounded"]') as HTMLElement | null) ?? null; }
 		/* scene lane 4 (phone): the Check step's bake, its sentence ("Bake started, monitoring for errors.") and the card under it (Health checks, Check timer and its bar) */
-		case 'bake': return byText(root, 'div,span,p,h3,h4', /^Check timer$/)?.closest<HTMLElement>('[class*="rounded"]') ?? null; /* the card under the bake sentence: Health checks, Check timer and its bar (the frame's top nudges up onto the sentence) */
+		case 'bake': return ([...root.querySelectorAll<HTMLElement>('span')].find((e) => /^Check timer$/.test(text(e)) && !e.closest('.film-snap') && e.getClientRects().length && e.getBoundingClientRect().height > 0) ?? byText(root, 'div,span,p,h3,h4', /^Check timer$/))?.closest<HTMLElement>('[class*="rounded"]') ?? null; /* 0.10.0: the laid-out one (the phone keeps a hidden copy first) */ /* the card under the bake sentence: Health checks, Check timer and its bar (the frame's top nudges up onto the sentence) */
 		/* scene lane 4 (phone): the Release approval gate card, the subject from the Approve press to every gate passing (it stays when its button leaves) */
 		case 'gate-release': return byText(root, 'div,span,p,h3,h4', /^Release approval$/)?.closest<HTMLElement>('[class*="rounded"]') ?? null;
 		/* scene lane 4: the Gates tab's graph: every gate card (staging's promotion, Release approval, Business hours) and this rollout, as one rect (the frame's foot is the lowest gate) */
