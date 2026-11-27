@@ -3,7 +3,7 @@
 # serving windows wider than the previous band's w: hb = the shot window's height, p* = the panel box, l/c/r = the pieces, cw = the canvas width,
 # mx/my = the main column's left/top in % of W, fw = the foot's width in % of W, cy = [from W, the first frame's camera y in canvas px] runs
 {
- "v": "d785121ee152",
+ "v": "e7c92b6f7cf5",
  "top": 60,
  "panel": {
   "light": {
@@ -423,12 +423,15 @@
    "py": -56,
    "pw_in": 12,
    "ph": 44,
-   "l": 826,
+   "l": 239,
    "cl": 248.16,
    "cr": 17,
-   "lclip": 55,
-   "c": null,
-   "r": 53,
+   "lclip": null,
+   "c": {
+    "w": 468,
+    "dx": -0.08
+   },
+   "r": 0,
    "cw": 1000,
    "mx": 5.6354,
    "my": 4.4199,
@@ -462,8 +465,8 @@
    "cr": 17,
    "lclip": null,
    "c": {
-    "w": 622,
-    "dx": 0.42
+    "w": 469,
+    "dx": -0.08
    },
    "r": 0,
    "cw": 1000,
@@ -567,7 +570,7 @@
    "cr": 17,
    "lclip": null,
    "c": {
-    "w": 622,
+    "w": 468,
     "dx": -0.08
    },
    "r": 0,
@@ -656,8 +659,8 @@
    "cr": 17,
    "lclip": null,
    "c": {
-    "w": 622,
-    "dx": 0.42
+    "w": 469,
+    "dx": -0.08
    },
    "r": 0,
    "cw": 1000,
@@ -777,7 +780,7 @@
    "cr": 17,
    "lclip": null,
    "c": {
-    "w": 622,
+    "w": 468,
     "dx": -0.08
    },
    "r": 0,
@@ -814,7 +817,7 @@
    "cr": 5,
    "lclip": null,
    "c": {
-    "w": 622,
+    "w": 468,
     "dx": 0
    },
    "r": 0,
@@ -863,7 +866,7 @@
    "cr": 5,
    "lclip": null,
    "c": {
-    "w": 622,
+    "w": 468,
     "dx": 0
    },
    "r": 0,
@@ -892,7 +895,7 @@
    "cr": 5,
    "lclip": null,
    "c": {
-    "w": 622,
+    "w": 468,
     "dx": 0
    },
    "r": 0,
