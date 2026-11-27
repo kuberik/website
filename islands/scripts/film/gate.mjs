@@ -95,14 +95,18 @@ const probe = (t, want = []) => p.evaluate(async ([t, want]) => { const h = docu
   const at = (el) => { if (!kc || !el || !kc.classList.contains('kc-on')) return false; const k = kc.getBoundingClientRect(), q = el.getBoundingClientRect(); return k.x >= q.left - 2 && k.x <= q.right + 2 && k.y >= q.top - 4 && k.y <= q.bottom + 4; };
   const cnt = [...g.querySelectorAll('span,div,p')].filter((e) => /^\d+ of 7\b/.test(txt(e)) && e.getClientRects().length && !e.closest('.film-snap')).pop(), cb = cnt?.getBoundingClientRect(); /* scene lane 7 (17d): the count ON SCREEN, not just in the DOM */
   const countOn = cb ? (cb.top >= m.top - 1 && cb.bottom <= m.bottom - navH + 1 && cb.left >= m.left - 1 && cb.right <= m.right + 1 ? txt(cnt) : 'off ' + Math.round(cb.top - m.top)) : 'missing';
+  /* 0.10.0: the rollback beat: the product's "Rolled back automatically" banner (CalmBanner) and staging's row on the Progress card (the cursor's target) */
+  const rbEl = [...g.querySelectorAll('section.cb')].find((b) => /Rolled back automatically/.test(txt(b)) && !b.closest('.film-snap')) ?? null;
+  const stgRow = [...r.querySelectorAll('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && /checkout-api-staging/.test(a.getAttribute('data-stage-row') ?? '')) ?? null;
   const snapOn = [...r.querySelectorAll('.film-snap')].some((e) => +getComputedStyle(e).opacity > 0.02 && getComputedStyle(e).display !== 'none');
-  return { countOn, snapOn, toast: txt(r.querySelector('.film-toast [role="status"]')), tally: r.querySelector('.fc-tally')?.getAttribute('aria-label') ?? '', envs: r.querySelector('.fc-envs')?.getAttribute('aria-label') ?? '', curPipe: at(tabP), curProd: at(envP), press: !!kc?.classList.contains('kc-press'), prodWhole, gatesWhole: inWin(gc), gatesTop: gc ? Math.round(gc.getBoundingClientRect().top) : null, hoodW: hood?.offsetWidth ?? 0, hoodCols: hood ? getComputedStyle(hood.querySelector('.hood-grid') ?? hood).gridTemplateColumns : '', apipe: txt(ap), apWhole: inWin(ap), apRect: rect(ap), surfTab: txt(g.querySelector('[aria-current="page"]')), titles, whole, newTag: !!r.querySelector('.film-new'), release: /4\.46\.0-46/.test(all) && !!r.querySelector('.film-new'), confirm: !!r.querySelector('[data-approve-confirm]'), all: all.slice(0, 4000),
+  return { rb: txt(rbEl), rbWhole: inWin(rbEl), curStg: at(stgRow), countOn, snapOn, toast: txt(r.querySelector('.film-toast [role="status"]')), tally: r.querySelector('.fc-tally')?.getAttribute('aria-label') ?? '', envs: r.querySelector('.fc-envs')?.getAttribute('aria-label') ?? '', curPipe: at(tabP), curProd: at(envP), press: !!kc?.classList.contains('kc-press'), prodWhole, gatesWhole: inWin(gc), gatesTop: gc ? Math.round(gc.getBoundingClientRect().top) : null, hoodW: hood?.offsetWidth ?? 0, hoodCols: hood ? getComputedStyle(hood.querySelector('.hood-grid') ?? hood).gridTemplateColumns : '', apipe: txt(ap), apWhole: inWin(ap), apRect: rect(ap), surfTab: txt(g.querySelector('[aria-current="page"]')), titles, whole, newTag: !!r.querySelector('.film-new'), release: /4\.46\.0-46/.test(all) && !!r.querySelector('.film-new'), confirm: !!r.querySelector('[data-approve-confirm]'), all: all.slice(0, 4000),
     pipe: txt(pipe), hc: txt(hc), hist: txt(hist), strip: [...r.querySelectorAll('[data-env-row] [data-env-box]')].map(rect).join(' '), pipeRect: rect(pipe), hcRect: rect(hc), graphRect: rect(smallest(/^Business hours$/)) }; }, [t, want]);
 const phoneRun = +w < 500;
 const B = {};
-const W = { 14.8: ['kustomization.*', 'error-rate.*', 'latency-p99.*'], 17.0: ['Check timer.*'], ...(phoneRun ? { 5.6: ['Release approval', 'Business hours', 'payments-svc.*'], 10.1: ['Release approval', 'Business hours', 'payments-svc.*'] } : {}) };
+const RBW = ['kustomization.*', 'error-rate.*', 'latency-p99.*'];
+const W = { 14.8: ['kustomization.*', 'error-rate.*', 'latency-p99.*'], 29.5: RBW, 29.9: RBW, 17.0: ['Check timer.*'], ...(phoneRun ? { 5.6: ['Release approval', 'Business hours', 'payments-svc.*'], 10.1: ['Release approval', 'Business hours', 'payments-svc.*'] } : {}) };
 /* scene lane 6 (owner item 17): new times. The phone plays release -> gates -> all sites only (17h): its probes skip the other chapters */
-const TS = phoneRun ? [0.8, 1.9, 2.25, 5.6, 7.6, 8.4, 8.6, 9.4, 10.1, 18.45, 19.1, 20.1, 21.3, 22.5, 22.8, 23.8, 26.5, 28.0] : [0.8, 1.9, 3.3, 4.6, 4.86, 5.6, 7.6, 8.4, 8.6, 9.4, 10.1, 10.9, 11.5, 11.9, 12.2, 12.9, 13.7, 14.8, 15.55, 17.0, 18.45, 19.1, 20.1, 21.3, 22.5, 22.8, 23.8, 26.5, 28.0];
+const TS = phoneRun ? [0.8, 1.9, 2.25, 5.6, 7.6, 8.4, 8.6, 9.4, 10.1, 18.45, 19.1, 20.1, 21.3, 22.5, 22.8, 23.8, 26.5, 27.1, 27.8, 28.6, 29.5, 29.9, 30.5, 31.6] : [0.8, 1.9, 3.3, 4.6, 4.86, 5.6, 7.6, 8.4, 8.6, 9.4, 10.1, 10.9, 11.5, 11.9, 12.2, 12.9, 13.7, 14.8, 15.55, 17.0, 18.45, 19.1, 20.1, 21.3, 22.5, 22.8, 23.8, 26.5, 27.1, 27.8, 28.6, 29.5, 29.9, 30.5, 31.6];
 for (const t of TS) B[t] = await probe(t, W[t] ?? []);
 const on46 = (s) => /4\.46\.0-46/.test(s ?? '') && /Up to date/.test(s ?? '');
 const wholeOk = (t) => Object.entries(B[t].whole).every(([, v]) => v === 'whole');
@@ -161,5 +165,16 @@ if (phoneRun) ok(B[2.25].curProd, `17b (phone): the release beat ends on a tap o
 /* scene lane 7 (AD r1 P0-1, 17f): the approved state is LIVE (no cover still) for >= 0.5 s before the build moves at 9.8 */
 ok(!B[9.4].snapOn && /Approved|Nothing is holding/.test(B[9.4].all) && (phoneRun || !/runs 4\.46\.0-46/.test(B[9.4].all)), `17f: at 9.4 the approval is live (no still) and the build has not moved yet (snap ${B[9.4].snapOn})`);
 /* scene lane 7 (AD r1 P0-2, 17d): the held end shows the product's count ON SCREEN */
-ok(/^7 of 7\b/.test(B[28.0].countOn), `17d: the held end shows "7 of 7 places" on screen (${B[28.0].countOn})`);
+ok(/^7 of 7\b/.test(B[26.5].countOn), `17d: the held end shows "7 of 7 places" on screen (${B[26.5].countOn})`);
+// 0.10.0 rollback: the cursor presses staging on the Progress card; on staging's page the next build (4.47.0-47) bakes with every check passing, its
+// error-rate check fails, and the controller rolls it back by itself: the product's banner names the move and the trigger; prod never takes 4.47
+ok(B[27.1].curStg && /7 of 7\b/.test(B[27.1].apipe ?? B[27.1].all), `Rollback: the cursor is on staging in the all-green Progress card before the cut (${B[27.1].curStg})`);
+ok(/10% of traffic on 4\.47\.0-47/.test(B[27.8].pipe) && !B[27.8].rb && !/Failed/.test(B[27.8].pipe), `Rollback 1: staging deploys 4.47.0-47 (${B[27.8].pipe.slice(0, 80)})`);
+ok(/Bake started/.test(B[28.6].pipe) && /Health checks Healthy/.test(B[28.6].pipe) && !B[28.6].rb, 'Rollback 2: then its bake runs, every check healthy');
+ok(wholeOk(29.5) && /error-rate failing/.test(B[29.5].hc) && !B[29.5].rb, `Rollback 3: then error-rate fails on screen, nothing rolled back yet (${JSON.stringify(B[29.5].whole)})`);
+ok(near(B[29.5].hcRect, B[29.9].hcRect), `0px: the Health checks card holds its box while error-rate fails (${B[29.5].hcRect} / ${B[29.9].hcRect})`);
+ok(B[30.5].rbWhole === 'whole' && /Rolled back automatically/.test(B[30.5].rb) && /4\.47\.0-47\s*(→\s*)?4\.46\.0-46/.test(B[30.5].rb) && /HighErrorRate failed/.test(B[30.5].rb) && /10% of traffic on 4\.46\.0-46/.test(B[30.5].pipe), `Rollback 4: then the bake is Failed and the Rollout deploys 4.46.0-46 again; the product's banner, whole in frame: "${B[30.5].rb}"`);
+ok(/Bake started|Final check/.test(B[31.6].pipe) && /Health checks Healthy/.test(B[31.6].pipe) && B[31.6].rbWhole === 'whole', 'Rollback 5: then 4.46.0-46 runs again, healthy and baking, under the banner');
+ok(!/\d\.\d+\.\d/.test((B[30.5].rb.match(/Deploy anyway[^·]*/) ?? [''])[0]), 'Rollback: no version in the banner\'s button');
+ok(/prod: .*(deployed|up to date)/i.test(B[31.6].envs), `Rollback: prod stays as it was (${B[31.6].envs})`);
 await b.close(); process.exit(bad.length ? 1 : 0);

@@ -1,7 +1,8 @@
 /**
  * HERO SCENARIO (35.5 s, lanes 33-36): release 4.46.0-46 of checkout-api ("Add Apple Pay to checkout") appears, staging takes it at once, a person approves
  * production, the canary in prod us-east-1 (wave 1) passes its test and health checks, and waves 2 and 3 (two regions each) then take the build by themselves.
- * No failure: the owner's rule is at most one, and late; the calm cut has none.
+ * One failure, late (the owner's rule: at most one): 0.10.0's rollback beat, where the NEXT build (4.47.0-47) fails its bake in staging and the controller
+ * rolls staging back to 4.46.0-46 by itself (`spec.autoRollback: {}` on every Rollout); prod never takes it.
  *
  * `worldAt(t)` returns what the dashboard's own API would answer at story second `t`: raw Rollout / Environment / Kruise Rollout / RolloutTest /
  * Kustomization / HealthCheck / RolloutGate / RolloutDependency / RolloutSchedule CRs, and release-controller's catalogue (ReleaseSource + ReleaseSlice per place;
@@ -38,14 +39,26 @@ export const EV = {
 	paused1: 10.7, testPending: 10.8, testRunning: 11, testPassed: 12, step2Go: 12.5, step3Go: 13.3, step2Done: 13.8, /* 10% -> test -> 50% -> 100% (step2Done = the canary completed) */
 	hcKust: 14.6, hcErr: 15, hcLat: 15.4, bakeCut: 15.7, us1Done: 17.9, appCut: 17.9, /* scene lane 6 (item 16): the bake completes ON the cut, so the pipeline card collapsing is under the cut still, not on screen */ pipeCut: 18.8, /* the App page; the cursor presses its Pipeline tab at 18.65 */
 	w2Deploy: 19.6, w2Check0: 20.8, w2Check1: 21, w2Done0: 21.9, w2Done1: 22.1,
-	w3Deploy: 22.1, w3Check0: 23.3, w3Check1: 23.5, w3Done0: 24.4, w3Done1: 24.6 /* scene lane 7 (AD r2 P1-3): wave 3 takes the build as wave 2's last region settles, so the App header never falls back to "4.45.0-45 DEPLOYED" between waves */
+	w3Deploy: 22.1, w3Check0: 23.3, w3Check1: 23.5, w3Done0: 24.4, w3Done1: 24.6, /* scene lane 7 (AD r2 P1-3): wave 3 takes the build as wave 2's last region settles, so the App header never falls back to "4.45.0-45 DEPLOYED" between waves */
+	/* 0.10.0 (automatic rollback, owner 2026-11-27): the NEXT build, 4.47.0-47, is already baking in staging when the cursor presses staging (the cut).
+	   Its error-rate alert fires, the bake fails, and the controller deploys 4.46.0-46 again by itself; prod never sees 4.47 */
+	rbCut: 27.4, rbBake: 28.1, rbFail: 28.9, rbBack: 30.0, rbBackOk: 31.0 /* owner 2026-11-27 ("wrong order"): one state change at a time, in the controller's order: 4.47 deploys (cut) -> its bake runs -> error-rate fails -> the bake is Failed and the Rollout deploys 4.46 (one reconcile: AutoRollback, rollbackOf; the banner) -> 4.46 healthy and baking.
+	   The Failed bake is not given a moment of its own: while the controller chooses a target (AutoRollback Unknown/RollbackPending) the dashboard prints "Failed, not rolled back" (FailurePanel), which would be false here */
 } as const;
 /** every story second a CR changes at: the film re-derives its (heavy) data snapshot only when one of these is passed */
 export const EVENT_TIMES = [0, ...Object.values(EV)].sort((a, b) => a - b);
 export const eventIndexAt = (t: number) => EVENT_TIMES.filter((e) => t >= e).length;
 
 const H = 3600_000;
-const SHA = { 44: 'b44d3e19a0c7e5a1f2b8c9d04e6a7b1c2d3e4f50', 45: 'b45a7c2e9d1f03b4a5c6d7e8f9a0b1c2d3e4f561', 46: 'e1c7a04b8d2f19a3c5e7091b3d5f7a9c1e3b5d72' };
+const SHA = { 44: 'b44d3e19a0c7e5a1f2b8c9d04e6a7b1c2d3e4f50', 45: 'b45a7c2e9d1f03b4a5c6d7e8f9a0b1c2d3e4f561', 46: 'e1c7a04b8d2f19a3c5e7091b3d5f7a9c1e3b5d72', 47: 'f47b2d9e0a3c5e7f9b1d3f5a7c9e1b3d5f7a9c04' };
+/** the rollback beat's build and its author */
+export const RB_AUTHOR = 'ethan-brooks';
+/** dev and staging have taken 4.47.0-47 (dev passed it); from rbCut on */
+const rbOn = (t: number) => t >= EV.rbCut - 0.05;
+/** staging's 4.47: 'deploying' (canary step 1, checks pending), 'baking' (every check healthy), 'failing' (the error-rate alert fires; the bake clock holds),
+ *  'back' (the bake is Failed and the Rollout deploys 4.46 again: AutoRollback), 'ok' (4.46 healthy, baking) */
+type Rb = 'deploying' | 'baking' | 'failing' | 'back' | 'ok';
+const rbStage = (t: number): Rb => (t < EV.rbBake ? 'deploying' : t < EV.rbFail ? 'baking' : t < EV.rbBack ? 'failing' : t < EV.rbBackOk ? 'back' : 'ok');
 const short = (sha: string) => sha.slice(0, 7);
 
 type Place = { ns: string; env: 'dev' | 'staging' | 'prod'; site?: string; wave?: number };
@@ -103,6 +116,11 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 	const R44 = rel(44, SHA[44], ago(30 * H)), R45 = rel(45, SHA[45], ago(4 * H));
 	const R46 = { ...rel(46, SHA[46], atMs(EV.release)), requires: { payments: '^3.1.0' } };
 	const out46 = t >= EV.release; /* lane 35: the release exists from the first frame (an inserted row pushed the 4.45 group down) */
+	/* the rollback beat: 4.47.0-47 was released minutes before the cut (times count back from it, as the story's first frame does) */
+	const rb = rbOn(t), rbMs = (min: number) => atMs(EV.rbCut + 0.05) - min * 60_000 /* the clock's jump at the cut (clock.ts) lands at rbCut + 0.05 */, rbAt = (min: number) => new Date(rbMs(min)).toISOString();
+	const R47 = rel(47, SHA[47], rbMs(9));
+	const RELS = rb ? [R44, R45, R46, R47] : out46 ? [R44, R45, R46] : [R44, R45];
+	const isStg = (p: Place) => p.env === 'staging', rbOf = (p: Place) => (rb && p.env !== 'prod' ? (isStg(p) ? rbStage(t) : 'dev') : null);
 	const deployed = (p: Place) => onNewBuild(phaseOf(p, t));
 
 	/* ---- history: the API's own entry shape (rollout-controller api/v1alpha1 DeploymentHistoryEntry + rollout_controller.go): `message` = generateDeploymentMessage ("Automatic deployment", or the person's explanation), `bakeStatusMessage` = the bake's own sentence, `bakeStartTime` is nil until the health checks first turn healthy, `triggeredBy` System is named "rollout-controller", a failed bake carries failedHealthChecks {name, namespace, message, observations} ---- */
@@ -121,6 +139,24 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 		const bk = baking(p), done = ph === 'done';
 		/* a prod place took b-46 through its approval gate: the entry names the RolloutApproval that let it through (rollout-controller history[].approval, `by` = the approval.kuberik.com/by annotation the dashboard's approve endpoint writes) */
 		const approval = p.env === 'prod' ? { approval: { name: APPROVAL_NAME, by: APPROVER } } : {};
+		const e46 = { id: 2, version: R46, timestamp: at(startOf(p)), message: auto, deployKind: 'Automatic', ...approval, bakeStatus: 'Succeeded', bakeStatusMessage: DONE_MSG, bakeStartTime: at(bakeAt(p)), bakeEndTime: at(doneAt(p)), triggeredBy: sys };
+		const s = rbOf(p);
+		if (s === 'dev') return [{ id: 3, version: R47, timestamp: rbAt(8), message: auto, deployKind: 'Automatic', bakeStatus: 'Succeeded', bakeStatusMessage: DONE_MSG, bakeStartTime: rbAt(7), bakeEndTime: rbAt(6), triggeredBy: sys }, e46, base];
+		if (s) {
+			/* staging on 4.47: it deploys, the bake runs, the error-rate alert fires (Critical: the alert's severity label), the bake fails, and only then does the
+			   controller deploy the newest earlier build that baked (AutoRollback, rollbackOf = the failed entry) */
+			const failed = s === 'back' || s === 'ok';
+			const failures = [{ source: 'Alert HighErrorRate', kind: 'Alert', severity: 'Critical', reason: 'AlertFiring', message: `Alert firing for app=${APP}`, rollsBack: true, why: 'AtOrAboveThreshold' }];
+			const e47 = { id: 3, version: R47, timestamp: at(EV.rbCut), message: auto, deployKind: 'Automatic',
+				...(s === 'deploying' ? { bakeStatus: 'Deploying', bakeStatusMessage: WAIT_MSG }
+					: failed ? { bakeStatus: 'Failed', bakeStatusMessage: 'Health check error-rate failed', bakeStartTime: at(EV.rbBake), bakeEndTime: at(EV.rbBack), failedHealthChecks: [{ name: `${APP}-error-rate`, namespace: p.ns, class: 'prometheus-alert', message: `Alert firing for app=${APP}`, failures, observations: [] }] }
+					: { bakeStatus: 'InProgress', bakeStatusMessage: START_MSG, bakeStartTime: at(EV.rbBake), ...(s === 'failing' ? { bakeHoldStartTime: at(EV.rbFail) } : {}) }),
+				triggeredBy: sys };
+			if (s !== 'back' && s !== 'ok') return [e47, e46, base];
+			const back = { id: 4, version: R46, timestamp: at(EV.rbBack), message: `Automatic rollback: 4.47.0-47 failed bake (Alert HighErrorRate)`, deployKind: 'AutoRollback', rollbackOf: 3,
+				...(s === 'ok' ? { bakeStatus: 'InProgress', bakeStatusMessage: START_MSG, bakeStartTime: at(EV.rbBackOk) } : { bakeStatus: 'Deploying', bakeStatusMessage: WAIT_MSG }), triggeredBy: sys };
+			return [back, e47, e46, base];
+		}
 		return [{ id: 2, version: R46, timestamp: at(startOf(p)), message: auto, ...approval, bakeStatus: done ? 'Succeeded' : bk ? 'InProgress' : 'Deploying', bakeStatusMessage: done ? DONE_MSG : bk ? START_MSG : WAIT_MSG, ...(bk ? { bakeStartTime: at(bakeAt(p)) } : {}), ...(done ? { bakeEndTime: at(doneAt(p)) } : {}), triggeredBy: sys }, base];
 	}
 
@@ -141,23 +177,28 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 	}
 
 	function rollout(p: Place): Any {
-		const rels = out46 ? [R44, R45, R46] : [R44, R45];
-		const gs = gates(p);
+		const gs = gates(p), h = history(p), s = rbOf(p);
+		const sl = slicesStatus(APP, RELS, h[0].version.tag, gs);
+		/* the hold: 4.47's newest attempt on staging failed its bake, so automatic selection skips it (status.candidates[].failedBake) */
+		const back = s === 'back' || s === 'ok';
+		if (back && sl.candidates) sl.candidates = sl.candidates.map((c) => (c.tag === 'b-47' ? { ...c, failedBake: true } : c));
+		const conditions = back ? [{ type: 'AutoRollback', status: 'True', reason: 'RolledBack', message: 'Rolled back 4.47.0-47 to 4.46.0-46: Alert HighErrorRate failed', lastTransitionTime: at(EV.rbBack), observedGeneration: 1 }] : [];
 		return {
 			apiVersion: 'kuberik.com/v1alpha1', kind: 'Rollout',
 			metadata: { name: APP, namespace: p.ns, labels: { environment: p.site ? `${p.env}-${p.site}` : p.env }, annotations: { 'rollout-dashboard.kuberik.com/source-cluster': p.env } },
-			spec: { releaseSourceRef: { name: APP }, versionHistoryLimit: 20, bakeTime: isUS1(p) ? '3m' : '1m', healthCheckSelector: { matchLabels: { app: APP, env: p.site ? `${p.env}-${p.site}` : p.env } } },
+			spec: { releaseSourceRef: { name: APP }, versionHistoryLimit: 20, bakeTime: isUS1(p) ? '3m' : '1m', autoRollback: {}, healthCheckSelector: { matchLabels: { app: APP, env: p.site ? `${p.env}-${p.site}` : p.env } } },
 			status: {
 				source: 'github.com/exampleco/checkout-api',
-				...slicesStatus(APP, rels, history(p)[0].version.tag, gs), history: history(p), gates: gs
+				...sl, history: h, gates: gs, ...(conditions.length ? { conditions } : {})
 			}
 		};
 	}
 
 	/* ---- environment-controller's view (wave.go): members, selected revision, the wave-2 leader's blocker while wave 1 is in flight ---- */
 	const leaderOf = (p: Place) => PLACES.filter((q) => q.env === p.env && (q.wave ?? 1) === (p.wave ?? 1)).sort((a, b) => (a.site ?? 'default').localeCompare(b.site ?? 'default'))[0];
-	const revOf = (q: Place) => (deployed(q) ? SHA[46] : SHA[45]);
-	const bakeOf = (q: Place) => { const ph = phaseOf(q, t); return ph === 'deploying' ? 'Deploying' : ph === 'checking' ? (baking(q) ? 'InProgress' : 'Deploying') : 'Succeeded'; };
+	const on47 = (q: Place) => { const s = rbOf(q); return !!s && s !== 'back' && s !== 'ok'; };
+	const revOf = (q: Place) => (on47(q) ? SHA[47] : deployed(q) ? SHA[46] : SHA[45]);
+	const bakeOf = (q: Place) => { const s = rbOf(q); if (s && s !== 'dev') return s === 'back' || s === 'deploying' ? 'Deploying' : 'InProgress'; const ph = phaseOf(q, t); return ph === 'deploying' ? 'Deploying' : ph === 'checking' ? (baking(q) ? 'InProgress' : 'Deploying') : 'Succeeded'; };
 	function environment(p: Place): Any {
 		const lead = leaderOf(p), w = p.wave ?? 1, upEnv = p.env === 'prod' ? 'staging' : p.env === 'staging' ? 'dev' : null;
 		const members = PLACES.filter((q) => q.env === p.env || q.env === upEnv).map((q) => ({ environment: q.env, site: q.site ?? 'default', wave: q.wave ?? 1, revision: revOf(q), bakeStatus: bakeOf(q) }))
@@ -176,7 +217,7 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 			spec: { environment: p.env, name: 'checkout-api-service', rolloutRef: { name: APP }, backend: { type: 'github', project: 'exampleco/checkout-api', secret: 'github-token' }, ...(p.site ? { site: p.site, wave: p.wave } : {}) },
 			status: {
 				...(p.env !== 'prod' ? {} : { rolloutGateRef: { name: `promotion-prod-${p.site}` } }),
-				currentVersion: deployed(p) ? 'b-46' : 'b-45', lastStatusChangeTime: deployed(p) ? at(startOf(p)) : new Date(ago(3 * H)).toISOString(),
+				currentVersion: on47(p) ? 'b-47' : deployed(p) ? 'b-46' : 'b-45', lastStatusChangeTime: rbOf(p) === 'dev' ? rbAt(8) : rbOf(p) ? (on47(p) ? at(EV.rbCut) : at(EV.rbBack)) : deployed(p) ? at(startOf(p)) : new Date(ago(3 * H)).toISOString(),
 				wave: { site: p.site ?? 'default', environment: p.env, name: 'kuberik-checkout-api-service', wave: w, role: lead === p ? 'Leader' : 'Follower', leader: lead.site ?? 'default', selectedRevision: revOf(lead), members, ...(blocker ? { blocker } : {}) },
 				conditions: [blocker ? cond('WaveReady', 'False', 'WaitingFor', `${blocker.environment}/${blocker.site} bake on ${short(blocker.revision)}`) : cond('WaveReady', 'True', 'Ready', 'site may deploy the allowed versions'), cond('LockstepConsistent', 'True', 'Consistent', 'all members agree on lockstep')]
 			}
@@ -192,6 +233,9 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 			const go = startOf(p), mid = go + (preOf(p) ? 0.25 : 0.8), end = preOf(p) ? preOf(p)!.check : LATE[p.site!].check;
 			idx = t < mid ? 1 : 2; st = t < end ? 'StepInProgress' : 'Completed'; upd = at(t < mid ? go : t < end ? mid : end);
 		}
+		const rs = rbOf(p);
+		if (rs === 'deploying' || rs === 'back') { idx = 1; st = 'StepInProgress'; upd = at(rs === 'back' ? EV.rbBack : EV.rbCut); }
+		else if (rs && rs !== 'dev') { idx = 2; st = 'Completed'; upd = at(rs === 'ok' ? EV.rbBackOk : EV.rbBake); }
 		const KR = `checkout-api-canary-${key(p)}`;
 		let testPhase = 'WaitingForStep';
 		if (isUS1(p)) {
@@ -223,6 +267,19 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 		const mk = (name: 'kustomization' | 'error-rate' | 'latency-p99') => {
 			let status = 'Healthy', since = -1; /* story second of the latest status transition (the check's lastChangeTime) */
 			const kz = name === 'kustomization', message = kz ? 'Kustomization is reconciled · 4/4 ready' : `No alerts firing for labels map[alertname:${name === 'error-rate' ? 'HighErrorRate' : 'HighLatencyP99'} app:${APP}]`;
+			const s = rbOf(p);
+			if (s && s !== 'dev') {
+				/* staging: pending while a build deploys (4.47, then 4.46 again); healthy as the bake runs; error-rate's alert fires and stays a witness on the failed bake */
+				const er = name === 'error-rate';
+				if (er && s === 'failing') {
+					return { apiVersion: 'kuberik.com/v1alpha1', kind: 'HealthCheck', metadata: { name: `${APP}-${name}`, namespace: p.ns, labels: { app: APP }, annotations: { 'kuberik.com/display-name': name } }, spec: { class: 'prometheus-alert' },
+						status: { status: 'Unhealthy', message: `Alert firing for app=${APP}`, lastChangeTime: at(EV.rbFail), lastErrorTime: at(EV.rbFail), failures: [{ source: 'Alert HighErrorRate', kind: 'Alert', severity: 'Critical', reason: 'AlertFiring', message: `Alert firing for app=${APP}`, firstSeenTime: at(EV.rbFail) }], observations: [] } };
+				}
+				if (s === 'deploying' || s === 'back') status = 'Pending';
+				const changed = s === 'deploying' ? at(EV.rbCut) : s === 'back' ? at(EV.rbBack) : s === 'ok' ? at(EV.rbBackOk) : at(EV.rbBake);
+				return { apiVersion: 'kuberik.com/v1alpha1', kind: 'HealthCheck', metadata: { name: `${APP}-${name}`, namespace: p.ns, labels: { app: APP }, annotations: kz ? { 'healthcheck.kuberik.com/kustomization': `checkout-api-${key(p)}`, 'kuberik.com/display-name': 'kustomization' } : { 'kuberik.com/display-name': name } }, spec: { class: kz ? 'kustomization' : 'prometheus-alert' },
+					status: { status, message, lastChangeTime: changed, ...(er && s === 'ok' ? { lastErrorTime: at(EV.rbFail) } : {}), observations: [] } };
+			}
 			if (ph !== 'old') {
 				const turn = preOf(p) ? (name === 'latency-p99' ? preOf(p)!.hcLat : preOf(p)!.hcErr) : isUS1(p) ? (kz ? EV.hcKust : name === 'error-rate' ? EV.hcErr : EV.hcLat) : LATE[p.site!].check;
 				if (t < turn) { status = 'Pending'; since = startOf(p); } else since = turn;
@@ -248,7 +305,7 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 		}));
 	}
 
-	const cats = PLACES.map((p) => catalogue(p.ns, p.env, APP, 'ghcr.io/exampleco/checkout-api', out46 ? [R44, R45, R46] : [R44, R45]));
+	const cats = PLACES.map((p) => catalogue(p.ns, p.env, APP, 'ghcr.io/exampleco/checkout-api', RELS));
 	const rolloutsAll = PLACES.map(rollout), envsAll = PLACES.map(environment), krs = PLACES.map(kruise), hcs = PLACES.map(healthChecks);
 	const ex = extras({ failing: false, only: (a) => a.state === 'rest' || a.name === 'billing-api', ...(opt.depHold ? { states: { 'payments-svc': 'deploying' as const } } : {}) });
 	const change = (n: number, title: string, author: string, mergedMs: number, sha: string, files: number) => prChange('exampleco', APP, n, title, author, mergedMs, sha, files);
@@ -261,7 +318,7 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 		rolloutDependencies: { items: dependencies() as never },
 		kustomizations: PLACES.map(kustomization) as never,
 		kruiseRollouts: krs.map((k) => ({ ...k.kr, apiVersion: 'rollouts.kruise.io/v1alpha1' })) as never,
-		changes: [change(101, 'Fix tax rounding on refunds', 'sophia-reed', ago(30 * H), SHA[44], 2), change(108, 'Show saved cards first', 'liam-foster', ago(4 * H), SHA[45], 4), change(112, 'Add Apple Pay to checkout', AUTHOR, atMs(EV.release) - 4 * 60_000, SHA[46], 6), ...ex.changes] as never,
+		changes: [change(101, 'Fix tax rounding on refunds', 'sophia-reed', ago(30 * H), SHA[44], 2), change(108, 'Show saved cards first', 'liam-foster', ago(4 * H), SHA[45], 4), change(112, 'Add Apple Pay to checkout', AUTHOR, atMs(EV.release) - 4 * 60_000, SHA[46], 6), ...(rb ? [change(115, 'Retry card payments on timeout', RB_AUTHOR, rbMs(12), SHA[47], 3)] : []), ...ex.changes] as never,
 		changesState: 'ok',
 		healthChecks: [...hcs, ...ex.hcs] as never,
 		github: { configured: true, connected: true, login: VIEWER }, me: VIEWER, now: new Date(atMs(t))
@@ -275,14 +332,16 @@ export function worldAt(t: number, opt: WorldOpt = {}): { fleet: FleetSource; gi
 		github[`${path}?base=${SHA[44]}&head=${SHA[45]}`] = { commits: [commit(SHA[45], '#108 Show saved cards first', 'liam-foster')], additions: 38, deletions: 11, changedFiles: 4 };
 		github[`${path}?base=&head=${SHA[44]}`] = { commits: [commit(SHA[44], '#101 Fix tax rounding on refunds', 'sophia-reed')], additions: 21, deletions: 6, changedFiles: 2 };
 		github[`${path}?base=${SHA[45]}&head=${SHA[46]}`] = { commits: [commit(SHA[46], '#112 Add Apple Pay to checkout', AUTHOR)], additions: 142, deletions: 9, changedFiles: 6 };
+		github[`${path}?base=${SHA[46]}&head=${SHA[47]}`] = { commits: [commit(SHA[47], '#115 Retry card payments on timeout', RB_AUTHOR)], additions: 57, deletions: 12, changedFiles: 3 };
 	}
+	github[`/api/github/repos/exampleco/${APP}/commits/${SHA[47]}`] = { subject: '#115 Retry card payments on timeout', author: RB_AUTHOR };
 	github[`/api/github/repos/exampleco/${APP}/commits/${SHA[46]}`] = { subject: '#112 Add Apple Pay to checkout', author: AUTHOR };
 	github[`/api/github/repos/exampleco/${APP}/commits/${SHA[45]}`] = { subject: '#108 Show saved cards first', author: 'liam-foster' };
 	github[`/api/github/repos/exampleco/${APP}/commits/${SHA[44]}`] = { subject: '#101 Fix tax rounding on refunds', author: 'sophia-reed' };
 
 	/* ---- what the rollout page's queries are answered with: the prod us-east-1 place ---- */
 	/* scene lane 3: the rollout page is staging's until the cut to the prod Gates tab, then prod us-east-1's */
-	const i1 = opt.place ? PLACES.findIndex((p) => key(p) === opt.place) : t < EV.gatesCut - 0.05 ? PLACES.findIndex((p) => p.env === 'staging') : PLACES.findIndex(isUS1);
+	const i1 = opt.place ? PLACES.findIndex((p) => key(p) === opt.place) : t < EV.gatesCut - 0.05 || rb ? PLACES.findIndex((p) => p.env === 'staging') : PLACES.findIndex(isUS1);
 	const NS = PLACES[i1].ns;
 	const rGates = ((rolloutsAll[i1].status.gates ?? []) as Any[]).map((g) => ({
 		apiVersion: 'kuberik.com/v1alpha1', kind: 'RolloutGate',

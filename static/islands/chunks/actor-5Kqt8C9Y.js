@@ -1,0 +1,1 @@
+const i="kuberik",r=/(\[bot\]$|^github-actions|^dependabot|^renovate|-bot$|^bot-|^ci$|^ci-|-ci$)/i;function c(o,e){const t=(o?.kind??"").toLowerCase(),n=(o?.name??"").trim();return!n||t==="system"||n.toLowerCase()==="system"?{kind:"controller",name:i}:r.test(n)||t==="serviceaccount"||t==="ci"?{kind:"ci",name:n}:e?{kind:"person",name:n,src:e}:{kind:"person",name:n}}export{c as a};

@@ -601,7 +601,7 @@ import { flipRecord, flipPlay, type Pos } from './flip';
 			<Cursor x={ptr.x} y={ptr.y} on={ptr.on} press={ptr.press} touch={phone} />
 		</div>
 	</div>
-	<Chrome {t} {lit} {fill} {reduced} playing={userPlaying} narrow={phone} tight={!phone && W < 1000} {tally} {onseek} {ontoggle} {chips} {marks} />
+	<Chrome {t} {lit} {fill} {reduced} playing={userPlaying} narrow={phone} tight={!phone && W < 1100 /* 0.10.0: six chapters: equal side cells overlap the clock and env strip below ~1086 */} {tally} {onseek} {ontoggle} {chips} {marks} />
 </div>
 
 <style>

@@ -44,7 +44,33 @@ describe('film scenario (scene lane 2: release, dev, staging, approve, canary, w
 		}
 		const leader = (worldAt(EV.us1Done - 0.1).fleet.environments as any[]).find((e) => e.metadata.namespace === 'checkout-api-prod-eu-west-1');
 		expect(leader.status.wave.blocker?.site).toBe('us-east-1');
-		for (let t = 0; t < 30; t += 0.5) for (const p of PLACES) expect(rolloutOf(t, p.ns).status.history[0].bakeStatus).not.toBe('Failed');
+		for (let t = 0; t < EV.rbCut; t += 0.5) for (const p of PLACES) expect(rolloutOf(t, p.ns).status.history[0].bakeStatus).not.toBe('Failed');
+	});
+	it('0.10.0: 4.47.0-47 fails its bake in staging and is rolled back automatically; prod never takes it', () => {
+		expect(tags(EV.rbCut - 0.1, stg.ns)).toEqual(['b-44', 'b-45', 'b-46']);
+		expect(tags(EV.rbCut, stg.ns)).toEqual(['b-44', 'b-45', 'b-46', 'b-47']);
+		const s = (t: number) => rolloutOf(t, stg.ns);
+		expect(s(EV.rbCut).spec.autoRollback).toEqual({});
+		expect(s(EV.rbCut).status.history[0]).toMatchObject({ version: { tag: 'b-47' }, bakeStatus: 'Deploying' });
+		expect(s(EV.rbBake).status.history[0]).toMatchObject({ version: { tag: 'b-47' }, bakeStatus: 'InProgress' });
+		/* the order the controller acts in: deploy, bake, a check fails, then the failed bake and the rollback deploy */
+		expect(EV.rbCut < EV.rbBake && EV.rbBake < EV.rbFail && EV.rbFail < EV.rbBack && EV.rbBack < EV.rbBackOk).toBe(true);
+		const hc = (t: number) => ((worldAt(t).fleet as any).healthChecks as any[]).find((h) => h.metadata.namespace === stg.ns).healthChecks.find((c: any) => c.metadata.name.endsWith('error-rate'));
+		expect(hc(EV.rbCut).status.status).toBe('Pending');
+		expect(hc(EV.rbBake).status.status).toBe('Healthy');
+		expect(hc(EV.rbFail).status.status).toBe('Unhealthy');
+		expect(s(EV.rbFail).status.history[0].bakeStatus).toBe('InProgress');
+		const back = s(EV.rbBack).status;
+		expect(back.history[0]).toMatchObject({ version: { tag: 'b-46' }, deployKind: 'AutoRollback', rollbackOf: 3 });
+		expect(back.history[1]).toMatchObject({ id: 3, version: { tag: 'b-47' }, bakeStatus: 'Failed' });
+		expect(back.history[1].failedHealthChecks[0].failures[0]).toMatchObject({ severity: 'Critical', rollsBack: true });
+		expect(back.conditions.find((c: any) => c.type === 'AutoRollback')).toMatchObject({ status: 'True', reason: 'RolledBack' });
+		expect(back.candidates.find((c: any) => c.tag === 'b-47').failedBake).toBe(true);
+		expect(back.history[0].bakeStatus).toBe('Deploying');
+		expect(hc(EV.rbBackOk).status.status).toBe('Healthy');
+		expect(s(EV.rbBackOk).status.history[0].bakeStatus).toBe('InProgress');
+		expect(rolloutOf(EV.rbBack, dev.ns).status.history[0].version.tag).toBe('b-47');
+		for (let t = EV.rbCut; t < 34; t += 0.25) for (const p of PLACES.filter((q) => q.env === 'prod')) expect(rolloutOf(t, p.ns).status.history[0].version.tag).toBe('b-46');
 	});
 	it('event indices only move at event times', () => {
 		expect(eventIndexAt(EV.w2Deploy - 0.01) + 1).toBe(eventIndexAt(EV.w2Deploy));
