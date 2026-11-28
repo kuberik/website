@@ -79,3 +79,23 @@ html.dark .fr .bn-g{stroke:var(--f-on-warn)}
 .lab-tools button{font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:6px;padding:2px 10px;cursor:pointer;opacity:.7}
 .fr .mk-pend-g{fill:none;stroke:var(--f-prog-fg);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 html.dark .fr .mk-pend-g{stroke:var(--f-prog)}
+/* chapter chips: the current hero bar's language, in the replica's tokens */
+.fr-chips{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:4px;pointer-events:none}
+.fr-chip{pointer-events:auto;position:relative;overflow:hidden;height:30px;padding:0 12px;border-radius:8px;border:1px solid transparent;background:transparent;
+  font:500 13px/28px var(--sans);color:var(--f-fg-subtle);cursor:pointer;transition:color .16s,background-color .16s,border-color .16s}
+.fr-chip:hover{color:var(--f-fg)}
+.fr-chip.on{color:var(--f-fg);background:var(--f-surface);border-color:var(--f-line);box-shadow:0 1px 2px oklch(.195 .014 222/.06)}
+.fr-chip-fill{position:absolute;inset:0;background:var(--f-act-tint);transform-origin:0 50%;transform:scaleX(0)}
+.fr-chip-label{position:relative}
+.fr-chip:focus-visible{outline:2px solid var(--f-act);outline-offset:1px}
+@media (max-width:640px){.fr-chips{bottom:10px;gap:2px}.fr-chip{height:28px;padding:0 7px;font-size:12px;line-height:26px}}
+/* v2 (the full film) */
+.fr{--f-stg:#7c3aed}html.dark .fr{--f-stg:#a78bfa}
+.fr .pill-hit{fill:none;stroke:var(--f-act);stroke-width:2}
+.fr .pr-merged{fill:var(--f-stg)}.fr .pr-glyph{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round}.fr .pr-dot{fill:#fff}
+.fr .avatar{fill:oklch(.88 .06 55)}.fr .avatar-t{fill:oklch(.35 .07 50)}
+html.dark .fr .avatar{fill:oklch(.45 .07 55)}html.dark .fr .avatar-t{fill:oklch(.95 .03 60)}
+.fr .btn{fill:var(--f-act-fg)}html.dark .fr .btn{fill:oklch(.546 .215 262.9)}.fr .btn-t{fill:#fff}
+.fr .fill-act{fill:var(--f-act)}
+.fr .cursor{fill:#fff;stroke:#0e1619}
+.lab-note{font:400 13px/20px var(--sans);color:var(--muted,#667);margin:24px 0 0}

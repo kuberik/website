@@ -1,6 +1,6 @@
 {{- /* film-lab: preview page for the replica hero film (not linked from the site, noindex). One chapter per host. */ -}}
 {{- $css := slice (resources.Get "css/tokens.css") (resources.Get "css/base.css") (resources.Get "css/film-replica.css") | resources.Concat "css/film-lab.css" | minify | fingerprint -}}
-{{- $js := slice (resources.Get "js/vignettes-b/vg.js") (resources.Get "js/film-replica/fr.js") (resources.Get "js/film-replica/rollback.js") | resources.Concat "js/film-lab.js" | fingerprint -}}
+{{- $js := slice (resources.Get "js/vignettes-b/vg.js") (resources.Get "js/film-replica/fr.js") (resources.Get "js/film-replica/rollback.js") (resources.Get "js/film-replica/film.js") | resources.Concat "js/film-lab.js" | fingerprint -}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,6 +16,8 @@
 </head>
 <body>
 <main class="lab">
+  <div class="fr" data-fr="film"></div>
+  <p class="lab-note">v2: the full film (six chapters). Below, v1: the rollback clip as the owner first saw it.</p>
   <div class="fr" data-fr="rollback"></div>
   <div class="lab-tools"><button type="button" id="theme">Light / dark</button></div>
 </main>

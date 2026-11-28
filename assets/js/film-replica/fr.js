@@ -135,9 +135,32 @@
       host.appendChild(svg);
       host.dataset.frPhone = ph ? '1' : '0';
       render = scene.build(svg, ph, { T, mark, swap, at, clipRect, blur, tr, op, attr, txt, width, clamp, pop, spring, lerp });
+      chips = scene.chapters ? chipBar() : null;
       draw();
     }
-    const draw = () => render(((reduced && freeze == null ? scene.still : t) % L + L) % L);
+    /* chapter chips (HTML, absolutely placed over the frame's foot): a progress fill sweeps the active chip (transform only, no reflow);
+       a press seeks to the chapter's start and the film plays its own transition from there; pressing the active chip never seeks */
+    let chips = null;
+    function chipBar() {
+      const nav = document.createElement('nav'); nav.className = 'fr-chips'; nav.setAttribute('aria-label', 'Film chapters');
+      const list = scene.chapters.map((c, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'fr-chip';
+        const fill = document.createElement('span'); fill.className = 'fr-chip-fill'; fill.setAttribute('aria-hidden', 'true');
+        const lab = document.createElement('span'); lab.className = 'fr-chip-label'; lab.textContent = c.name;
+        b.append(fill, lab); nav.appendChild(b);
+        b.addEventListener('click', () => { if (cur === i) return; t = c.t0 + 0.001; draw(); });
+        return { b, fill, t0: c.t0, t1: i + 1 < scene.chapters.length ? scene.chapters[i + 1].t0 : L };
+      });
+      host.appendChild(nav);
+      let cur = -1, lastP = '';
+      return (tt) => {
+        const i = list.findIndex((c) => tt >= c.t0 && tt < c.t1);
+        if (i !== cur) { list.forEach((c, j) => { c.b.classList.toggle('on', j === i); c.b.setAttribute('aria-current', j === i ? 'step' : 'false'); if (j !== i) c.fill.style.transform = 'scaleX(0)'; }); cur = i; }
+        const c = list[i]; const p = ((tt - c.t0) / (c.t1 - c.t0)).toFixed(3);
+        if (p !== lastP) { lastP = p; c.fill.style.transform = `scaleX(${p})`; }
+      };
+    }
+    const draw = () => { const tt = ((reduced && freeze == null ? scene.still : t) % L + L) % L; render(tt); if (chips) chips(tt); };
     const loop = (now) => {
       raf = 0;
       if (!playing) return;
@@ -157,13 +180,14 @@
       PHONE.addEventListener('change', build);
       host.dataset.frReady = '1';
     };
-    window.__fr = {
+    const api = {
       L, t: () => t,
       set(v) { manual = true; sync(); t = v; draw(); },
       play() { manual = false; sync(); },
       pause() { manual = true; sync(); },
       phone: () => PHONE.matches
     };
+    (window.__frs = window.__frs || {})[host.dataset.fr] = api; if (!window.__fr) window.__fr = api;
     const F = document.fonts;
     (F ? Promise.all([F.load("600 16px 'Kuberik Page Inter'"), F.load("400 14px 'Kuberik Page Inter'"), F.load("500 14px 'Kuberik Page Mono'")]).then(() => F.ready) : Promise.resolve()).catch(() => {}).then(go);
   }
