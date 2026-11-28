@@ -7,19 +7,25 @@
                         fleet view grows (2.4): the release moves into dev (3.0 .. 3.9), then staging (4.85 .. 5.8); prod's waves stay on 4.45.0-45
      Gates         7.0  us-east-1 is pressed on the fleet view: its rollout page grows on the Gates tab (film4 Gates from here on)
      Canary 15.0 / Rollback 24.0 / Fix 34.7   as film4
-     Dependencies 41.0  the Dependency map grows out of the app's title: checkout-api and its direct dependencies fill the frame (camera 1.35,
+     Connect      41.0  the Dependency map grows out of the app's title: checkout-api and its direct dependencies fill the frame (camera 1.35,
                         gates on the edges); 42.6-46.6 the camera pulls back 1.35 -> 0.55 (ease-in-out, Railway's Evolve; the ONLY zoom in the
                         film) while services spawn (4 -> 17) and connect; 46.1 payments-svc 6.0.0 lands; its release travels to checkout-api's
                         held gate (46.6-47.3), the gate checks 0.7 s and opens (48.0), the release arrives (0.8 s) and 4.47.0-47 deploys on
                         (48.9, Deployed 49.6); orders-api stays held by its shipping-svc gate
-     wrap         50.35 (the next loop's pre-roll, story clock -1.15) checkout-api is pressed on the map; its App page grows back at rest
+     Connect (the chip; it was "Dependencies"): more releases flow at once (ledger-core's passes payments-svc's gate, shipping-svc's waits
+                        at orders-api's held gate, cart-service's reaches recommender); services land with a springy pop and a soft glow,
+                        wires draw in with a bright lead; the camera keeps a gentle drift
+     exit         50.7  the map pulls back 0.55 -> 0.45 while it fades out (0.4 s, Railway's Evolve exit); one empty beat; 51.2 the App
+                        page fades in at rest (the next loop's pre-roll, story clock -0.3)
    The map's look lives in one place (depMap(): LAYOUT, node(), edge(), gate()), so the dashboard's chosen map option can restyle it.
    Nothing reflows: every box is placed once at build; render(t) only sets transforms, opacities, path data and a few text nodes. */
 /* the product's icons (flowbite-svelte-icons outline, 24 box, stroke 2) and the logo (src/lib/assets/logo-rotate-*.svg, 800 x 980) */
-const F5I = {"home": "m4 12 8-8 8 8M6 10.5V19a1 1 0 0 0 1 1h3v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h3a1 1 0 0 0 1-1v-8.5", "grid": "M9.143 4H4.857A.857.857 0 0 0 4 4.857v4.286c0 .473.384.857.857.857h4.286A.857.857 0 0 0 10 9.143V4.857A.857.857 0 0 0 9.143 4Zm10 0h-4.286a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286A.857.857 0 0 0 20 9.143V4.857A.857.857 0 0 0 19.143 4Zm-10 10H4.857a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286a.857.857 0 0 0 .857-.857v-4.286A.857.857 0 0 0 9.143 14Zm10 0h-4.286a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286a.857.857 0 0 0 .857-.857v-4.286a.857.857 0 0 0-.857-.857Z", "pr": "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 0V9a3 3 0 0 0-3-3h-3m1.5-2-2 2 2 2", "layers": "M5.005 11.19V12l6.998 4.042L19 12v-.81M5 16.15v.81L11.997 21l6.998-4.042v-.81M12.003 3 5.005 7.042l6.998 4.042L19 7.042 12.003 3Z", "rocket": "m10.051 8.102-3.778.322-1.994 1.994a.94.94 0 0 0 .533 1.6l2.698.316m8.39 1.617-.322 3.78-1.994 1.994a.94.94 0 0 1-1.595-.533l-.4-2.652m8.166-11.174a1.366 1.366 0 0 0-1.12-1.12c-1.616-.279-4.906-.623-6.38.853-1.671 1.672-5.211 8.015-6.31 10.023a.932.932 0 0 0 .162 1.111l.828.835.833.832a.932.932 0 0 0 1.111.163c2.008-1.102 8.35-4.642 10.021-6.312 1.475-1.478 1.133-4.77.855-6.385Zm-2.961 3.722a1.88 1.88 0 1 1-3.76 0 1.88 1.88 0 0 1 3.76 0Z", "clock": "M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "search": "m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z", "star": "M11.083 5.104c.35-.8 1.485-.8 1.834 0l1.752 4.022a1 1 0 0 0 .84.597l4.463.342c.9.069 1.255 1.2.556 1.771l-3.33 2.723a1 1 0 0 0-.337 1.016l1.03 4.119c.214.858-.71 1.552-1.474 1.106l-3.913-2.281a1 1 0 0 0-1.008 0L7.583 20.8c-.764.446-1.688-.248-1.474-1.106l1.03-4.119A1 1 0 0 0 6.8 14.56l-3.33-2.723c-.698-.571-.342-1.702.557-1.771l4.462-.342a1 1 0 0 0 .84-.597l1.753-4.022Z", "code": "m8 8-4 4 4 4m8 0 4-4-4-4m-2-3-4 14", "cols": "M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5Zm16 14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2ZM4 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6Zm16-2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6Z", "hist": "M12 8v4l3 3M3.22302 14C4.13247 18.008 7.71683 21 12 21c4.9706 0 9-4.0294 9-9 0-4.97056-4.0294-9-9-9-3.72916 0-6.92858 2.26806-8.29409 5.5M7 9H3V5", "share": "M7.926 10.898 15 7.727m-7.074 5.39L15 16.29M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm12 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm0-11a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "term": "m8 9 3 3-3 3m5 0h3M4 19h16a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Z", "dbl": "m7 16 4-4-4-4m6 8 4-4-4-4", "moon": "M12 21a9 9 0 0 1-.5-17.986V3c-.354.966-.5 1.911-.5 3a9 9 0 0 0 9 9c.239 0 .254.018.488 0A9.004 9.004 0 0 1 12 21Z", "cal": "M4 10h16m-8-3V4M7 7V4m10 3V4M5 20h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Zm3-7h.01v.01H8V13Zm4 0h.01v.01H12V13Zm4 0h.01v.01H16V13Zm-8 4h.01v.01H8V17Zm4 0h.01v.01H12V17Zm4 0h.01v.01H16V17Z", "user": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0a8.949 8.949 0 0 0 4.951-1.488A3.987 3.987 0 0 0 13 16h-2a3.987 3.987 0 0 0-3.951 3.512A8.948 8.948 0 0 0 12 21Zm3-11a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", "angle": "m9 5 7 7-7 7", "logoHat": "M 132.662 368.503 Q 50.228 344.358 29.785 358.215 C 9.341 372.072 9.296 386.23 12.638 399.366 C 15.981 412.502 94.029 498.64 396.713 495.385 C 699.398 492.13 785.47 418.128 787.646 399.366 C 789.822 380.604 781.975 367.728 763.642 358.215 Q 745.308 348.702 664.194 368.503 L 664.194 169.607 Q 641.217 14.789 396.713 15.291 Q 152.21 15.794 132.662 169.607 L 132.662 368.503 Z", "logoFace": "M 677.911 738.861 C 676.561 798.182 610.792 968.417 396.713 965.19 C 182.634 961.964 122.726 804.633 122.374 738.861 Q 122.022 673.088 122.395 487.914 C 181.19 506.207 268.935 520.763 396.713 519.389 C 527.329 517.985 617.608 503.406 677.924 485.749 Q 679.261 679.54 677.911 738.861 Z", "logoGear": "M 215.315 603.094 L 215.474 603.311 L 225.391 616.899 L 219.059 624.508 Q 214.186 630.632 203.191 651.11 L 187.782 648.778 L 187.605 648.751 C 184.875 657.939 183.405 667.52 183.232 677.103 L 183.232 677.103 L 183.408 677.13 L 198.806 679.539 Q 203.025 702.406 205.913 709.662 L 205.913 709.662 L 209.654 718.848 L 196.251 728.738 C 194.871 729.749 210.421 751.658 213.148 752.079 L 213.148 752.079 L 226.727 742.149 L 234.347 748.483 Q 240.473 753.358 260.947 764.362 L 258.606 779.758 L 258.579 779.935 C 267.725 782.705 277.386 784.196 286.942 784.31 L 286.942 784.31 L 286.969 784.134 L 289.376 768.747 Q 312.244 764.517 319.501 761.63 L 319.501 761.63 L 328.687 757.888 L 338.574 771.302 C 340.751 771.638 347.004 766.615 348.276 765.756 C 348.276 765.756 361.905 754.404 361.905 754.404 L 361.905 754.404 L 351.988 740.815 L 358.321 733.195 Q 363.194 727.073 374.2 706.595 L 389.597 708.936 L 389.774 708.964 C 392.542 699.825 394.041 690.16 394.147 680.611 L 394.147 680.611 L 393.971 680.584 L 378.586 678.166 Q 374.357 655.302 371.468 648.041 L 371.468 648.041 L 367.725 638.866 L 381.13 628.966 L 364.243 605.637 L 364.243 605.637 L 350.654 615.555 L 343.032 609.232 Q 337.021 604.235 316.432 593.353 L 318.775 577.945 L 318.801 577.779 C 309.636 575.004 300.005 573.554 290.439 573.393 L 290.439 573.393 L 290.412 573.57 L 288.003 588.967 Q 265.139 593.186 257.88 596.074 L 257.88 596.074 L 248.703 599.828 L 238.805 586.412 C 237.231 584.264 217.224 601.292 215.315 603.094 L 215.315 603.094 Z M 304.876 615.687 C 336.458 623.61 357.431 654.983 353.381 687.157 C 348.861 723.078 314.458 748.782 278.758 743.275 C 276.617 742.944 274.469 742.561 272.366 742.034 C 248.097 735.957 229.126 715.277 224.553 690.793 C 215.992 644.963 259.443 604.183 304.876 615.687 L 304.876 615.687 Z"};
+const F5I = {"chRelease": "M5.005 11.19V12l6.998 4.042L19 12v-.81M5 16.15v.81L11.997 21l6.998-4.042v-.81M12.003 3 5.005 7.042l6.998 4.042L19 7.042 12.003 3Z", "chGates": "M9.5 11.5 11 13l4-3.5M12 20a16.405 16.405 0 0 1-5.092-5.804A16.694 16.694 0 0 1 5 6.666L12 4l7 2.667a16.695 16.695 0 0 1-1.908 7.529A16.406 16.406 0 0 1 12 20Z", "chCanary": "M12 12v4m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM8 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 0v2a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", "chRollback": "M3 9h13a5 5 0 0 1 0 10H7M3 9l4-4M3 9l4 4", "chFix": "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 0V9a3 3 0 0 0-3-3h-3m1.5-2-2 2 2 2", "chConnect": "M7.926 10.898 15 7.727m-7.074 5.39L15 16.29M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm12 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm0-11a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "home": "m4 12 8-8 8 8M6 10.5V19a1 1 0 0 0 1 1h3v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h3a1 1 0 0 0 1-1v-8.5", "grid": "M9.143 4H4.857A.857.857 0 0 0 4 4.857v4.286c0 .473.384.857.857.857h4.286A.857.857 0 0 0 10 9.143V4.857A.857.857 0 0 0 9.143 4Zm10 0h-4.286a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286A.857.857 0 0 0 20 9.143V4.857A.857.857 0 0 0 19.143 4Zm-10 10H4.857a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286a.857.857 0 0 0 .857-.857v-4.286A.857.857 0 0 0 9.143 14Zm10 0h-4.286a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286a.857.857 0 0 0 .857-.857v-4.286a.857.857 0 0 0-.857-.857Z", "pr": "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 0V9a3 3 0 0 0-3-3h-3m1.5-2-2 2 2 2", "layers": "M5.005 11.19V12l6.998 4.042L19 12v-.81M5 16.15v.81L11.997 21l6.998-4.042v-.81M12.003 3 5.005 7.042l6.998 4.042L19 7.042 12.003 3Z", "rocket": "m10.051 8.102-3.778.322-1.994 1.994a.94.94 0 0 0 .533 1.6l2.698.316m8.39 1.617-.322 3.78-1.994 1.994a.94.94 0 0 1-1.595-.533l-.4-2.652m8.166-11.174a1.366 1.366 0 0 0-1.12-1.12c-1.616-.279-4.906-.623-6.38.853-1.671 1.672-5.211 8.015-6.31 10.023a.932.932 0 0 0 .162 1.111l.828.835.833.832a.932.932 0 0 0 1.111.163c2.008-1.102 8.35-4.642 10.021-6.312 1.475-1.478 1.133-4.77.855-6.385Zm-2.961 3.722a1.88 1.88 0 1 1-3.76 0 1.88 1.88 0 0 1 3.76 0Z", "clock": "M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "search": "m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z", "star": "M11.083 5.104c.35-.8 1.485-.8 1.834 0l1.752 4.022a1 1 0 0 0 .84.597l4.463.342c.9.069 1.255 1.2.556 1.771l-3.33 2.723a1 1 0 0 0-.337 1.016l1.03 4.119c.214.858-.71 1.552-1.474 1.106l-3.913-2.281a1 1 0 0 0-1.008 0L7.583 20.8c-.764.446-1.688-.248-1.474-1.106l1.03-4.119A1 1 0 0 0 6.8 14.56l-3.33-2.723c-.698-.571-.342-1.702.557-1.771l4.462-.342a1 1 0 0 0 .84-.597l1.753-4.022Z", "code": "m8 8-4 4 4 4m8 0 4-4-4-4m-2-3-4 14", "cols": "M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5Zm16 14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2ZM4 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6Zm16-2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6Z", "hist": "M12 8v4l3 3M3.22302 14C4.13247 18.008 7.71683 21 12 21c4.9706 0 9-4.0294 9-9 0-4.97056-4.0294-9-9-9-3.72916 0-6.92858 2.26806-8.29409 5.5M7 9H3V5", "share": "M7.926 10.898 15 7.727m-7.074 5.39L15 16.29M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm12 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm0-11a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "term": "m8 9 3 3-3 3m5 0h3M4 19h16a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Z", "dbl": "m7 16 4-4-4-4m6 8 4-4-4-4", "moon": "M12 21a9 9 0 0 1-.5-17.986V3c-.354.966-.5 1.911-.5 3a9 9 0 0 0 9 9c.239 0 .254.018.488 0A9.004 9.004 0 0 1 12 21Z", "cal": "M4 10h16m-8-3V4M7 7V4m10 3V4M5 20h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Zm3-7h.01v.01H8V13Zm4 0h.01v.01H12V13Zm4 0h.01v.01H16V13Zm-8 4h.01v.01H8V17Zm4 0h.01v.01H12V17Zm4 0h.01v.01H16V17Z", "user": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0a8.949 8.949 0 0 0 4.951-1.488A3.987 3.987 0 0 0 13 16h-2a3.987 3.987 0 0 0-3.951 3.512A8.948 8.948 0 0 0 12 21Zm3-11a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", "angle": "m9 5 7 7-7 7", "logoHat": "M 132.662 368.503 Q 50.228 344.358 29.785 358.215 C 9.341 372.072 9.296 386.23 12.638 399.366 C 15.981 412.502 94.029 498.64 396.713 495.385 C 699.398 492.13 785.47 418.128 787.646 399.366 C 789.822 380.604 781.975 367.728 763.642 358.215 Q 745.308 348.702 664.194 368.503 L 664.194 169.607 Q 641.217 14.789 396.713 15.291 Q 152.21 15.794 132.662 169.607 L 132.662 368.503 Z", "logoFace": "M 677.911 738.861 C 676.561 798.182 610.792 968.417 396.713 965.19 C 182.634 961.964 122.726 804.633 122.374 738.861 Q 122.022 673.088 122.395 487.914 C 181.19 506.207 268.935 520.763 396.713 519.389 C 527.329 517.985 617.608 503.406 677.924 485.749 Q 679.261 679.54 677.911 738.861 Z", "logoGear": "M 215.315 603.094 L 215.474 603.311 L 225.391 616.899 L 219.059 624.508 Q 214.186 630.632 203.191 651.11 L 187.782 648.778 L 187.605 648.751 C 184.875 657.939 183.405 667.52 183.232 677.103 L 183.232 677.103 L 183.408 677.13 L 198.806 679.539 Q 203.025 702.406 205.913 709.662 L 205.913 709.662 L 209.654 718.848 L 196.251 728.738 C 194.871 729.749 210.421 751.658 213.148 752.079 L 213.148 752.079 L 226.727 742.149 L 234.347 748.483 Q 240.473 753.358 260.947 764.362 L 258.606 779.758 L 258.579 779.935 C 267.725 782.705 277.386 784.196 286.942 784.31 L 286.942 784.31 L 286.969 784.134 L 289.376 768.747 Q 312.244 764.517 319.501 761.63 L 319.501 761.63 L 328.687 757.888 L 338.574 771.302 C 340.751 771.638 347.004 766.615 348.276 765.756 C 348.276 765.756 361.905 754.404 361.905 754.404 L 361.905 754.404 L 351.988 740.815 L 358.321 733.195 Q 363.194 727.073 374.2 706.595 L 389.597 708.936 L 389.774 708.964 C 392.542 699.825 394.041 690.16 394.147 680.611 L 394.147 680.611 L 393.971 680.584 L 378.586 678.166 Q 374.357 655.302 371.468 648.041 L 371.468 648.041 L 367.725 638.866 L 381.13 628.966 L 364.243 605.637 L 364.243 605.637 L 350.654 615.555 L 343.032 609.232 Q 337.021 604.235 316.432 593.353 L 318.775 577.945 L 318.801 577.779 C 309.636 575.004 300.005 573.554 290.439 573.393 L 290.439 573.393 L 290.412 573.57 L 288.003 588.967 Q 265.139 593.186 257.88 596.074 L 257.88 596.074 L 248.703 599.828 L 238.805 586.412 C 237.231 584.264 217.224 601.292 215.315 603.094 L 215.315 603.094 Z M 304.876 615.687 C 336.458 623.61 357.431 654.983 353.381 687.157 C 348.861 723.078 314.458 748.782 278.758 743.275 C 276.617 742.944 274.469 742.561 272.366 742.034 C 248.097 735.957 229.126 715.277 224.553 690.793 C 215.992 644.963 259.443 604.183 304.876 615.687 L 304.876 615.687 Z"};
 FR.def('film5', {
   L: 51.5, still: 50.3,
-  chapters: [{ name: 'Environments', short: 'Envs', t0: 0 }, { name: 'Gates', t0: 7.0 }, { name: 'Canary', t0: 15.0 }, { name: 'Rollback', t0: 24.0 }, { name: 'Fix', t0: 34.7 }, { name: 'Dependencies', short: 'Deps', t0: 41.0 }],
+  // chip icons: the dashboard's own (flowbite outline): layers (Environments), shield-check, code-fork (the traffic split), undo,
+  // code-pull-request, share-nodes (the Dependency map card)
+  chapters: [{ name: 'Release', t0: 0, icon: F5I.chRelease }, { name: 'Gates', t0: 7.0, icon: F5I.chGates }, { name: 'Canary', t0: 15.0, icon: F5I.chCanary }, { name: 'Rollback', t0: 24.0, icon: F5I.chRollback }, { name: 'Fix', t0: 34.7, icon: F5I.chFix }, { name: 'Connect', t0: 41.0, icon: F5I.chConnect }],
   label: 'The Kuberik dashboard delivering checkout-api: 4.46.0-46 is released and reaches dev and staging across every environment, passes the prod gates and a canary in us-east-1, fails its HighErrorRate health check and is rolled back automatically to 4.45.0-45; the fix 4.47.0-47 is released; on the dependency map, services and their gates appear around checkout-api, payments-svc 6.0.0 lands, the gate opens and the fix rolls on',
   vb: (ph) => (ph ? [358, 790] : [1440, 880]),
   build(svg, ph, K) {
@@ -31,7 +37,7 @@ FR.def('film5', {
     const at = (evs, t) => K.at(pre(evs), t);
     const swap = (nodes, evs, dy) => K.swap(nodes, pre(evs), dy);
     const { el, E, w } = VG;
-    const L = 51.5, LS = L, WRAP = 1.15;   // the story clock runs -WRAP .. L - WRAP (film4's times: Release 0 .. Fix 34.7)
+    const L = 51.5, LS = L, WRAP = 0.3;   // the story clock runs -WRAP .. L - WRAP (film4's times: Release 0 .. Fix 34.7)
     const C = { rel: 0, env: 1.9, gates: 7.0, can: 15.0, rb: 24.0, fix: 34.7, dep: 41.0 };
     const D1 = 24.0, H1 = [24.8, 25.6], F = 26.7, B = 27.5, A2 = 28.7, D2 = 29.6, H2 = [30.2, 30.7, 31.2], OK = 31.9, BAKE = 300;
     const bar1 = (t) => clamp((t - D1) / 5.0), bar2 = (t) => clamp((t - D2) / (OK - D2));
@@ -683,7 +689,10 @@ FR.def('film5', {
       // the beats (story clock)
       // the release hop copies the dashboard's ?play=deps hop (ALIGNMENT.md 2026-11-28 foundation): travelling, held at the gate 0.7 s, arriving 0.8 s
       const DT = { grow: C.dep + 0.5, z0: C.dep + 1.6, z1: C.dep + 5.6, sp0: C.dep + 1.8, sp1: C.dep + 4.9, all: C.dep + 5.0,
-        psDep: C.dep + 5.1, psOk: C.dep + 5.6, pk1: [C.dep + 5.6, C.dep + 6.3], chk: C.dep + 6.3, open: C.dep + 7.0, pk2: [C.dep + 7.05, C.dep + 7.85], caDep: C.dep + 7.9, caOk: C.dep + 8.6 };
+        psDep: C.dep + 5.1, psOk: C.dep + 5.6, pk1: [C.dep + 5.6, C.dep + 6.3], chk: C.dep + 6.3, open: C.dep + 7.0, pk2: [C.dep + 7.05, C.dep + 7.85], caDep: C.dep + 7.9, caOk: C.dep + 8.6,
+        // the exit (Railway's Evolve, railway-motion.md §3-4): after the hold the camera pulls back a little further (0.55 -> 0.45) while the
+        // map fades out over 0.4 s; the opener fades in after one empty beat
+        out0: C.dep + 9.7, out1: C.dep + 10.1 };
       g.DT = DT;
       // ---- LAYOUT: [id, name, glyph, column, row, version]; edges [dependent, dependency, contract or null, held]
       const N = [['sf', 'storefront', 'SF', 0, -1.5], ['mb', 'mobile-bff', 'MB', 0, 0.5], ['ap', 'admin-portal', 'AP', 0, 2.5],
@@ -701,11 +710,12 @@ FR.def('film5', {
       // graph units: desktop x = column, y = row; phone x = row, y = column
       const pos = (c, r) => (ph ? [r * PX_, c * PY_] : [c * PX_, r * PY_]);
       const nodes = {};
-      const edgesL = el('g', {}, cam), gatesL = el('g', {}, cam), nodesL = el('g', {}, cam), flowL = el('g', {}, cam);
+      const edgesL = el('g', {}, cam), leadL = el('g', {}, cam), gatesL = el('g', {}, cam), nodesL = el('g', {}, cam), flowL = el('g', {}, cam);
       const ns = { 'vector-effect': 'non-scaling-stroke' };
       // ---- node(): a service card (Railway's node card in the product's tokens: glyph + name; a hairline; the state mark, build, one word)
       function node(id, name, gl, x, y) {
         const ng = el('g', {}, nodesL);
+        const glow = el('rect', { x: x - 4, y: y - 4, width: NW + 8, height: NH + 8, rx: 12, class: 'bloom-ok', filter: blur(svg, 8) }, ng); op(glow, 0);
         el('rect', { x: x + 0.5, y: y + 0.5, width: NW - 1, height: NH - 1, rx: 8, class: 'card', 'stroke-width': 1, ...ns }, ng);
         const gs = ph ? 16 : 22, gy = ph ? 7 : 10;
         el('rect', { x: x + (ph ? 8 : 12) + 0.5, y: y + gy + 0.5, width: gs - 1, height: gs - 1, rx: 5, class: 'f4-glyph', ...ns }, ng);
@@ -719,7 +729,7 @@ FR.def('film5', {
         const vers = (id === 'ps' ? ['5.9.2', '6.0.0'] : [VER[id]]).map((s) => T(el('g', {}, ng), vx, vy, s, { fs: ph ? 11 : 13, fw: 500, mono: true }).parentNode);
         let words = null;
         if (!ph) words = ['Deployed', 'Held', 'Deploying'].map((s, j) => T(el('g', {}, ng), x + NW - 14, vy, s, { fs: 13, fw: j ? 500 : 400, cls: ['mu', 'f5-heldf', 'actf'][j], anchor: 'end' }).parentNode);
-        return { g: ng, m, held, vers, words, x, y, cx: x + NW / 2, cy: y + NH / 2 };
+        return { g: ng, glow, m, held, vers, words, x, y, cx: x + NW / 2, cy: y + NH / 2 };
       }
       for (const [id, name, gl, c, r] of N) { const [x, y] = pos(c, r); nodes[id] = node(id, name, gl, x, y); nodes[id].id = id; }
       // ports: incoming edges spread along the target's near side, outgoing along the source's far side, ordered by the other end
@@ -756,9 +766,11 @@ FR.def('film5', {
         // (no non-scaling-stroke on dashed paths: Chrome then measures the dash in screen units, so pathLength no longer holds; the stroke
         // width follows the camera instead, set on the layer each frame)
         const wire = el('path', { d, class: 'wire', fill: 'none', pathLength: 1, 'stroke-dasharray': 1 }, edgesL);
+        // the wire draws in with a short bright lead (the active hue) at its head
+        const lead = el('path', { d, class: 'f5-lead', fill: 'none', pathLength: 1, 'stroke-dasharray': '0.1 2' }, leadL); op(lead, 0);
         const z = pts[pts.length - 1];
         const gate = contract ? gateChip(ph ? z[0] : z[0] - CHIP_IN, ph ? z[1] - CHIP_IN : z[1], contract, held) : null;
-        return { a, b, wire, pts, d, gate, held: !!held, i };
+        return { a, b, wire, lead, pts, d, gate, held: !!held, i };
       });
       // ---- gate(): the contract on an edge, a pill with the gate's mark (held: amber pause; passed: the ok tick)
       function gateChip(x, y, s, held) {
@@ -770,7 +782,9 @@ FR.def('film5', {
         const mx = x0 + (ph ? 10 : 12), r = ph ? 5 : 6;
         const m = mark(svg, gg, mx, 0, { r });
         const hm = heldMark(gg, mx, 0, r);
-        return { g: gg, bgs, m, hm, x, y, wd };
+        const rings = [0, 1].map(() => el('circle', { cx: mx, cy: 0, r, class: 'f5-held-ring' }, gg));
+        rings.forEach((c) => op(c, 0));
+        return { g: gg, bgs, m, hm, x, y, wd, mx, rings };
       }
       // ---- the spawn order: the first four are there when the page grows; the rest appear nearest first as the camera pulls back
       const C0 = nodes.ca;
@@ -789,9 +803,13 @@ FR.def('film5', {
       // railway"); 1.35 puts the node names at ~15.5 px on a 1440 screen and the four cards across ~2/3 of the canvas; phone: the widest
       // start that keeps all four whole
       const S0 = ph ? 1.0 : 1.35, S1 = ph ? Math.min((B.w - 16) / (gb.x1 - gb.x0), (B.h - 40) / (gb.y1 - gb.y0)) : 0.55;
-      const camAt = (t) => { const q = E.soft(clamp((t - DT.z0) / (DT.z1 - DT.z0))); return { s: lerp(S0, S1, q), f: [lerp(F0[0], F1[0], q), lerp(F0[1], F1[1], q)] }; };
+      // after the pull-back the camera keeps a gentle drift (4 % over the hold), then the exit takes it to 0.45/0.55 of the end scale
+      const camAt = (t) => {
+        const q = E.soft(clamp((t - DT.z0) / (DT.z1 - DT.z0)));
+        const drift = 1 - 0.04 * clamp((t - DT.z1) / (DT.out0 - DT.z1)), exit = lerp(1, 0.45 / 0.55, E.in(clamp((t - DT.out0) / (DT.out1 - DT.out0))));
+        return { s: lerp(S0, S1, q) * (t > DT.z1 ? drift * exit : 1), f: [lerp(F0[0], F1[0], q), lerp(F0[1], F1[1], q)] };
+      };
       const toRoot = (c, x, y) => [B.x + B.w / 2 + c.s * (x - c.f[0]), B.y + B.h / 2 + c.s * (y - c.f[1])];
-      { const ce = camAt(DT.z1 + 1), [bx, by] = toRoot(ce, C0.x, C0.y); g.caBox = { x: bx, y: by, w: NW * ce.s, h: NH * ce.s, hot: [bx + 30 * ce.s, by + 26 * ce.s] }; }
       // ---- the flow: payments-svc's 6.0.0 leaves it, reaches checkout-api's gate (it opens), and goes on into checkout-api
       const eF = edges.find((e) => e.a === 'ca' && e.b === 'ps');
       const back = el('path', { d: dOf([...eF.pts].reverse()), fill: 'none', stroke: 'none' }, flowL);
@@ -799,9 +817,18 @@ FR.def('film5', {
       edgesL.appendChild(okLine);
       const LEN = back.getTotalLength(), qGate = (CHIP_IN - eF.gate.wd / 2 - 7) / LEN;   // the release waits just before the gate's pill
       const flowAt = (t) => (t < DT.pk1[0] ? 0 : t < DT.pk1[1] ? qGate * E.io(clamp((t - DT.pk1[0]) / (DT.pk1[1] - DT.pk1[0]))) : t < DT.pk2[0] ? qGate : qGate + (1 - qGate) * E.io(clamp((t - DT.pk2[0]) / (DT.pk2[1] - DT.pk2[0]))));
-      const ptAt = (q) => { const p_ = back.getPointAtLength(LEN * q); return toRoot(camAt(DT.z1 + 1), p_.x, p_.y); };
+      const ptAt = (q, t) => { const p_ = back.getPointAtLength(LEN * q); return toRoot(camAt(t), p_.x, p_.y); };
       // one packet for the whole hop (it waits on the gate while the gate checks): [t0, t1, -, -, position at t]
-      g.pk = [[DT.pk1[0], DT.pk2[1], null, null, (t) => ptAt(flowAt(t))]];
+      g.pk = [[DT.pk1[0], DT.pk2[1], null, null, (t) => ptAt(flowAt(t), t)]];
+      // more releases flow at once, at other gates (Railway's busy estate, in kuberik's terms): ledger-core's passes payments-svc's gate,
+      // shipping-svc's reaches orders-api's held gate and waits there (the gate pulses amber, it stays held), cart-service's reaches recommender
+      const FL = [['ps', 'lc', C.dep + 5.4, C.dep + 6.2, 'pass'], ['oa', 'ss', C.dep + 6.0, C.dep + 6.5, 'hold'], ['rc', 'cs', C.dep + 7.3, C.dep + 8.0, 'pass']].map(([a, b, t0, t1, mode]) => {
+        const e = edges.find((x) => x.a === a && x.b === b);
+        const bp = el('path', { d: dOf([...e.pts].reverse()), fill: 'none', stroke: 'none' }, flowL), len = bp.getTotalLength();
+        const qEnd = mode === 'hold' ? (CHIP_IN - e.gate.wd / 2 - 7) / len : 1;
+        const pg = el('g', {}, flowL); const gl = el('circle', { r: 7, class: 'packet-glow', filter: blur(svg, 3) }, pg); el('circle', { r: 3.5, class: 'packet' }, pg); op(gl, 0.45);
+        return { e, bp, len, qEnd, pg, t0, t1, mode };
+      });
       // states (story clock)
       const ST = {
         ca: { m: [[0, 'held'], [DT.caDep, 'dep'], [DT.caOk, 'ok']], w: [[0, 1], [DT.caDep, 2], [DT.caOk, 0]] },
@@ -813,18 +840,24 @@ FR.def('film5', {
         n.mS = st.m; n.wSw = n.words ? swap(n.words, st.w, 6) : null; n.vSw = n.vers.length > 1 ? swap(n.vers, st.v, 7) : null;
         if (!n.vSw) op(n.vers[0], 1);
       }
+      const popS = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-5 * p) * Math.cos(9 * p));
       const settledOk = (s) => (s.cur === 'ok' && s.prev === 'ok' ? 100 : s.age);
       g.render = (t) => {
         cnt(t);
         // the chapter's own clock: before it (the loop's other chapters) the map holds its end state
         const tt = t < C.dep - 0.01 ? LS - WRAP - 0.01 : t;
         const c = camAt(tt);
+        op(g, 1 - E.io(clamp((tt - DT.out0) / (DT.out1 - DT.out0))));
         tr(cam, B.x + B.w / 2 - c.s * c.f[0], B.y + B.h / 2 - c.s * c.f[1], c.s);
-        attr(edgesL, 'stroke-width', (1.25 / c.s).toFixed(3)); okLine.style.strokeWidth = (1.5 / c.s).toFixed(3);
+        attr(edgesL, 'stroke-width', (1.25 / c.s).toFixed(3)); okLine.style.strokeWidth = (1.5 / c.s).toFixed(3); attr(leadL, 'stroke-width', (2.25 / c.s).toFixed(3));
         for (const id in nodes) {
           const n = nodes[id], b = born[id];
           if (b < 0) { op(n.g, 1); tr(n.g, 0, 0); }
-          else { const a = tt - b; op(n.g, E.out(clamp(a / 0.2))); const k = 0.9 + 0.1 * pop(clamp(a / 0.45)); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k); }
+          else {
+            // a service lands: springy pop (0.88 -> ~1.02 -> 1) and a soft green glow
+            const a = tt - b; op(n.g, E.out(clamp(a / 0.18))); const k = 0.88 + 0.12 * popS(a / 0.5); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k);
+            op(n.glow, a > 0 && a < 0.8 ? 0.4 * Math.sin(Math.PI * clamp(a / 0.8)) : 0);
+          }
           const s = at(n.mS, tt);
           if (s.cur === 'held') { n.m('held', s.age, s.prev, { t: tt }); n.held(1, s.age); }
           else { n.m(s.cur, settledOk(s), s.prev === 'held' ? 'none' : s.prev, { t: tt }); n.held(0, s.prev === 'held' ? s.age : 9); }
@@ -833,6 +866,7 @@ FR.def('film5', {
         for (const e of edges) {
           const a = tt - e.born, q = e.born < 0 ? 1 : E.io(clamp(a / 0.35));
           attr(e.wire, 'stroke-dashoffset', (1 - q).toFixed(3));
+          if (q > 0 && q < 1) { op(e.lead, 1); attr(e.lead, 'stroke-dashoffset', (0.1 - q).toFixed(3)); } else op(e.lead, 0);
           if (e.gate) {
             const ga = tt - e.born - 0.2, gq = e.born < 0 ? 1 : clamp(ga / 0.3);
             op(e.gate.g, E.out(gq)); tr(e.gate.g, e.gate.x, e.gate.y, 0.85 + 0.15 * pop(clamp(ga / 0.45)));
@@ -842,9 +876,17 @@ FR.def('film5', {
             if (open) { const oa = e === eF ? tt - DT.open : 100; e.gate.m('ok', oa, e === eF ? 'chk' : 'none', { t: tt }); e.gate.hm(0, 9); }
             else if (e === eF && tt >= DT.chk) { const ca = tt - DT.chk; e.gate.m('chk', ca, 'none', { t: tt, pie: clamp(ca / (DT.open - DT.chk)) }); e.gate.hm(0, ca); }
             else { e.gate.m('none', 9, 'none', {}); e.gate.hm(1, 100); }
+            e.gate.rings.forEach((r, i) => { const hf = FL.find((f) => f.e === e && f.mode === 'hold'); const q = hf ? clamp((tt - hf.t1 - i * 0.35) / 0.7) : 1;
+              if (q > 0 && q < 1) { op(r, 0.75 * (1 - E.out(q))); tr(r, e.gate.mx * (1 - (1 + 1.6 * E.out(q))), 0, 1 + 1.6 * E.out(q)); } else op(r, 0); });
           }
         }
         attr(okLine, 'stroke-dashoffset', (1 - flowAt(tt)).toFixed(4));
+        for (const f of FL) {
+          const end = f.mode === 'hold' ? f.t1 + 0.9 : f.t1 + 0.1;
+          if (tt < f.t0 - 0.05 || tt > end) { op(f.pg, 0); continue; }
+          const q = f.qEnd * E.io(clamp((tt - f.t0) / (f.t1 - f.t0))), pt = f.bp.getPointAtLength(f.len * q);
+          op(f.pg, w(tt, f.t0 - 0.05, f.t0 + 0.1) * (1 - w(tt, end - 0.2, end))); tr(f.pg, pt.x, pt.y, 1 / c.s);
+        }
       };
       return g;
     }
@@ -993,10 +1035,10 @@ FR.def('film5', {
     const navBox = ph ? (() => { const cx = (VW * 3.5) / 5; return { x: cx - 32, y: FOOT + 4, w: 64, h: 48, hot: [cx + 2, FOOT + 22] }; })() : { x: 12, y: 112 + 3 * 38, w: 32, h: 36, hot: [28, 112 + 3 * 38 + 18] };
     // np: no press (a chapter cut that is not a person's act): Dependencies grows out of the app's title, Railway's shared-element morph
     // the opener: the App page at rest; 4.46.0-46 is released; "All environments ›" is pressed (phone: the Envs tab) and the release moves
-    // into dev, then staging on the fleet view; us-east-1 is pressed and its rollout page opens on Gates. The wrap: checkout-api is pressed
-    // on the dependency map and its App page grows back, at rest on 4.45.0-45 (tc < 0: the pre-roll)
+    // into dev, then staging on the fleet view; us-east-1 is pressed and its rollout page opens on Gates. The wrap: the map pulls back and
+    // fades out (Connect's exit), one empty beat, then the App page fades in at rest on 4.45.0-45 (tc < 0: the pre-roll; fade, no press)
     const TR = [
-      { tc: -WRAP, v: vAppO, src: vDeps.panel.caBox, to: PAGER },
+      { tc: -WRAP - 0.5, v: vAppO, src: PAGE, to: PAGER, np: true, fade: true },
       { tc: C.env, v: vEnv, src: ph ? navBox : allEnvBox, to: PAGER },
       { tc: 7.0, v: vGates, src: vEnv.panel.useBox, to: PAGER },
       { tc: 15.0, v: vOver, src: vGates.ch.tabs[0], to: PANELR },
@@ -1027,15 +1069,15 @@ FR.def('film5', {
       const gp = spring(clamp(age / GROW));
       for (const v of VIEWS) {
         if (v === cur.v) {
-          if (age < GROW + 0.02) setR(v.c.r, lerpR(cur.src, cur.to(), gp), lerp(8, 0, clamp(gp)));
+          if (age < GROW + 0.02 && !cur.fade) setR(v.c.r, lerpR(cur.src, cur.to(), gp), lerp(8, 0, clamp(gp)));
           else setR(v.c.r, PAGE, 0);
-          op(v.g, 1); if (pagesL.lastChild !== v.g) pagesL.appendChild(v.g);
+          op(v.g, cur.fade ? E.out(clamp(age / WRAP)) : 1); if (pagesL.lastChild !== v.g) pagesL.appendChild(v.g);
           v.ch.render(t); v.panel.render(t);
-        } else if (v === prv.v && age < GROW + 0.02) { setR(v.c.r, PAGE, 0); op(v.g, 1); v.ch.render(t); v.panel.render(t); }
+        } else if (v === prv.v && age < GROW + 0.02 && !cur.fade) { setR(v.c.r, PAGE, 0); op(v.g, 1); v.ch.render(t); v.panel.render(t); }
         else op(v.g, 0);
       }
       // the sheet's edge and the press tint
-      if (age >= 0 && age < GROW + 0.1) { const b = lerpR(cur.src, cur.to(), gp); setR(sheet, b, lerp(8, 0, clamp(gp))); op(sheet, 0.9 * (1 - clamp(age / (GROW + 0.1)))); } else op(sheet, 0);
+      if (age >= 0 && age < GROW + 0.1 && !cur.fade) { const b = lerpR(cur.src, cur.to(), gp); setR(sheet, b, lerp(8, 0, clamp(gp))); op(sheet, 0.9 * (1 - clamp(age / (GROW + 0.1)))); } else op(sheet, 0);
       const tw = TR.find((r) => !r.np && t >= r.tc && t < r.tc + 1.15);
       if (tw) {
         const a = t - tw.tc, b = tw.src;
@@ -1045,7 +1087,7 @@ FR.def('film5', {
       } else op(press, 0);
       // strip: shown on the pages that have it
       const sOn = (v) => (v.strip ? 1 : 0);
-      op(stripG, age < GROW + 0.02 ? lerp(sOn(prv.v), sOn(cur.v), clamp(gp)) : sOn(cur.v));
+      op(stripG, cur.fade && age < WRAP ? sOn(cur.v) * E.out(clamp(age / WRAP)) : age < GROW + 0.02 ? lerp(sOn(prv.v), sOn(cur.v), clamp(gp)) : sOn(cur.v));
       for (const p of [pDev, pStg, pProd]) {
         p.marks.forEach(({ m, ev }) => { const q = at(ev, t); m(q.cur, q.age, q.prev, { t, pie: q.cur === 'chk' ? (t >= D2 ? bar2(t) : bar1(t)) : 0 }); });
         if (p.wsw) p.wsw(t);

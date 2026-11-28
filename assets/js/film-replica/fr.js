@@ -150,7 +150,13 @@
         // c.short: a phone label (CSS shows one of the two); without it the chip is film4's plain label
         if (c.short) { for (const [k, s] of [['long', c.name], ['short', c.short]]) { const x = document.createElement('span'); x.className = `fr-chip-${k}`; x.textContent = s; lab.appendChild(x); } }
         else lab.textContent = c.name;
-        b.append(fill, lab); nav.appendChild(b);
+        // c.icon: a 24-box outline path drawn before the label (the dashboard's icon set); on phones the chip shows the icon only
+        if (c.icon) {
+          const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path');
+          sv.setAttribute('class', 'fr-chip-ic'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('aria-hidden', 'true'); pa.setAttribute('d', c.icon);
+          sv.appendChild(pa); b.append(fill, sv, lab); b.setAttribute('aria-label', c.name); b.title = c.name;
+        } else b.append(fill, lab);
+        nav.appendChild(b);
         b.addEventListener('click', () => { if (cur === i) return; t = c.t0 + 0.001; draw(); });
         return { b, fill, t0: c.t0, t1: i + 1 < scene.chapters.length ? scene.chapters[i + 1].t0 : L };
       });
