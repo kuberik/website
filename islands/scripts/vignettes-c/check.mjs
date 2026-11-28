@@ -46,6 +46,7 @@ for (const card of cards) {
   await live.evaluate(([c, T]) => __vcSnap(c, T), [card, rest]); const L = await shot(live, card);
   const P = await shot(poster, card);
   const par = await diff(live, L, P);
+  if (process.env.SAVE && par.pct > 0.2) { const fs = await import('node:fs'); fs.writeFileSync(`${process.env.SAVE}/parity-${card}-${vw}-live.png`, Buffer.from(L, 'base64')); fs.writeFileSync(`${process.env.SAVE}/parity-${card}-${vw}-poster.png`, Buffer.from(P, 'base64')); }
   const fail = seam.some((s) => s.pct > 0.2) || par.pct > 0.2 || !par.size;
   if (fail) bad++;
   console.log(`${card} ${vw} loop ${loop} rest ${rest}  seam k1 ${seam[0].pct}% (max ${seam[0].max})  k2 ${seam[1].pct}% (max ${seam[1].max})  parity ${par.pct}% (max ${par.max}${par.size ? '' : ', SIZE DIFFERS'})  ${fail ? 'FAIL' : 'ok'}`);
