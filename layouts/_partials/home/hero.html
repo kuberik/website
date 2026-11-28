@@ -21,7 +21,7 @@
            film's own bar at t = 0, replaced by identical boxes on mount. Chapter names and starts live in film4.js. */}}
     <div class="window hero-window" id="hero-window">
       <div class="fr hero-chips" id="hero-chips"><nav class="fr-chips" aria-label="Film chapters">
-        {{- range $i, $c := slice "Release" "Gates" "Canary" "Rollback" "Fix" "All sites" -}}
+        {{- range $i, $c := slice "Release" "Gates" "Canary" "Rollback" "Fix" "Waves" -}}
         <button type="button" class="fr-chip{{ if eq $i 0 }} on{{ end }}"{{ if eq $i 0 }} aria-current="step"{{ end }}><span class="fr-chip-fill" aria-hidden="true"></span><span class="fr-chip-label">{{ $c }}</span></button>
         {{- end -}}
       </nav></div>
