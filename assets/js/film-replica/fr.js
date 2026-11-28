@@ -151,7 +151,10 @@
         b.addEventListener('click', () => { if (cur === i) return; t = c.t0 + 0.001; draw(); });
         return { b, fill, t0: c.t0, t1: i + 1 < scene.chapters.length ? scene.chapters[i + 1].t0 : L };
       });
-      host.appendChild(nav);
+      // data-fr-chips="<id>" docks the bar in that element (the landing hero puts it above the window, where the old chapter bar was);
+      // the element may hold a server-rendered copy of the bar at t = 0 (no-JS, no shift), which this replaces with identical boxes
+      const dock = host.dataset.frChips ? document.getElementById(host.dataset.frChips) : null;
+      if (dock) { dock.textContent = ''; dock.appendChild(nav); } else host.appendChild(nav);
       let cur = -1, lastP = '';
       return (tt) => {
         const i = list.findIndex((c) => tt >= c.t0 && tt < c.t1);

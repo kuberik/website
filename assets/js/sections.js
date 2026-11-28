@@ -2,7 +2,7 @@
    - .reveal fade-up on first view (everything shown at once under prefers-reduced-motion)
    - the thesis loop runs on one 12 s page clock only while its row is on screen (.is-live on .figs), never under
      reduced motion; the install staircase (.stair) plays once and is never re-armed
-   The hero window has its own loader (islands/); nothing here touches it. */
+   The hero film (fr.js + film4.js, in the vignettes bundle) has its own clock; nothing here touches it. */
 (function () {
   var reduce = matchMedia('(prefers-reduced-motion: reduce)');
   var els = [].slice.call(document.querySelectorAll('.reveal'));
