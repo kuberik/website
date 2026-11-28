@@ -37,6 +37,8 @@ function resolve(name: string, root: ParentNode, phone: boolean): HTMLElement | 
 		/* scene lane 6 (item 17b): the prod box of the page header's environment strip (staging's rollout page), and the App page's Pipeline tab */
 		case 'env-prod': return [...root.querySelectorAll<HTMLElement>('[data-env-row] [data-env-box]')].find((b) => !b.closest('.film-snap') && /^prod$/i.test(text(b.querySelector('.env-name')))) ?? null;
 		/* 0.10.0: staging's row on the App page's Progress card (its link to staging's rollout page) */
+		/* 0.10.0: eu-west-1's row on the App page's Progress card (its link to that rollout page) */
+		case 'pipe-euw': return [...root.querySelectorAll<HTMLElement>('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && a.getClientRects().length && /checkout-api-prod-eu-west-1/.test(a.getAttribute('data-stage-row') ?? '')) ?? null;
 		case 'pipe-staging': return [...root.querySelectorAll<HTMLElement>('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && /checkout-api-staging/.test(a.getAttribute('data-stage-row') ?? '')) ?? null;
 		/* 0.10.0: the product's "Rolled back automatically" banner (CalmBanner), whole */
 		case 'rb-banner': return [...root.querySelectorAll<HTMLElement>('section.cb')].find((b) => !b.closest('.film-snap') && /Rolled back automatically/.test(text(b))) ?? null;

@@ -9,6 +9,6 @@ describe('hero clock', () => {
 		for (let t = 0; t <= LOOP; t += 0.25) { const s = clockSeconds(t); expect(s).toBeGreaterThan(last); last = s; }
 	});
 	it('the rollback plays slower than the approval wait (a time-lapse that slows for the catch)', () => {
-		expect((clockSeconds(21.6) - clockSeconds(15.4)) / 6.2).toBeLessThan((clockSeconds(9.8) - clockSeconds(4.4)) / 5.4);
+		expect((clockSeconds(30.4) - clockSeconds(22.4)) / 8.0).toBeLessThan((clockSeconds(9.8) - clockSeconds(4.4)) / 5.4);
 	});
 });

@@ -28,7 +28,7 @@ const tabs = await p.evaluate(() => [...document.querySelector('[data-island="he
 const ci = await p.evaluate(() => [...document.querySelector('[data-island="hero"]').shadowRoot.querySelectorAll('.fc-tab')].findIndex((e) => (+document.documentElement.clientWidth < 500 ? /All sites/ : /Canary/).test(e.getAttribute('aria-label')))); await p.evaluate((i) => document.querySelector('[data-island="hero"]').shadowRoot.querySelectorAll('.fc-tab')[i].scrollIntoView({ inline: 'center', block: 'nearest' }), ci); await p.waitForTimeout(200);
 const tb = await p.evaluate((i) => { const r = document.querySelector('[data-island="hero"]').shadowRoot.querySelectorAll('.fc-tab')[i].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, ci); void tabs;
 if (+w < 500) await p.touchscreen.tap(tb.x, tb.y); else await p.mouse.click(tb.x, tb.y); await p.waitForTimeout(400); const t0 = await T(); /* scene lane 6: a phone TAPS (an emulated mouse over the frame is a hover: it pauses) */
-ok(+w < 500 ? t0 >= 23.7 && t0 < 24.8 : t0 >= 10.4 && t0 < 11.5, `the ${+w < 500 ? 'All sites (phone: 4 chapters, from 23.7)' : 'Canary (from 10.4)'} chip seeks to its chapter's start (t=${t0})`); ok(await adv(), 'and keeps playing');
+ok(+w < 500 ? t0 >= 17.65 && t0 < 18.8 : t0 >= 10.4 && t0 < 11.5, `the ${+w < 500 ? 'All sites (phone: 4 chapters, from 17.65)' : 'Canary (from 10.4)'} chip seeks to its chapter's start (t=${t0})`); ok(await adv(), 'and keeps playing');
 // 2. the pointer over the canvas pauses (mouse only), leaving resumes
 if (+w > 500) {
   const f = await box('.film-frame'); await p.mouse.move(f.x, f.y); await p.waitForTimeout(300);
@@ -97,10 +97,10 @@ const probe = (t, want = []) => p.evaluate(async ([t, want]) => { const h = docu
   const countOn = cb ? (cb.top >= m.top - 1 && cb.bottom <= m.bottom - navH + 1 && cb.left >= m.left - 1 && cb.right <= m.right + 1 ? txt(cnt) : 'off ' + Math.round(cb.top - m.top)) : 'missing';
   /* 0.10.0: the rollback beat: the product's "Rolled back automatically" banner (CalmBanner) and staging's row on the Progress card (the cursor's target) */
   const rbEl = [...g.querySelectorAll('section.cb')].find((b) => /Rolled back automatically/.test(txt(b)) && !b.closest('.film-snap')) ?? null;
-  const stgRow = [...r.querySelectorAll('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && /checkout-api-staging/.test(a.getAttribute('data-stage-row') ?? '')) ?? null;
+  const stgRow = [...r.querySelectorAll('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && a.getClientRects().length && /checkout-api-prod-eu-west-1/.test(a.getAttribute('data-stage-row') ?? '')) ?? null; /* 0.10.0: eu-west-1's row (the cursor's target) */
   const appA = [...r.querySelectorAll('a[href="/apps/checkout-api"]')].filter((a) => !a.closest('.film-snap')), appLink = appA.find((a) => /^All environments$/.test(txt(a))) ?? appA[0] ?? null;
   const builds = head.find((e) => /^\s*Builds/.test(e.textContent))?.closest('[class*="rounded"]') ?? null;
-  const usRow = builds ? [...builds.querySelectorAll('*')].filter((e) => /^PROD\s*us-east-1\b.*Rolled back/.test(txt(e))).pop() ?? null : null;
+  const usRow = builds ? [...builds.querySelectorAll('*')].filter((e) => /^PROD\s*eu-west-1\b.*Rolled back/.test(txt(e))).pop() ?? null : null;
   const usOn = usRow ? inWin(usRow) : 'missing';
   const snapOn = [...r.querySelectorAll('.film-snap')].some((e) => +getComputedStyle(e).opacity > 0.02 && getComputedStyle(e).display !== 'none');
   return { rb: txt(rbEl), rbWhole: inWin(rbEl), curStg: at(stgRow), curApp: at(appLink), builds: txt(builds), buildsRect: rect(builds), usOn, h1: txt(g.querySelector('h1')?.parentElement?.parentElement), countOn, snapOn, toast: txt(r.querySelector('.film-toast [role="status"]')), tally: r.querySelector('.fc-tally')?.getAttribute('aria-label') ?? '', envs: r.querySelector('.fc-envs')?.getAttribute('aria-label') ?? '', curPipe: at(tabP), curProd: at(envP), press: !!kc?.classList.contains('kc-press'), prodWhole, gatesWhole: inWin(gc), gatesTop: gc ? Math.round(gc.getBoundingClientRect().top) : null, hoodW: hood?.offsetWidth ?? 0, hoodCols: hood ? getComputedStyle(hood.querySelector('.hood-grid') ?? hood).gridTemplateColumns : '', apipe: txt(ap), apWhole: inWin(ap), apRect: rect(ap), surfTab: txt(g.querySelector('[aria-current="page"]')), titles, whole, newTag: !!r.querySelector('.film-new'), release: /4\.46\.0-46/.test(all) && !!r.querySelector('.film-new'), confirm: !!r.querySelector('[data-approve-confirm]'), all: all.slice(0, 4000),
@@ -108,9 +108,9 @@ const probe = (t, want = []) => p.evaluate(async ([t, want]) => { const h = docu
 const phoneRun = +w < 500;
 const B = {};
 const RBW = ['kustomization.*', 'error-rate.*', 'latency-p99.*'];
-const W = { 14.8: ['kustomization.*', 'error-rate.*', 'latency-p99.*'], 18.4: RBW, 19.2: RBW, 17.0: ['Check timer.*'], ...(phoneRun ? { 5.6: ['Release approval', 'Business hours', 'payments-svc.*'], 10.1: ['Release approval', 'Business hours', 'payments-svc.*'] } : {}) };
+const W = { 14.8: ['kustomization.*', 'error-rate.*', 'latency-p99.*'], 27.0: RBW, 27.8: RBW, 17.0: ['Check timer.*'], 25.0: ['Check timer.*'], ...(phoneRun ? { 5.6: ['Release approval', 'Business hours', 'payments-svc.*'], 10.1: ['Release approval', 'Business hours', 'payments-svc.*'] } : {}) };
 /* scene lane 6 (owner item 17): new times. The phone plays release -> gates -> all sites only (17h): its probes skip the other chapters */
-const TS = phoneRun ? [0.8, 1.9, 2.25, 5.6, 7.6, 8.4, 8.6, 9.4, 10.1, 17.0, 18.4, 19.2, 20.4, 22.4, 23.5, 24.4, 26.0] : [0.8, 1.9, 3.3, 4.6, 4.86, 5.6, 7.6, 8.4, 8.6, 9.4, 10.1, 10.9, 11.5, 11.9, 12.2, 12.9, 13.7, 14.8, 15.55, 17.0, 18.4, 19.2, 20.4, 22.4, 23.5, 24.4, 26.0];
+const TS = phoneRun ? [0.8, 1.9, 2.25, 5.6, 7.6, 8.4, 8.6, 9.4, 10.1, 18.3, 18.8, 19.6, 21.5, 23.3, 23.95, 25.0, 27.0, 27.8, 29.5, 31.5, 31.85, 33.0, 35.5] : [0.8, 1.9, 3.3, 4.6, 4.86, 5.6, 7.6, 8.4, 8.6, 9.4, 10.1, 10.9, 11.5, 11.9, 12.2, 12.9, 13.7, 14.8, 15.55, 17.0, 17.4, 18.3, 18.8, 19.6, 21.5, 23.3, 23.95, 25.0, 27.0, 27.8, 29.5, 31.5, 31.85, 33.0, 35.5];
 for (const t of TS) B[t] = await probe(t, W[t] ?? []);
 const on46 = (s) => /4\.46\.0-46/.test(s ?? '') && /Up to date/.test(s ?? '');
 const wholeOk = (t) => Object.entries(B[t].whole).every(([, v]) => v === 'whole');
@@ -152,23 +152,35 @@ if (!phoneRun) {
   ok(/3\/3 healthy/.test(B[15.55].hc) && passed(15.55) === 7, `Health checks: all three pass, the counter says 7 (${passed(15.55)})`);
   ok(B[14.8].hcRect === B[15.55].hcRect, `0px: the Health checks card holds its box as checks pass (${B[14.8].hcRect} / ${B[15.55].hcRect})`);
 }
-// 0.10.0 rollback (owner 2026-11-27: after the canary, slow): on us-east-1's Overview, one state change per ~2 s hold: the bake runs, error-rate fails,
-// the bake is Failed and the controller deploys 4.45.0-45 again by itself (the product's banner, held ~4 s), then 4.45 is healthy and baking
-ok(/Check timer/.test(B[17.0].pipe) && /Bake started/.test(B[17.0].pipe) && wholeOk(17.0) && !B[17.0].rb, `Rollback 1: the bake runs after the canary (Check timer, "Bake started, monitoring for errors.") ${JSON.stringify(B[17.0].whole)} ${B[17.0].pipe.slice(-160)}`);
-ok(wholeOk(18.4) && /error-rate failing/.test(B[18.4].hc) && !B[18.4].rb, `Rollback 2: then error-rate fails on screen, nothing rolled back yet (${JSON.stringify(B[18.4].whole)})`);
-ok(near(B[18.4].hcRect, B[19.2].hcRect) && !B[19.2].rb, `0px: the Health checks card holds its box while error-rate fails (${B[18.4].hcRect} / ${B[19.2].hcRect})`);
-ok(B[20.4].rbWhole === 'whole' && /Rolled back automatically/.test(B[20.4].rb) && /4\.46\.0-46\s*(→\s*)?4\.45\.0-45/.test(B[20.4].rb) && /HighErrorRate failed/.test(B[20.4].rb) && /Waiting for health checks/.test(B[20.4].pipe), `Rollback 3: the bake is Failed and 4.45.0-45 deploys again, the product's banner whole (${B[20.4].rb.slice(0, 90)})`);
-ok(/Bake started|Final check/.test(B[22.4].pipe) && /Health checks Healthy/.test(B[22.4].pipe) && B[22.4].rbWhole === 'whole' && B[23.5].rbWhole === 'whole', 'Rollback 4: then 4.45.0-45 runs again, healthy and baking, under the banner (held to the cut)');
-ok(!/\d\.\d+\.\d/.test((B[20.4].rb.match(/Deploy anyway[^·]*/) ?? [''])[0]), 'Rollback: no version in the banner\'s button');
-ok(passed(18.4) === passed(17.0), `Rollback: the tally counts no failure as a pass (${passed(17.0)} -> ${passed(18.4)})`);
-// all sites: the cursor presses "All environments" (17b); the App page's Builds card: 4.46 on dev and staging, every prod region on 4.45, us-east-1 rolled back
-ok(B[23.5].curApp && B[23.5].rb, `17b: the cursor goes to "All environments" while the banner holds (${B[23.5].curApp})`);
-ok([24.4, 26.0].every((t) => /4\.45\.0-45/.test(B[t].h1) && /PROD/.test(B[t].h1) && /5 regions/.test(B[t].h1)), `All sites: the App page says prod runs 4.45.0-45 in 5 regions (${B[26.0].h1.slice(0, 80)})`);
-ok([24.4, 26.0].every((t) => B[t].usOn === 'whole' && /4\.46\.0-46 failed here/.test(B[t].builds)), `All sites: the Builds card shows us-east-1 "Rolled back" (4.46.0-46 failed here) in frame (${B[24.4].usOn} ${B[26.0].usOn})`);
-ok([24.4, 26.0].every((t) => (B[t].builds.match(/PROD/g) ?? []).length === 5 && /DEV.*STAGING.*4\.45\.0-45/.test(B[t].builds)), 'All sites: 4.46.0-46 on dev and staging only; every prod region under 4.45.0-45');
-if (!phoneRun) ok(B[24.4].buildsRect === B[26.0].buildsRect && /eu-central-1/.test(B[26.0].builds), `0px: the Builds card holds its place through the held end (${B[24.4].buildsRect} / ${B[26.0].buildsRect})`);
-ok(!/[Mm]erged/.test(B[26.0].all), 'All sites: Released, never merged');
-ok(!/deploying|checking/i.test(B[26.0].envs), `17a: the strip has settled at the end (${B[26.0].envs})`);
+// 0.10.0 (owner 2026-11-28, "all sites now doesn't show rolling out waves"): us-east-1 bakes; the cursor opens the App page, then its Progress tab; wave 2
+// takes 4.46 by itself; the cursor opens eu-west-1's Overview: error-rate fails, the bake is Failed and 4.45.0-45 deploys again (the banner, held ~4 s);
+// "All environments": the Builds card says eu-west-1 rolled back, us-east-2 healthy on 4.46, wave 3 never took it
+const ap = (t) => B[t].apipe.replace(/\s+/g, ' ');
+if (!phoneRun) {
+  ok(/Check timer/.test(B[17.0].pipe) && /Bake started/.test(B[17.0].pipe) && wholeOk(17.0) && !B[17.0].rb, `Canary: then us-east-1's bake runs (Check timer) ${JSON.stringify(B[17.0].whole)}`);
+  ok(B[17.4].curApp && /Bake started/.test(B[17.4].pipe), `17b: the cursor presses "All environments" while the bake runs, nothing pending on screen (${B[17.4].curApp})`);
+}
+ok(B[18.8].curPipe, `17b: the cursor presses the App page's Progress tab (${B[18.8].curPipe})`);
+ok(/us-east-1 Deployed/.test(ap(19.6)) && /eu-west-1 Not reached/.test(ap(19.6)) && /us-east-2 Not reached/.test(ap(19.6)), `All sites 1: wave 1 done, wave 2 not yet (${ap(19.6).slice(-260)})`);
+ok(/eu-west-1 Deploying/.test(ap(21.5)) && /us-east-2 Deploying/.test(ap(21.5)) && /ap-southeast-2 Not reached/.test(ap(21.5)), 'All sites 2: wave 2 takes 4.46 by itself (both regions), wave 3 does not');
+ok(/eu-west-1 Checking/.test(ap(23.3)) && /us-east-2 Checking/.test(ap(23.3)) && /ap-southeast-2 Not reached/.test(ap(23.3)), 'All sites 3: wave 2\'s checks pass, both bake; wave 3 still not reached');
+if (phoneRun) ok([19.6, 21.5, 23.3].every((t) => B[t].prodWhole === 'whole'), `All sites (phone): the prod lane whole in frame (${[19.6, 21.5, 23.3].map((t) => B[t].prodWhole)})`);
+else ok([19.6, 21.5, 23.3].every((t) => B[t].apWhole === 'whole') && near(B[19.6].apRect, B[23.3].apRect), `All sites: the Progress card whole and still (0px) (${B[19.6].apRect} / ${B[23.3].apRect})`);
+ok(B[23.95].curStg, `17b: the cursor presses eu-west-1's row while it bakes, nothing pending (${B[23.95].curStg})`);
+ok(/Check timer/.test(B[25.0].pipe) && /Bake started/.test(B[25.0].pipe) && wholeOk(25.0) && !B[25.0].rb && (phoneRun || /eu-west-1/.test(B[25.0].all)) /* the phone: all[0..4000] ends above the namespace line */, `Rollback 1: eu-west-1's Overview, its bake runs ${JSON.stringify(B[25.0].whole)} [${/Check timer/.test(B[25.0].pipe)} ${/Bake started/.test(B[25.0].pipe)} ${!B[25.0].rb} ${/eu-west-1/.test(B[25.0].all)}]`);
+ok(wholeOk(27.0) && /error-rate failing/.test(B[27.0].hc) && !B[27.0].rb, `Rollback 2: then error-rate fails on screen, nothing rolled back yet (${JSON.stringify(B[27.0].whole)})`);
+ok(near(B[27.0].hcRect, B[27.8].hcRect) && !B[27.8].rb, `0px: the Health checks card holds its box while error-rate fails (${B[27.0].hcRect} / ${B[27.8].hcRect})`);
+ok(B[29.5].rbWhole === 'whole' && /Rolled back automatically/.test(B[29.5].rb) && /4\.46\.0-46\s*(→\s*)?4\.45\.0-45/.test(B[29.5].rb) && /HighErrorRate failed/.test(B[29.5].rb) && /Waiting for health checks/.test(B[29.5].pipe), `Rollback 3: the bake is Failed and 4.45.0-45 deploys again, the product's banner whole (${B[29.5].rb})`);
+ok(/Bake started|Final check/.test(B[31.5].pipe) && /Health checks Healthy/.test(B[31.5].pipe) && B[31.5].rbWhole === 'whole' && B[31.85].rbWhole === 'whole', 'Rollback 4: then 4.45.0-45 runs again, healthy and baking, under the banner (held to the cut)');
+ok(!/\d\.\d+\.\d/.test((B[29.5].rb.match(/Deploy anyway[^·]*/) ?? [''])[0]), 'Rollback: no version in the banner\'s button');
+if (!phoneRun) ok(passed(27.0) === passed(25.0) && passed(25.0) === 7, `Rollback: the tally counts no failure as a pass (${passed(25.0)} -> ${passed(27.0)})`);
+ok(B[31.85].curApp && B[31.85].rb, `17b: the cursor goes to "All environments" while the banner holds (${B[31.85].curApp})`);
+const bl = (t) => B[t].builds.replace(/\s+/g, ' ');
+ok([33.0, 35.5].every((t) => B[t].usOn === 'whole' && /eu-west-1 Rolled back/.test(bl(t)) && /4\.46\.0-46 failed here/.test(bl(t))), `End: the Builds card shows eu-west-1 "Rolled back" (4.46.0-46 failed here) in frame (${B[33.0].usOn} ${B[35.5].usOn})`);
+ok([33.0, 35.5].every((t) => /4\.46\.0-46.*us-east-1.*us-east-2.*4\.45\.0-45.*eu-west-1.*ap-southeast-2.*eu-central-1/.test(bl(t))), 'End: us-east-1 and us-east-2 on 4.46.0-46; eu-west-1 and wave 3 on 4.45.0-45');
+if (!phoneRun) ok(B[33.0].buildsRect === B[35.5].buildsRect && passed(33.0) === 10, `0px: the Builds card holds its place through the held end (${B[33.0].buildsRect} / ${B[35.5].buildsRect}); tally ${passed(33.0)}`);
+ok(!/[Mm]erged/.test(B[35.5].all), 'End: Released, never merged');
+ok(!/deploying|checking/i.test(B[35.5].envs), `17a: the strip has settled at the end (${B[35.5].envs})`);
 if (phoneRun) ok(B[2.25].curProd, `17b (phone): the release beat ends on a tap on prod in the App page's strip (${B[2.25].curProd})`);
 /* scene lane 7 (AD r1 P0-1, 17f): the approved state is LIVE (no cover still) for >= 0.5 s before the build moves at 9.8 */
 ok(!B[9.4].snapOn && /Approved|Nothing is holding/.test(B[9.4].all) && (phoneRun || !/runs 4\.46\.0-46/.test(B[9.4].all)), `17f: at 9.4 the approval is live (no still) and the build has not moved yet (snap ${B[9.4].snapOn})`);

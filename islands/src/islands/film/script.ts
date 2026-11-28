@@ -5,35 +5,37 @@
  *
  * LANE 33 (owner 2026-11-12: "too hectic"): Railway's pacing. A shot's framing is set AT its cut, under the cross-fade, and then HOLDS: the
  * camera never moves in front of the viewer.
- * 0.10.0 (owner 2026-11-27: "rollback section is way too fast. should probably go after canary"): ONE build, 4.46.0-46.
- *   Release 0-2.4      the App page, the product's toast, the NEW tag
- *   Staging 2.4-5.0    staging's rollout page: it takes the build and passes; the cursor presses prod
- *   Gates 5.0-10.4     prod us-east-1's Gates tab: a person approves, then the build moves by itself
- *   Canary 10.4-15.7   its Overview: 10% -> test passes -> 50% -> 100%, then its three health checks pass
- *   Rollback 15.7-23.7 the same Overview, one change per ~2 s hold: the bake runs; error-rate fails; the bake is Failed and 4.45.0-45 deploys again
- *                      (the product's "Rolled back automatically" banner, held ~4 s); 4.45 healthy and baking. The cursor presses "All environments"
- *   All sites 23.7-28  the App page: 4.45.0-45 deployed in prod's 5 regions; the Builds card says us-east-1 "Rolled back" (4.46.0-46 failed here)
+ * 0.10.0 (owner 2026-11-28: "all sites now doesn't show rolling out waves"): ONE build, 4.46.0-46.
+ *   Release 0-2.4        the App page, the product's toast, the NEW tag
+ *   Staging 2.4-5.0      staging's rollout page: it takes the build and passes; the cursor presses prod
+ *   Gates 5.0-10.4       prod us-east-1's Gates tab: a person approves, then the build moves by itself
+ *   Canary 10.4-17.65    its Overview: 10% -> test passes -> 50% -> 100%, its three health checks pass, the bake runs; the cursor presses "All environments"
+ *   All sites 17.65-24.25 the App page; the cursor presses its Progress tab; wave 2 (eu-west-1, us-east-2) takes 4.46 by itself, its checks pass, both bake;
+ *                        the cursor presses eu-west-1's row
+ *   Rollback 24.25-37    eu-west-1's Overview, one change per ~2 s hold: the bake runs; error-rate fails; the bake is Failed and 4.45.0-45 deploys again
+ *                        (the product's "Rolled back automatically" banner, held ~3.9 s); 4.45 healthy and baking. "All environments": the App page's Builds
+ *                        card: us-east-1 and us-east-2 on 4.46, eu-west-1 "Rolled back" (4.46.0-46 failed here), wave 3 never took 4.46 (wave.go)
  */
 import { LOOP } from './clock';
 import { EV } from './scenario';
 
 export { LOOP };
-export type Surf = 'change' | 'rollouts' | 'gates' | 'overview' | 'history' | 'envs' | 'app' | 'stg' | 'pipe';
+export type Surf = 'change' | 'rollouts' | 'gates' | 'overview' | 'history' | 'envs' | 'app' | 'stg' | 'pipe' | 'euw';
 
 /** the chapters (chips): label, [from, to), and the settled frame reduced motion seeks to */
 export const CHAPTERS = [ /* scene lane 4 (owner item 13): health checks come after the canary. Scene lane 6 (item 17): the cursor's press opens each next view */
 	{ key: 'release', label: 'Release', from: 0, to: EV.devGo, settled: 1.9 },
 	{ key: 'staging', label: 'Staging', from: EV.devGo, to: EV.gatesCut, settled: 4.6 },
 	{ key: 'gates', label: 'Gates', from: EV.gatesCut, to: EV.ovCut, settled: 10.1 },
-	{ key: 'canary', label: 'Canary', from: EV.ovCut, to: EV.bakeCut, settled: 15.5 }, /* 0.10.0: the canary and its health checks (merged: six chips fit the bar) */
-	{ key: 'rollback', label: 'Rollback', from: EV.bakeCut, to: EV.sitesCut, settled: 22.6 }, /* 0.10.0 (owner 2026-11-27: "should probably go after canary"): us-east-1's bake fails and it rolls back to 4.45 by itself (the product's banner) */
-	{ key: 'sites', label: 'All sites', from: EV.sitesCut, to: LOOP, settled: 26.0 } /* the App page's Builds card: prod on 4.45 everywhere, us-east-1 rolled back; waves 2 and 3 never took 4.46 */
+	{ key: 'canary', label: 'Canary', from: EV.ovCut, to: EV.appCut, settled: 15.5 }, /* 0.10.0: the canary, its health checks and the bake (merged: six chips fit the bar) */
+	{ key: 'sites', label: 'All sites', from: EV.appCut, to: EV.euwCut, settled: 23.6 }, /* 0.10.0 (owner 2026-11-28): the App page's Progress tab, wave 2 takes the build by itself */
+	{ key: 'rollback', label: 'Rollback', from: EV.euwCut, to: LOOP, settled: 30.0 } /* eu-west-1's bake fails and it rolls back to 4.45 by itself (the product's banner); wave 3 never takes 4.46 */
 ] as const;
-/** reduced motion rests on the outcome (the App page's Builds card: prod on 4.45, us-east-1 rolled back) */
-export const REST_T = 26.0;
+/** reduced motion rests on the outcome (the App page's Builds card: eu-west-1 rolled back, us-east-2 on 4.46, wave 3 untouched) */
+export const REST_T = 35.0;
 /* scene lane 6 (owner item 17h): the PHONE tells a shorter story, release -> gates -> pipeline: its player time runs over these story segments back to back
    (each kept chapter whole), so a phone never shows staging, the canary or the health beat. A jump between two kept segments is a played cut, not a seek. */
-export const PHONE_KEEP = ['release', 'gates', 'rollback', 'sites'] as const; /* 0.10.0: the phone plays the rollback beat too (its own 390 frames) */
+export const PHONE_KEEP = ['release', 'gates', 'sites', 'rollback'] as const; /* 0.10.0: the phone plays the waves and the rollback beat too (its own 390 frames) */
 const SEGS = (phone: boolean): [number, number][] => (phone ? CHAPTERS.filter((c) => (PHONE_KEEP as readonly string[]).includes(c.key)).map((c) => [c.from, c.to] as [number, number]) : [[0, LOOP]]);
 export const loopOf = (phone: boolean) => SEGS(phone).reduce((n, [a, b]) => n + b - a, 0);
 /** story second at player second `p` */
@@ -48,7 +50,7 @@ export const chapterFill = (t: number) => { const c = CHAPTERS[chapterAt(t)]; re
 /** which surface the window shows: two views (RAILWAY.md: one app, few views, the full-view swap is a short cross-fade) */
 /* scene lane 3 (owner checklist): the App page (the release, NEW), staging's rollout page (staging deploys quickly, then its health checks hold for the whole
    bake), the prod rollout's Gates tab (the person approves there) and its Overview (canary and tests), then the change's page (every site, wave by wave) */
-const SURF: [number, Surf][] = [[0, 'app'], [EV.devGo, 'stg'], [EV.gatesCut, 'gates'], [EV.ovCut, 'overview'], [EV.sitesCut, 'app']]; /* scene lane 6: the App page again, where the cursor presses its Pipeline tab */
+const SURF: [number, Surf][] = [[0, 'app'], [EV.devGo, 'stg'], [EV.gatesCut, 'gates'], [EV.ovCut, 'overview'], [EV.appCut, 'app'], [EV.pipeCut, 'pipe'], [EV.euwCut, 'euw'], [EV.app2Cut, 'app']]; /* 0.10.0: the App page, its Progress tab (wave 2), eu-west-1's Overview (the rollback), the App page again */
 export const surfAt = (t: number): Surf => [...SURF].reverse().find(([at]) => t >= at)![1];
 /** surfaces whose cut comes within `ahead` story seconds (their chunks are fetched before the beat) */
 export const upcoming = (t: number, ahead = 3): Surf[] => SURF.filter(([at]) => at > t && at - t <= ahead).map(([, s]) => s);
@@ -69,15 +71,20 @@ export const CAMERA: Move[] = [ /* scene lane 3: one fixed scale; a framing is s
 	{ at: EV.step2Done, to: 'health-checks', s: 1, pad: 10, dur: 0, ease: EXPO }, /* scene lane 4: the same page, cut to its Health checks card: kustomization, error-rate, latency-p99 pass one by one */
 	{ at: EV.bakeCut, to: 'bake', s: 1, foot: true, dur: 0, ease: EXPO }, /* the phone: the stacked pipeline's Check card to its foot (Health checks, Check timer) */
 	{ at: EV.bakeCut, to: 'pipeline', s: 1, foot: true, desk: true, dur: 0, ease: EXPO }, /* then back to the pipeline: its Check step times the bake */
-	/* 0.10.0: the rollback on the same Overview, one state change per hold */
+	{ at: EV.appCut, to: 'rest', s: 1, dur: 0, ease: EXPO }, /* scene lane 6: the App page from its top (the tab strip the cursor presses) */
+	{ at: EV.pipeCut, to: 'pipe-prod', s: 1, dur: 0, ease: EXPO }, /* the phone: the Progress card stacks its stages; the frame holds its prod lane (three waves) */
+	{ at: EV.pipeCut, to: 'rest', s: 1, desk: true, dur: 0, ease: EXPO }, /* desktop: the whole Progress tab (header, Progress card) */
+	/* 0.10.0: the rollback on eu-west-1's Overview, one state change per hold */
+	{ at: EV.euwCut, to: 'bake', s: 1, foot: true, dur: 0, ease: EXPO }, /* the phone: the stacked pipeline's Check card to its foot */
+	{ at: EV.euwCut, to: 'pipeline', s: 1, foot: true, desk: true, dur: 0, ease: EXPO }, /* its pipeline: the Check step times wave 2's bake */
 	{ at: EV.rbFail, to: 'health-checks', s: 1, pad: 10, dur: 0, ease: EXPO }, /* error-rate fails: its Health checks card, whole (a same-view re-frame: under a still, dissolved) */
 	{ at: EV.rbBack, to: 'rb-banner', s: 1, pad: 58, dur: 0, ease: EXPO }, /* the bake is Failed and 4.45 deploys again: the product's "Rolled back automatically" banner above the pipeline */
-	{ at: EV.sitesCut, to: 'builds', s: 1, foot: true, dur: 0, ease: EXPO }, /* the App page's Builds card, to its foot: 4.46.0-46 on dev and staging; 4.45.0-45 on every prod region, us-east-1 "Rolled back" (4.46.0-46 failed here) */
+	{ at: EV.app2Cut, to: 'builds', s: 1, foot: true, dur: 0, ease: EXPO } /* the App page's Builds card, to its foot: 4.46.0-46 on us-east-1 and us-east-2; 4.45.0-45 on eu-west-1 "Rolled back" (4.46.0-46 failed here) and wave 3 */
 ];
 export const moveAt = (t: number, phone = false): Move => [...CAMERA].reverse().find((m) => t >= m.at && !(phone && m.desk))!;
 
 /** the presses: a person decides. `go` = cursor appears, `press` = the real click, `off` = it fades. */
-export type Press = { id: 'prod' | 'approve' | 'confirm' | 'pipeline' | 'staging'; target: string; go: number; press: number; off: number; click?: boolean; phone?: boolean /* scene lane 7: the phone only */ };
+export type Press = { id: 'prod' | 'approve' | 'confirm' | 'pipeline' | 'staging' | 'app' | 'site'; target: string; go: number; press: number; off: number; click?: boolean; phone?: boolean /* scene lane 7: the phone only */ };
 /* scene lane 6 (owner item 17b): the cursor causes the view changes. 'prod' and 'pipeline' are presses only (the cut is the film's: a real click on the
    product's link would navigate the landing page); Approve is the product's real click (its confirm opens). No press while a check is pending. */
 export const PRESSES: Press[] = [
@@ -85,7 +92,11 @@ export const PRESSES: Press[] = [
 	{ id: 'prod', target: 'env-prod', go: 4.45, press: 4.85, off: 5.0 },
 	{ id: 'approve', target: 'approve', go: 6.4, press: 7.1, off: 7.4 },
 	{ id: 'confirm', target: 'approve-confirm', go: 7.8, press: 8.5, off: 8.7 },
-	{ id: 'pipeline', target: 'app-link', go: EV.sitesCut - 0.75, press: EV.sitesCut - 0.15, off: EV.sitesCut + 0.05 } /* 0.10.0: "All environments" in us-east-1's environment strip; the cut to the App page lands on the press */
+	/* 0.10.0: "All environments" in the rollout page's environment strip, the App page's Progress tab, then eu-west-1's row on it; each cut lands on its press */
+	{ id: 'app', target: 'app-link', go: EV.appCut - 0.7, press: EV.appCut - 0.15, off: EV.appCut + 0.05 },
+	{ id: 'pipeline', target: 'tab-pipeline', go: EV.pipeCut - 0.7, press: EV.pipeCut - 0.15, off: EV.pipeCut + 0.05 },
+	{ id: 'site', target: 'pipe-euw', go: EV.euwCut - 0.65, press: EV.euwCut - 0.15, off: EV.euwCut + 0.05 },
+	{ id: 'app', target: 'app-link', go: EV.app2Cut - 0.7, press: EV.app2Cut - 0.15, off: EV.app2Cut + 0.05 }
 ];
 export const pressAt = (t: number, phone = false): Press | null => PRESSES.find((p) => t >= p.go && t < p.off && (phone || !p.phone)) ?? null;
 /** the approval confirm (ApprovalLayer) is open between the first press and the approval landing */
@@ -96,7 +107,7 @@ export const CONFIRM_SURF: Surf = 'gates';
  *  canary's test, prod us-east-1's three on its Health checks card, and each later region's three as its node turns green on the Pipeline tab. Dev's
  *  are never on screen. The phone (17h) sees only the Pipeline tab's. A decision counts at the confirm press. */
 const PASSED = [EV.hcStagingErr, EV.hcStagingErr, EV.hcStagingLat, EV.testPassed, EV.hcKust, EV.hcErr, EV.hcLat];
-const PASSED_SITES: number[] = []; /* 0.10.0: waves 2 and 3 never take 4.46 */
+const PASSED_SITES: number[] = [EV.app2Cut, EV.app2Cut, EV.app2Cut]; /* 0.10.0: us-east-2's three, seen Healthy on the Builds card; eu-west-1's failed, wave 3 never took 4.46 */
 const PEOPLE = [8.5]; /* PRESSES confirm.press */
 export const tallyAt = (t: number, phone = false) => ({ passed: [...(phone ? [] : PASSED), ...PASSED_SITES].filter((x) => t >= x).length, failed: 0 /* 0.10.0: the failure is the product's to say (error-rate failing, the banner); a third tally bit does not fit beside six chapters at 1280-1440 */, people: PEOPLE.filter((x) => t >= x).length });
 export const tallyShown = (t: number, phone = false) => tallyAt(t, phone);

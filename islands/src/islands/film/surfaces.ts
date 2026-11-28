@@ -20,17 +20,19 @@ const loaders: Record<Surf, () => Promise<Component<any>>> = {
 	gates: () => import('./RolloutShell.svelte').then((m) => m.default),
 	overview: () => import('./RolloutShell.svelte').then((m) => m.default),
 	stg: () => import('./RolloutShell.svelte').then((m) => m.default), /* scene lane 3: staging's rollout page (its Overview: pipeline + health checks) */
+	euw: () => import('./RolloutShell.svelte').then((m) => m.default), /* 0.10.0: prod eu-west-1's rollout page (its Overview: the failed bake and the rollback) */
 	history: () => import('./RolloutShell.svelte').then((m) => m.default)
 };
 const tabs: Record<string, () => Promise<Component<any>>> = {
 	gates: () => import('$lib/../routes/rollouts/[cluster]/[namespace]/[name]/gates/+page.svelte').then((m) => m.default),
 	overview: () => import('$lib/../routes/rollouts/[cluster]/[namespace]/[name]/+page.svelte').then((m) => m.default),
 	stg: () => import('$lib/../routes/rollouts/[cluster]/[namespace]/[name]/+page.svelte').then((m) => m.default),
+	euw: () => import('$lib/../routes/rollouts/[cluster]/[namespace]/[name]/+page.svelte').then((m) => m.default),
 	history: () => import('$lib/../routes/rollouts/[cluster]/[namespace]/[name]/history/+page.svelte').then((m) => m.default)
 };
 const cache = new Map<Surf, Promise<Component<any>>>();
 const tabComp: Partial<Record<Surf, Component<any>>> = {};
-export const isRollout = (s: Surf) => s === 'gates' || s === 'overview' || s === 'history' || s === 'stg';
+export const isRollout = (s: Surf) => s === 'gates' || s === 'overview' || s === 'history' || s === 'stg' || s === 'euw';
 /** fetches (once) the surface's chunks; resolves to the component the film renders */
 export function loadSurface(s: Surf): Promise<Component<any>> {
 	let p = cache.get(s);
@@ -61,6 +63,7 @@ export const SURFACE_PATH: Record<Surf, { url: URL; route: { id: string }; param
 	pipe: at(`/apps/${APP}/progress`, '/apps/[name]/progress', { name: APP }),
 	overview: at(base, '/rollouts/[cluster]/[namespace]/[name]', R),
 	stg: at(`/rollouts/${CLUSTER}/checkout-api-staging/${APP}`, '/rollouts/[cluster]/[namespace]/[name]', { ...R, namespace: 'checkout-api-staging' }),
+	euw: at(`/rollouts/${CLUSTER}/checkout-api-prod-eu-west-1/${APP}`, '/rollouts/[cluster]/[namespace]/[name]', { ...R, namespace: 'checkout-api-prod-eu-west-1' }),
 	gates: at(`${base}/gates`, '/rollouts/[cluster]/[namespace]/[name]/gates', R),
 	history: at(`${base}/history`, '/rollouts/[cluster]/[namespace]/[name]/history', R)
 };
