@@ -228,13 +228,23 @@
       pk(pf, t, o);
       return clamp((t - t0) / (t1 - t0));
     }
+    /** a crossfade with travel over a set of nodes {key: g} (status words, tags): the current one enters on the 3 % spring
+        (140 ms fade, 360 ms travel), the previous one lifts out (120 ms); every other one is hidden */
+    const swap = (nodes, cur, prev, age, dy = 6) => {
+      for (const s in nodes) {
+        const n = nodes[s];
+        if (s === cur) { op(n, E.out(clamp(age / 0.14))); tr(n, 0, dy * (1 - spring(clamp(age / 0.36)))); }
+        else if (s === prev && age < 0.14) { const q = clamp(age / 0.12); op(n, 1 - E.in(q)); tr(n, 0, -dy * E.in(q)); }
+        else op(n, 0);
+      }
+    };
     /** the pointer (a person acts): the film's cursor */
     function cursor(p) {
       const g = el('g', {}, p);
       el('path', { d: 'M0 0L0 15.5L3.9 11.8L6.6 18L9.2 16.9L6.6 10.8L11.8 10.8Z', class: 'cursor', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }, g);
       return g;
     }
-    return { el, T, width, tr, op, attr, txt, clamp, pop, spring, lerp, E, w, k: VG.k, at, blur, clipRect, icon, kglyph, rect, card, divider, tag, chip, place, mark, markEv, roll, enter, wire, packet, hop, cursor, defs, nid };
+    return { el, T, width, tr, op, attr, txt, clamp, pop, spring, lerp, E, w, k: VG.k, at, blur, clipRect, icon, kglyph, rect, card, divider, tag, chip, place, mark, markEv, roll, enter, wire, packet, hop, swap, cursor, defs, nid };
   }
   window.KC = { kit, ICON };
 })();
