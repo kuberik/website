@@ -138,3 +138,14 @@ html.dark .fr .f4-av{fill:oklch(.42 .08 255)}html.dark .fr .f4-av-t{fill:oklch(.
 .fr .f4-bn-disc{fill:var(--f-warn)}
 .fr .f4-bn-g{fill:none;stroke:oklch(.21 .034 264.665);stroke-linecap:round;stroke-linejoin:round}
 .lab .fr[data-fr=film4]{max-width:1100px}
+/* v6 (film5, the hero after film4): the held mark (the dashboard's `held`: held-tint disc, pause bars), the dependency map's gate pills
+   (held / passed) and the held word. New f5-* names only. */
+.fr .f5-held{fill:var(--f-warn-tint);stroke:var(--f-warn-line)}
+.fr .f5-held-g{fill:none;stroke:var(--f-on-warn);stroke-linecap:round}
+html.dark .fr .f5-held-g{stroke:var(--f-warn)}
+.fr .f5-heldf{fill:var(--f-on-warn)}html.dark .fr .f5-heldf{fill:var(--f-warn)}
+.fr .f5-gate-held{fill:color-mix(in oklab,var(--f-warn-tint) 70%,var(--f-surface));stroke:var(--f-warn-line)}
+.fr .f5-gate-ok{fill:var(--f-surface);stroke:var(--f-ok-line)}
+/* chapter chips with a short label for the phone (film5: Environments / Envs, Dependencies / Deps) */
+.fr-chip-short{display:none}
+@media (max-width:640px){.fr-chip-long{display:none}.fr-chip-short{display:inline}}

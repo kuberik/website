@@ -146,7 +146,10 @@
       const list = scene.chapters.map((c, i) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'fr-chip';
         const fill = document.createElement('span'); fill.className = 'fr-chip-fill'; fill.setAttribute('aria-hidden', 'true');
-        const lab = document.createElement('span'); lab.className = 'fr-chip-label'; lab.textContent = c.name;
+        const lab = document.createElement('span'); lab.className = 'fr-chip-label';
+        // c.short: a phone label (CSS shows one of the two); without it the chip is film4's plain label
+        if (c.short) { for (const [k, s] of [['long', c.name], ['short', c.short]]) { const x = document.createElement('span'); x.className = `fr-chip-${k}`; x.textContent = s; lab.appendChild(x); } }
+        else lab.textContent = c.name;
         b.append(fill, lab); nav.appendChild(b);
         b.addEventListener('click', () => { if (cur === i) return; t = c.t0 + 0.001; draw(); });
         return { b, fill, t0: c.t0, t1: i + 1 < scene.chapters.length ? scene.chapters[i + 1].t0 : L };
