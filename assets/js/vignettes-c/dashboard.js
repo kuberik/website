@@ -3,7 +3,7 @@
    into the field, pastes a pull request link, clicks the palette's "Open change" row; the change opens with its environments
    across four clusters, answering in a burst: dev and staging Deployed, prod us-east-1 Deploying, prod eu-west-1 Next.
    Per cycle k (7.5 s) the next pull request (#(112+k), checkout-api 4.(46+k).0):
-     0.30  the previous link leaves the field, the placeholder returns; 0.50 the pointer comes in, 0.60-1.15 travels to the field,
+     0.30  the previous link leaves the field, the placeholder returns; 0.50 the pointer comes in and at once travels (0.52-1.15) to the field,
      1.20  click (focus ring), 1.45 paste (the link), 1.75 the palette row springs in, 2.10-2.45 the pointer goes to it, 2.55 click,
      2.70  the previous change steps out, 2.80 the new one springs in and the pointer leaves; 2.95-3.40 the environments answer.
    Hold (rest 6.4 is the poster). Before 0.30 every value is the previous change. */
@@ -12,7 +12,7 @@ VC.def('dashboard', {
   label: 'A pull request link pasted into the dashboard search opens the change: deployed in dev and staging, deploying in prod us-east-1, next in prod eu-west-1, across four clusters',
   build(svg, ph, K) {
     const { el, T, width, tr, op, attr, txt, clamp, pop, spring, E, w, at } = K;
-    const L = 7.5, CLR = 0.3, CIN = 0.5, M0 = 0.6, M1 = 1.15, CL1 = 1.2, PST = 1.45, PAL = 1.75, N0 = 2.1, N1 = 2.45, CL2 = 2.55, OUT = 2.7, IN = 2.8, B0 = 2.95;
+    const L = 7.5, CLR = 0.3, CIN = 0.5, M0 = 0.52, M1 = 1.15, CL1 = 1.2, PST = 1.45, PAL = 1.75, N0 = 2.1, N1 = 2.45, CL2 = 2.55, OUT = 2.7, IN = 2.8, B0 = 2.95;
     const TITLES = ['Retry payments on timeout', 'Cache tax rates per region', 'Round totals per currency', 'Show refunds in receipts'];
     const AUTH = ['Emma Carter', 'Liam Walsh', 'Olivia Brooks', 'Noah Bennett'];
     const PR = (k) => ({ n: 112 + k, title: TITLES[((k % 4) + 4) % 4], who: AUTH[((k % 4) + 4) % 4], ver: `4.${46 + k}.0` });
@@ -66,7 +66,7 @@ VC.def('dashboard', {
     const cur = K.cursor(g);
     const fieldPt = [F.x + F.w - (ph ? 16 : 64), F.y + F.h / 2 - 2];   // right of the pasted link
     const rowPt = [ph ? P.x + P.w - 70 : P.x + 214, P.y + P.h / 2 - 2];   // the row's open middle, clear of its words
-    const startPt = ph ? [C.x + C.w - 50, C.y + 150] : [C.x + C.w - 60, C.y + 150];
+    const startPt = [C.x + C.w - 34, C.y + C.h - 14];   // it enters at the card's foot, clear of the rows, and moves at once
     const path = (a, b, p) => { const q = E.io(p); const bend = 16 * Math.sin(Math.PI * q); return [a[0] + (b[0] - a[0]) * q - bend * 0.3, a[1] + (b[1] - a[1]) * q + bend]; };
 
     return (Tm) => {
