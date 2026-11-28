@@ -1,3 +1,3 @@
 # Feature vignettes v2 (vignettes-c): the cards whose new scene is written. A card listed here gets its vignettes-c host and scene;
 # every other card keeps its v1 (vignettes-b) host, poster and scene, so the page never shows an unfinished card.
-ready: [gates, stepin]
+ready: [gates, health, stepin]
