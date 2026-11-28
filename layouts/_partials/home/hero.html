@@ -16,16 +16,16 @@
     <p class="hero-proof">{{ $hero.proof }}</p>
     {{- /* HERO FILM (film5, assets/js/film-replica/film5.js; film4.js stays for the film-lab on the fr.js engine; built into the vignettes bundle in home.html): one SVG scene of the
            dashboard window. The host's box is fixed by aspect-ratio (hero.css), its static first frame is a CSS background per theme and band
-           (static/hero-film-v6/, shot from the film at t = 0 by .work/landing-0-10/tools/replica/v6-pack-poster.sh), so there is no shift and no-JS shows
+           (static/hero-film-v6b/, shot from the film at t = 0 by .work/landing-0-10/tools/replica/v6-pack-poster.sh), so there is no shift and no-JS shows
            a still. The chapter chips dock above the window (data-fr-chips), where the old chapter bar was; this server copy of the bar is the
            film's own bar at t = 0, replaced by identical boxes on mount. Chapter names and starts live in film5.js. */}}
     <div class="window hero-window" id="hero-window">
       <div class="fr hero-chips" id="hero-chips"><nav class="fr-chips" aria-label="Film chapters">
-        {{- range $i, $c := slice (slice "Environments" "Envs") (slice "Release") (slice "Gates") (slice "Canary") (slice "Rollback") (slice "Fix") (slice "Dependencies" "Deps") -}}
+        {{- range $i, $c := slice (slice "Release") (slice "Gates") (slice "Canary") (slice "Rollback") (slice "Fix") (slice "Dependencies" "Deps") -}}
         <button type="button" class="fr-chip{{ if eq $i 0 }} on{{ end }}"{{ if eq $i 0 }} aria-current="step"{{ end }}><span class="fr-chip-fill" aria-hidden="true"></span><span class="fr-chip-label">{{ if gt (len $c) 1 }}<span class="fr-chip-long">{{ index $c 0 }}</span><span class="fr-chip-short">{{ index $c 1 }}</span>{{ else }}{{ index $c 0 }}{{ end }}</span></button>
         {{- end -}}
       </nav></div>
-      <div class="fr hero-fr" data-fr="film5" data-fr-chips="hero-chips"><span class="hero-fr-alt">The Kuberik dashboard delivering checkout-api: every environment at rest; a release reaches dev and staging, passes the prod gates and a canary, fails a health check and is rolled back automatically; the fix is released, and on the dependency map its gate opens once payments-svc ships and it rolls on.</span></div>
+      <div class="fr hero-fr" data-fr="film5" data-fr-chips="hero-chips"><span class="hero-fr-alt">The Kuberik dashboard delivering checkout-api: a release reaches dev and staging across every environment, passes the prod gates and a canary, fails a health check and is rolled back automatically; the fix is released, and on the dependency map its gate opens once payments-svc ships and it rolls on.</span></div>
     </div>
   </div>
 </div>
