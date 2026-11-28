@@ -27,7 +27,7 @@
             {{ partial "home/fx-link.html" .link }}
             {{- end }}
           </div>
-          <div class="fx-canvas fx-vg" aria-hidden="true">{{ partial (printf "landing-vignettes-c/%s.html" .id) $ }}</div>
+          <div class="fx-canvas fx-vg" aria-hidden="true">{{ if in (site.Data.vignettes_c.ready | default slice) .id }}{{ partial (printf "landing-vignettes-c/%s.html" .id) $ }}{{ else }}{{ partial (printf "landing-vignettes/%s.html" .id) $ }}{{ end }}</div>
         </li>
         {{- end }}
       </ul>
