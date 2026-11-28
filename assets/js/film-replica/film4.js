@@ -103,11 +103,13 @@ FR.def('film4', {
       if (kind === 'app') {
         if (!ph) { icon(g, 'star', x2 + 10, TY - 9, 18, 'f4-ic'); x2 += 38; T(g, x2, TY + 8, '/', { fs: 20, cls: 'sb' }); x2 += 16; }
         const vs = VERS.map((s) => T(el('g', {}, g), ph ? X1 : x2, TY + (ph ? 5 : 7.5), s, { fs: ph ? 14 : 20, fw: 500, mono: true, anchor: ph ? 'end' : 'start' }).parentNode);
-        verSw = swap(vs, [[0, 2], [38.95, 0]], 8);
+        // the Progress view is still on screen across the loop wrap (0 .. 0.84 s): its events start with its chapter, so it holds the end state
+        const isProg = active === 1;
+        verSw = swap(vs, isProg ? [[38.95, 0]] : [[0, 2], [38.95, 0]], 8);
         if (!ph) {
           const bx = x2 + width(vs[0].firstChild) + 12;
           const bd = [tag(g, bx, TY - 10, 'DEPLOYED', 'ok'), tag(g, bx, TY - 10, 'DEPLOYING', 'act')];
-          bdgSw = swap(bd, [[0, 0], [38.95, 1], [39.8, 0], [41.8, 1], [45.2, 0]], 5);
+          bdgSw = swap(bd, isProg ? [[41.8, 1], [45.2, 0]] : [[0, 0], [38.95, 1], [39.8, 0], [41.8, 1], [45.2, 0]], 5);
         }
       } else {
         x2 += 12; const pw = tag(g, x2, TY - 10, 'PROD', 'prod').__w;
@@ -154,7 +156,7 @@ FR.def('film4', {
       const BR = ph ? 40 : 44, ER = ph ? 30 : 32, top = PY + HD + 6;
       const rc = clipOf(); const rows = el('g', { 'clip-path': rc.url }, g);
       const BUILDS = { b47: ['4.47.0-47', '#113 Retry Apple Pay tokens on timeout'], b46: ['4.46.0-46', '#112 Add Apple Pay to checkout'], b45: ['4.45.0-45', '#108 Show saved cards first'] };
-      const BMARK = { b47: [[0, 'wait'], [37.5, 'dot']], b46: [[0, 'wait'], [3.9, 'dot'], [C.fix, 'wait']], b45: [[0, 'dot']] };
+      const BMARK = { b47: [[0, 'wait'], [37.5, 'dot']], b46: [[0, 'wait'], [3.9, 'dot'], [C.fix, 'wait']], b45: [[-100, 'dot']] };
       const NEWON = { b47: [[0, 1]], b46: [[0, 1], [C.fix, 0]], b45: [[0, 0]] };
       const items = {};
       for (const id of Object.keys(BUILDS)) {
@@ -178,7 +180,7 @@ FR.def('film4', {
         if (k) tag(r, X0 + (ph ? 54 : 68), ER / 2 - 10, a, k); else place(r, X0 + (ph ? 54 : 68), ER / 2 - 10, a);
         const wx = ph ? X1 - 14 : X0 + 360;
         const ws = ['Healthy', 'Deploying'].map((s, j) => T(el('g', {}, r), wx, ER / 2 + 4.5, s, { fs: 13, fw: j ? 500 : 400, cls: j ? 'actf' : 'fg', anchor: ph ? 'end' : 'start' }).parentNode);
-        const ev = WEV[id] || [[0, 0]];
+        const ev = WEV[id] || [[-100, 0]];
         items[id] = { r, fl, m, sw: swap(ws, ev, 6), ev: ev.map(([t, s]) => [t, s ? 'dep' : 'dot']), h: ER, kind: 'e' };
       }
       const all = ['dev', 'stg', 'use1', 'euw1', 'use2', 'aps2', 'euc1'];
@@ -302,7 +304,7 @@ FR.def('film4', {
       const HEV = [[0, 'dep'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']];
       const ch = ph ? 318 : 348; attr(card, 'height', ch - 1);
       const S = [['Started', ''], ['Stage 1', '10%'], ['Test', 'smoke-test'], ['Stage 2', '50%'], ['Stage 3', '100%'], ['Check', '']];
-      const SEV = [[[0, 'ok']], [[0, 'wait'], [15.6, 'dep'], [17.0, 'ok']], [[0, 'wait'], [17.4, 'dep'], [18.6, 'ok']], [[0, 'wait'], [19.0, 'dep'], [20.4, 'ok']], [[0, 'wait'], [20.8, 'dep'], [22.0, 'ok']],
+      const SEV = [[[-100, 'ok']], [[0, 'wait'], [15.6, 'dep'], [17.0, 'ok']], [[0, 'wait'], [17.4, 'dep'], [18.6, 'ok']], [[0, 'wait'], [19.0, 'dep'], [20.4, 'ok']], [[0, 'wait'], [20.8, 'dep'], [22.0, 'ok']],
         [[0, 'wait'], [22.0, 'pend'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']]];
       const SEGT = [15.6, 17.4, 19.0, 20.8, 22.0];
       const ACT = [[0, 1], [17.4, 2], [19.0, 3], [20.8, 4], [22.0, 5]];
@@ -481,7 +483,7 @@ FR.def('film4', {
       const g = el('g', {}, p);
       const y = ph ? scy - 14 : scy - 20;
       const { c: card, HD } = cardHead(g, y, 'Progress', 'dbl');
-      const cnt = count(g, y, HD, ['3 of 7', '5 of 7', '7 of 7'], ph ? 'on 4.47.0-47' : 'places on 4.47.0-47', [[0, 0], [43.1, 1], [45.2, 2]], true);
+      const cnt = count(g, y, HD, ['3 of 7', '5 of 7', '7 of 7'], ph ? 'on 4.47.0-47' : 'places on 4.47.0-47', [[C.all, 0], [43.1, 1], [45.2, 2]], true);
       const N = [['dev', 'dev', null, 0, 0], ['stg', 'staging', null, 1, 0], ['use1', 'us-east-1', null, 2, 0], ['euw1', 'eu-west-1', [42.25, 43.0], 3, 0], ['use2', 'us-east-2', [42.4, 43.15], 3, 1],
         ['aps2', 'ap-southeast-2', [43.6, 45.0], 4, 0], ['euc1', 'eu-central-1', [43.75, 45.15], 4, 1]];
       const nodes = {};
@@ -510,8 +512,8 @@ FR.def('film4', {
           const m = mark(svg, ng, x0 + 20, y0 + 25, { r: 7 });
           T(ng, x0 + 36, y0 + 30, name, { fs: 14, fw: 600 });
           const ws = ['Not reached', 'Deploying', 'Deployed'].map((s, j) => T(el('g', {}, ng), x0 + 36, y0 + 49, s, { fs: 13, fw: j === 1 ? 500 : 400, cls: ['sb', 'actf', 'mu'][j] }).parentNode);
-          const ev = tt ? [[0, 'wait'], [tt[0], 'dep'], [tt[1], 'ok']] : [[0, 'ok']];
-          nodes[id] = { m, ev, sw: swap(ws, tt ? [[0, 0], [tt[0], 1], [tt[1], 2]] : [[0, 2]], 6), hit, tt, x0, y0 };
+          const ev = tt ? [[C.all, 'wait'], [tt[0], 'dep'], [tt[1], 'ok']] : [[-100, 'ok']];
+          nodes[id] = { m, ev, sw: swap(ws, tt ? [[C.all, 0], [tt[0], 1], [tt[1], 2]] : [[-100, 2]], 6), hit, tt, x0, y0 };
           if (tt) g.hits.push([hit, tt[0]]);
         }
         // packets: wave to wave along the wires (end at the node's edge)
@@ -531,8 +533,8 @@ FR.def('film4', {
           const m = mark(svg, g, X0 + 100, cy, { r: 7 });
           T(g, X0 + 116, cy + 5, name, { fs: 14, fw: 500 });
           const ws = ['Not reached', 'Deploying', 'Deployed'].map((s, j) => T(el('g', {}, g), X1 - 28, cy + 4.5, s, { fs: 13, fw: 500, cls: ['sb', 'actf', 'okf'][j], anchor: 'end' }).parentNode);
-          const ev = tt ? [[0, 'wait'], [tt[0], 'dep'], [tt[1], 'ok']] : [[0, 'ok']];
-          nodes[id] = { m, ev, sw: swap(ws, tt ? [[0, 0], [tt[0], 1], [tt[1], 2]] : [[0, 2]], 6), fl };
+          const ev = tt ? [[C.all, 'wait'], [tt[0], 'dep'], [tt[1], 'ok']] : [[-100, 'ok']];
+          nodes[id] = { m, ev, sw: swap(ws, tt ? [[C.all, 0], [tt[0], 1], [tt[1], 2]] : [[-100, 2]], 6), fl };
         });
         g.pk = [];
       }
