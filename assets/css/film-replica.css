@@ -99,3 +99,6 @@ html.dark .fr .avatar{fill:oklch(.45 .07 55)}html.dark .fr .avatar-t{fill:oklch(
 .fr .fill-act{fill:var(--f-act)}
 .fr .cursor{fill:#fff;stroke:#0e1619}
 .lab-note{font:400 13px/20px var(--sans);color:var(--muted,#667);margin:24px 0 0}
+/* v3: class names the page CSS does not style (base.css .btn and .pill set a CSS height, which beats an SVG rect's height attribute) */
+.fr .fr-pill{fill:var(--f-subtle);stroke:none}
+.fr .fr-btn{fill:var(--f-act-fg)}html.dark .fr .fr-btn{fill:oklch(.546 .215 262.9)}.fr .fr-btn-t{fill:#fff}
