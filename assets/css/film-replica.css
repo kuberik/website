@@ -102,3 +102,30 @@ html.dark .fr .avatar{fill:oklch(.45 .07 55)}html.dark .fr .avatar-t{fill:oklch(
 /* v3: class names the page CSS does not style (base.css .btn and .pill set a CSS height, which beats an SVG rect's height attribute) */
 .fr .fr-pill{fill:var(--f-subtle);stroke:none}
 .fr .fr-btn{fill:var(--f-act-fg)}html.dark .fr .fr-btn{fill:oklch(.546 .215 262.9)}.fr .fr-btn-t{fill:#fff}
+/* v4 (film4, the whole dashboard window). Class names are f4-* only: the site's base.css styles generic names (.btn, .pill heights). */
+.fr .f4-ic{fill:none;stroke:var(--f-fg-subtle);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fr .f4-ic-mu{fill:none;stroke:var(--f-fg-muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fr .f4-ic-fg{fill:none;stroke:var(--f-fg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fr{--f-sel:oklch(.195 .014 222/.08);--f-glyph:oklch(.955 .035 240);--f-glyph-line:oklch(.86 .06 240);--f-glyph-ink:oklch(.48 .14 245);
+  --f-dev-tint:#f0fdfa;--f-dev-line:#5eead4;--f-dev-ink:#0f766e;--f-stg-tint:#f5f3ff;--f-stg-line:#c4b5fd;--f-stg-ink:#6d28d9;--f-eye:#fff}
+html.dark .fr{--f-sel:oklch(1 0 0/.085);--f-glyph:oklch(.3 .06 245);--f-glyph-line:oklch(.45 .1 245);--f-glyph-ink:oklch(.82 .1 240);
+  --f-dev-tint:#042f2e;--f-dev-line:#0f766e;--f-dev-ink:#5eead4;--f-stg-tint:#2e1065;--f-stg-line:#6d28d9;--f-stg-ink:#c4b5fd;--f-eye:#181a22}
+.fr .f4-sel{fill:var(--f-sel)}
+.fr .f4-press{fill:var(--f-sel)}
+.fr .f4-sheet{stroke:var(--f-line-strong)}
+.fr .f4-search{fill:var(--f-surface);stroke:var(--f-line)}
+.fr .f4-uline{fill:var(--f-act)}
+.fr .f4-glyph{fill:var(--f-glyph);stroke:var(--f-glyph-line)}.fr .f4-glyph-t{fill:var(--f-glyph-ink)}
+.fr .f4-eye{fill:var(--f-eye)}
+.fr .f4-av{fill:oklch(.86 .05 250)}.fr .f4-av-t{fill:oklch(.33 .08 255)}
+html.dark .fr .f4-av{fill:oklch(.42 .08 255)}html.dark .fr .f4-av-t{fill:oklch(.95 .02 250)}
+.fr .f4-graph{fill:var(--f-ground);stroke:var(--f-line)}
+.fr .f4-region{fill:var(--f-surface);stroke:var(--f-line)}
+.fr .f4-wire-ok{fill:none;stroke:var(--f-ok);stroke-width:1.5}
+.fr .f4-acc-act{fill:var(--f-act)}.fr .f4-acc-prog{fill:var(--f-prog)}.fr .f4-acc-bad{fill:var(--f-bad)}
+.fr .f4-tag-prod{fill:var(--f-prod-tint);stroke:var(--f-prod-line)}.fr .f4-tag-prod-t{fill:var(--f-prod-ink)}
+.fr .f4-tag-dev{fill:var(--f-dev-tint);stroke:var(--f-dev-line)}.fr .f4-tag-dev-t{fill:var(--f-dev-ink)}
+.fr .f4-tag-stg{fill:var(--f-stg-tint);stroke:var(--f-stg-line)}.fr .f4-tag-stg-t{fill:var(--f-stg-ink)}
+.fr .f4-tag-ok{fill:var(--f-ok-tint);stroke:var(--f-ok-line)}.fr .f4-tag-ok-t{fill:var(--f-ok-fg)}
+.fr .f4-tag-act{fill:var(--f-act-tint);stroke:var(--f-act-line)}.fr .f4-tag-act-t{fill:var(--f-act-fg)}
+.lab .fr[data-fr=film4]{max-width:1100px}
