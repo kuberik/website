@@ -95,8 +95,8 @@ const probe = (t, want = []) => p.evaluate(async ([t, want]) => { const h = docu
   const at = (el) => { if (!kc || !el || !kc.classList.contains('kc-on')) return false; const k = kc.getBoundingClientRect(), q = el.getBoundingClientRect(); return k.x >= q.left - 2 && k.x <= q.right + 2 && k.y >= q.top - 4 && k.y <= q.bottom + 4; };
   const cnt = [...g.querySelectorAll('span,div,p')].filter((e) => /^\d+ of 7\b/.test(txt(e)) && e.getClientRects().length && !e.closest('.film-snap')).pop(), cb = cnt?.getBoundingClientRect(); /* scene lane 7 (17d): the count ON SCREEN, not just in the DOM */
   const countOn = cb ? (cb.top >= m.top - 1 && cb.bottom <= m.bottom - navH + 1 && cb.left >= m.left - 1 && cb.right <= m.right + 1 ? txt(cnt) : 'off ' + Math.round(cb.top - m.top)) : 'missing';
-  /* 0.10.0: the rollback beat: the product's "Rolled back automatically" banner (CalmBanner) and staging's row on the Progress card (the cursor's target) */
-  const rbEl = [...g.querySelectorAll('section.cb')].find((b) => /Rolled back automatically/.test(txt(b)) && !b.closest('.film-snap')) ?? null;
+  /* 0.10.0: the rollback beat: the product's "Rolled back automatically" banner (Banner.svelte) and staging's row on the Progress card (the cursor's target) */
+  const rbEl = [...g.querySelectorAll('section[data-banner]')].find((b) => /Rolled back automatically/.test(txt(b)) && !b.closest('.film-snap')) ?? null;
   const stgRow = [...r.querySelectorAll('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && a.getClientRects().length && /checkout-api-prod-eu-west-1/.test(a.getAttribute('data-stage-row') ?? '')) ?? null; /* 0.10.0: eu-west-1's row (the cursor's target) */
   const appA = [...r.querySelectorAll('a[href="/apps/checkout-api"]')].filter((a) => !a.closest('.film-snap')), appLink = appA.find((a) => /^All environments$/.test(txt(a))) ?? appA[0] ?? null;
   const builds = head.find((e) => /^\s*Builds/.test(e.textContent))?.closest('[class*="rounded"]') ?? null;

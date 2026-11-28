@@ -40,8 +40,8 @@ function resolve(name: string, root: ParentNode, phone: boolean): HTMLElement | 
 		/* 0.10.0: eu-west-1's row on the App page's Progress card (its link to that rollout page) */
 		case 'pipe-euw': return [...root.querySelectorAll<HTMLElement>('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && a.getClientRects().length && /checkout-api-prod-eu-west-1/.test(a.getAttribute('data-stage-row') ?? '')) ?? null;
 		case 'pipe-staging': return [...root.querySelectorAll<HTMLElement>('a[data-stage-row]')].find((a) => !a.closest('.film-snap') && /checkout-api-staging/.test(a.getAttribute('data-stage-row') ?? '')) ?? null;
-		/* 0.10.0: the product's "Rolled back automatically" banner (CalmBanner), whole */
-		case 'rb-banner': return [...root.querySelectorAll<HTMLElement>('section.cb')].find((b) => !b.closest('.film-snap') && /Rolled back automatically/.test(text(b))) ?? null;
+		/* 0.10.0: the product's "Rolled back automatically" banner (Banner.svelte, section[data-banner]), whole */
+		case 'rb-banner': return [...root.querySelectorAll<HTMLElement>('section[data-banner]')].find((b) => !b.closest('.film-snap') && /Rolled back automatically/.test(text(b))) ?? null;
 		/* 0.10.0: the App link in a rollout page's header (its way back to the App page) */
 		case 'app-link': { const as = [...root.querySelectorAll<HTMLElement>('a[href="/apps/checkout-api"]')].filter((a) => !a.closest('.film-snap')); return as.find((a) => /^All environments$/.test(text(a))) ?? as[0] ?? null; } /* the environment strip's "All environments" (to the App page) */
 		case 'tab-pipeline': return [...root.querySelectorAll<HTMLElement>('a[title="Progress"]')].find((a) => !a.closest('.film-snap')) ?? null;
