@@ -9,7 +9,7 @@
    Claim: "Every version, and where it came from." Truth: checkout-api's ReleaseSource watches its OCI repository; a new tag
    becomes a Release that records the tag's digest and the git revision the image was built from.
    Three objects, frontal: the OCI repository (its tags, newest first), the git repository (the commit), and the Release (the
-   subject: the thesis tile), which starts as a dashed slot. 4.46.0-46 is pushed: the tag rows step down one and the tag
+   subject: the thesis tile), which starts as a dashed slot. 4.46.0 is pushed: the tag rows step down one and the tag
    springs into the top row; the ReleaseSource wire lights behind it as it travels into the slot (the one travel); the slot
    becomes the Release card and the chip hands over to its title. Then the provenance, one fact at a time: the digest row
    lands and a wire lights BACK from it to the tag's row (whose digest turns teal), the revision row lands and a wire lights
@@ -28,7 +28,7 @@
    0.6 s empty beat), rest 3.0 (resolved hold 2.68 -> 4.5). */
 VG.def('releases', {
   loop: 4.4, rest: 3.0, vb: (ph) => (ph ? [326, 400] : [630, 330]),
-  label: 'A ReleaseSource reads the new OCI tag 4.46.0-46 and records it as a release, tracing its digest back to the registry and its git revision back to the commit',
+  label: 'A ReleaseSource reads the new OCI tag 4.46.0 and records it as a release, tracing its digest back to the registry and its git revision back to the commit',
   build(svg, id, ph) {
     const { el, w } = VG;
     const LOOP = 4.4;
@@ -37,14 +37,14 @@ VG.def('releases', {
     KB.defs(svg, id);
     const st = S.base;
     const tt = (fn) => fn;   // v6j: no exit
-    // release j (j = 0 is cycle 0's: 4.46.0-46); identity advances, digests/shas are stable per release
+    // release j (j = 0 is cycle 0's: 4.46.0); identity advances, digests/shas are stable per release
     const hx = (j, n) => { let x = (j * 2654435761 + 97) >>> 0, o = ''; for (let i = 0; i < n; i++) { x = (x * 1103515245 + 12345) >>> 0; o += ((x >>> 16) & 15).toString(16); } return o; };
-    const TAG = (j) => `4.${46 + j}.0-${46 + j}`;
+    const TAG = (j) => `4.${46 + j}.0`;
     const DGK = { 0: '9c1e…7a40', '-1': '3f9a…c214', '-2': '0ad4…19fe', '-3': '51b0…e93c' };
     const DG = (j) => DGK[j] || `${hx(j, 4)}…${hx(j + 7919, 4)}`;
     const SHA = (j) => (j === 0 ? 'e2b4f81' : hx(j + 31, 7));
     const LET = 0.10, S0 = 0.27, PUSH = 0.30;   // the old trace lets go; P -> Q hand-over; the push
-    const CW = 80;
+    const CW = Math.round(6 * 7.23 + 14);   // the tag chip "4.46.0" (KB.chip's width: 57)
     // ---- geometry
     const R = ph ? { x: 12, y: 12, w: 302, h: 112 } : { x: 16, y: 56, w: 224, h: 140 };   // the OCI repository
     const D = ph ? { x: 12, y: 164, w: 302, h: 124 } : { x: 376, y: 100, w: 238, h: 140 }; // the Release
@@ -96,7 +96,7 @@ VG.def('releases', {
     // tag text is uncovered by the chip's own departure: one value in the slot at any time. Was v6k b21: the row faded in
     // 0.80-0.93, after the chip had left, and the slot was empty 0.30-0.50 (before the chip) and ~0.75-0.85 (after it).
     const nr = S.sprite({ x: R.x, y: R0 - 16, w: R.w, h: 22, parent: win, track: tt((t) => (t < PUSH ? { o: 0 } : { y: -RP * (1 - ins(t)) })) });
-    S.label(nr, KB.text(nr.g, R.x + 16, R0, '4.46.0-46', 'monoInk'), (k) => TAG(k - 1), 0.12);
+    S.label(nr, KB.text(nr.g, R.x + 16, R0, '4.46.0', 'monoInk'), (k) => TAG(k - 1), 0.12);
     const ndg = S.sprite({ x: R.x + R.w - 90, y: R0 - 16, w: 90, h: 22, parent: nr, track: tt((t) => ({ o: 1 - h1(t) })) });
     S.label(nr, KB.text(ndg.g, R.x + R.w - 16, R0, '9c1e…7a40', 'mono', 'end'), (k) => DG(k - 1), 0.12);
     const ndgT = S.sprite({ x: R.x + R.w - 90, y: R0 - 16, w: 90, h: 22, parent: nr, track: tt((t) => ({ o: h1(t) })) });
@@ -105,7 +105,7 @@ VG.def('releases', {
     // the pushed tag inside the list's clip: slides in with the row (identical pixels to the travelling chip at CHIN)
     const T0 = [R.x + 12, R0 - 14];
     const chipIn = S.sprite({ x: T0[0] - 2, y: T0[1] - 2, w: CW + 4, h: 24, parent: win, track: tt((t) => (t < PUSH || t >= CHIN ? { o: 0 } : { y: -RP * (1 - ins(t)) })) });
-    S.label(chipIn, KB.chip(chipIn.g, T0[0], T0[1], '4.46.0-46', 'build', { mono: true }).t, (k) => TAG(k - 1), 0.12);
+    S.label(chipIn, KB.chip(chipIn.g, T0[0], T0[1], '4.46.0', 'build', { mono: true }).t, (k) => TAG(k - 1), 0.12);
     // ---- the git repository: the commit the image was built from
     KB.card(st, id, { ...G, r: 8 });
     KB.text(st, G.x + 16, G.y + 22, 'github.com/acme', 'tag');
@@ -193,7 +193,7 @@ VG.def('releases', {
       KB.divider(c, D.x, D.x + D.w, D.y + Y.div);
       // v6k b23: the heading has its own sprite: the outgoing card's heading leaves (hTrack) before the chip enters its slot
       const hs = S.sprite({ x: D.x, y: D.y + Y.v - 20, w: 160, h: 26, parent: cs, track: hTrack });
-      const t0 = KB.text(hs.g, D.x + 18, D.y + Y.v, '4.45.0-45', 'monoInk'); t0.setAttribute('font-size', 18);
+      const t0 = KB.text(hs.g, D.x + 18, D.y + Y.v, '4.45.0', 'monoInk'); t0.setAttribute('font-size', 18);
       S.label(sp, t0, (k) => TAG(k + d), swapAt);
       KB.text(c, D.x + 18, D.y + Y.dg, 'digest', 'tag');
       KB.text(c, D.x + 18, D.y + Y.rv, 'revision', 'tag');
@@ -229,7 +229,7 @@ VG.def('releases', {
     // v6k b23 (r8 nit 2): the chip hands over to the heading in sequence (chip out 1.28-1.34, heading in 1.34-1.44): the 18 px
     // heading is ~20 px wider than the chip, so a crossfade left its tail ("47") beside the chip. Was b21: one crossfade 1.28-1.41
     const ttl = S.sprite({ x: D.x, y: D.y + Y.v - 20, w: 160, h: 26, track: tt((t) => ({ o: w(t, 1.34, 1.44) })) });
-    const ttlT = KB.text(ttl.g, D.x + 18, D.y + Y.v, '4.46.0-46', 'monoInk'); ttlT.setAttribute('font-size', 18);
+    const ttlT = KB.text(ttl.g, D.x + 18, D.y + Y.v, '4.46.0', 'monoInk'); ttlT.setAttribute('font-size', 18);
     S.label(ttl, ttlT, (k) => TAG(k - 1), 0.7);
     // v6f (b-r5 fix 4, 390 only): the wires meet the Release at its top and bottom edges, away from the rows, so each value
     // turns teal as its trace starts (the same 130 ms change and teal-ink as the source values): the wire's two ends read.
@@ -273,7 +273,7 @@ VG.def('releases', {
     // v6k b23: takes over from chipIn at CHIN (same pixels), travels, and leaves before the heading arrives (1.28-1.34)
     const T1 = [D.x + 14, D.y + Y.v - 16];
     const tg = S.sprite({ x: T0[0] - 2, y: T0[1] - 2, w: CW + 4, h: 24, track: tt((t) => ({ o: t < CHIN ? 0 : 1 - w(t, 1.28, 1.34), x: (T1[0] - T0[0]) * mv(t), y: (T1[1] - T0[1]) * mv(t) })) });
-    S.label(tg, KB.chip(tg.g, T0[0], T0[1], '4.46.0-46', 'build', { mono: true }).t, (k) => TAG(k - 1), 0.2);
+    S.label(tg, KB.chip(tg.g, T0[0], T0[1], '4.46.0', 'build', { mono: true }).t, (k) => TAG(k - 1), 0.2);
     return S.finish();
   }
 });

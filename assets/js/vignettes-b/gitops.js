@@ -24,7 +24,7 @@
    a 0.5 s empty beat), rest 3.4 (resolved hold 2.6 -> 4.55). */
 VG.def('gitops', {
   loop: 4.2, rest: 3.4, vb: (ph) => (ph ? [326, 300] : [430, 280]),
-  label: 'Kuberik sets one value, version 4.46.0-46, in the checkout-api Flux Kustomization; Flux reconciles Deployment, Service and HPA, which go Ready',
+  label: 'Kuberik sets one value, version 4.46.0, in the checkout-api Flux Kustomization; Flux reconciles Deployment, Service and HPA, which go Ready',
   build(svg, id, ph) {
     const { el, w } = VG;
     const LOOP = 4.2;
@@ -33,11 +33,11 @@ VG.def('gitops', {
     KB.defs(svg, id);
     const st = S.base;
     const tt = (fn) => fn;   // v6j: no exit; every track is continuous across the seam or hands over identical pixels
-    const ver = (k) => `4.${45 + k}.0-${45 + k}`;
+    const ver = (k) => `4.${45 + k}.0`;
     // ---- geometry: Kuberik's node left of the Kustomization, on the slot's line
     const C = ph ? { x: 132, y: 16, w: 182, h: 128 } : { x: 150, y: 18, w: 264, h: 136 };
     const px = C.x + (ph ? 16 : 18);
-    const from = '4.45.0-45', to = '4.46.0-46';
+    const from = '4.45.0', to = '4.46.0';
     const chW = Math.round(from.length * 7.23 + 14);
     const SL = { x: px, y: C.y + (ph ? 80 : 88), w: chW + 10, h: 30 };
     const Fy = SL.y + SL.h / 2;

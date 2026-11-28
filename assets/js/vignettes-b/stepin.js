@@ -26,7 +26,7 @@ VG.def('stepin', {
     const HH = ph ? 45 : 56, LP = ph ? 7 : 8;         // header height, history list padding
     const RH = ph ? 36 : 48, ROW0 = Y + HH + LP + RH / 2;   // row centres ROW0 + RH i
     const FS = ph ? 13 : 14;                          // row text
-    const dotX = X + pad + 4, verX = X + pad + (ph ? 20 : 22), whatX = X + (ph ? 112 : 160);
+    const dotX = X + pad + 4, verX = X + pad + (ph ? 20 : 22), whatX = X + (ph ? 94 : 136);   // the word column follows the 6-glyph version (4.46.0) at the old gap
     const FD = Y + HH + 2 * LP + 3 * RH;              // footer divider
     const T = (p, x, y, s, fs, fw, cls, anchor = 'start') => { const n = el('text', { x, y, 'font-size': fs, 'font-weight': fw, class: cls, 'text-anchor': anchor }, p); n.textContent = s; return n; };
     // ---- the frame, painted once
@@ -49,7 +49,7 @@ VG.def('stepin', {
     const PROG = 0.40, BAKED = 0.85, FAIL = 0.95;     // since a build's arrival: Deploying -> Baking -> Baked | Failed
     const RB = SH[2] + FAIL + 0.6, RUN = RB + 0.5;   // the bake fails; 600 ms later 4.48 deploys again on its own; runs, rolled back
     const DEM = SH[0] + 0.55;                         // the next cycle: once 4.47' deploys, the old rolled-back row is just Baked
-    const ver = (n) => `4.${n}.0-${n}`;
+    const ver = (n) => `4.${n}.0`;
     const vOf = (r) => (k) => ver(41 + 3 * k + r);    // r = 0, 1, 2; k = 1 at cycle 0's rest -> 44, 45, 46
 
     // state machines over a role's own clock tau (seconds since it arrived). seq = words (old out 70 ms in, new in 80 ms out);

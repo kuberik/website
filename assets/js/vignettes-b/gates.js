@@ -1,13 +1,13 @@
 /* GATES v6j (b16): the loop never empties; the next build arrives and the gates re-arm for it (BRIEF-V6J.md). After the
-   rest hold the landed 4.46.0-46 settles into checkout-api's row (its teal chip fades to the row's plain version, which slides
-   8 px into the version column: 5.15-5.47); the next build 4.47.0-47 arrives at the junction (5.62, fade + 3 % spring) and the
+   rest hold the landed 4.46.0 settles into checkout-api's row (its teal chip fades to the row's plain version, which slides
+   8 px into the version column: 5.15-5.47); the next build 4.47.0 arrives at the junction (5.62, fade + 3 % spring) and the
    lit trunk goes quiet; the three gates re-arm top to bottom (5.80 / 5.88 / 5.96: teal dot -> dashed wait ring, the gate's lit
    wire back to quiet); payments-svc's next version 3.2.0 starts baking in prod (6.12: the value changes, the rest dot -> the
    bake pie), which is why its gate holds at 0.50. Then the cycle plays as v6i. Versions advance by S.label every cycle.
    Loop 6.4 (was 6.0 with a 0.8 s exit to an empty canvas), rest 4.5.
    Was GATES v6i (b15 fix 3): 390 turned over (prod on top, gates below, wires run up); the build rises from under the card
    straight into checkout-api's row through the card's bottom edge, crossing no header, divider or text. 1440 unchanged.
-   Was GATES v6h (b14, coordinator fixes 1-3): 4.45.0-45 fades out (150 ms ease-in) and is gone before the build reaches the slot
+   Was GATES v6h (b14, coordinator fixes 1-3): 4.45.0 fades out (150 ms ease-in) and is gone before the build reaches the slot
    (every frame at 10 and 25 fps, all four cells); 1440: the prod card's checkout-api row is the lane: the trunk arrives inside
    that row (above its text, on the middle gate's line as before), so the build crosses no divider and no text, then sets down
    into the version slot; the prod card's edge light is gone (the row's teal wash alone marks the landing).
@@ -22,20 +22,20 @@
    queue and its run-off stay. Was: GATES v6 (kit v6; v4's composition, materials and timing, polished). A link with packets (Railway Block 2) and a build that moves.
    Claim: "A build moves when every gate passes." Three gate nodes (the #145 Gates graph's nodes, each with the dashboard's
    gate icon: Business hours = calendar, payments-svc = share-nodes, STAGING = chevrons) are wired into one junction where
-   checkout-api 4.46.0-46 is parked; prod us-east-1 sits across the trunk. Packets stream on the passing wires; the payments-svc
+   checkout-api 4.46.0 is parked; prod us-east-1 sits across the trunk. Packets stream on the passing wires; the payments-svc
    gate is held (its node tinted held, its packets stopped in held orange). payments-svc's wave pie ticks full in prod (it is
    baking 3.1.0), the gate clears, the stopped packets run off into the build, the build lights and travels the trunk into prod
    us-east-1 (the one travel, crossing no label), where it deploys. Loop 5.5 s, rest 4.0.
    v6: page card shadow, Business hours, the held state as a fill, the travel lane free of text, compositor stage. */
 VG.def('gates', {
   loop: 6.4, rest: 4.5, vb: (ph) => (ph ? [326, 420] : [780, 380]),
-  label: 'checkout-api 4.46.0-46 waits at three gates; Business hours and staging pass, payments-svc finishes baking and passes last; with every gate passed the build moves into prod us-east-1',
+  label: 'checkout-api 4.46.0 waits at three gates; Business hours and staging pass, payments-svc finishes baking and passes last; with every gate passed the build moves into prod us-east-1',
   build(svg, id, ph) {
     const { el, w } = VG;
     const LOOP = 6.4;
     // v6j: the hand-over into the next cycle (see the header)
     const SET = 5.15, ARR = 5.62, RAM = [5.80, 5.88, 5.96], PSE = 6.12;
-    const BV = (n) => `4.${46 + n}.0-${46 + n}`, PV = (n) => `3.${1 + n}.0`;
+    const BV = (n) => `4.${46 + n}.0`, PV = (n) => `3.${1 + n}.0`;
     const [W, H] = ph ? [326, 420] : [780, 380];
     const S = KB.stage(svg, W, H, LOOP);
     KB.defs(svg, id);
@@ -44,7 +44,7 @@ VG.def('gates', {
     // ---- layout
     const N = ph ? { x: 12, w: 228, h: 44, ys: [252, 306, 360] } : { x: 20, w: 232, h: 52, ys: [36, 164, 292] };
     const cy = N.ys.map((y) => y + N.h / 2);
-    const CW = 80; // the build chip "4.46.0-46"
+    const CW = Math.round(6 * 7.23 + 14); // the build chip "4.46.0" (KB.chip's width: 57)
     // v6h: 1440's card moves up 16 and grows 6 so the checkout-api row's band holds the build's lane above its text; the trunk
     // stays on the middle gate's line (jy 190), which is now inside that row
     const R = ph ? { x: 12, y: 12, w: 302, h: 132 } : { x: 540, y: 68, w: 232, h: 186 };
@@ -164,7 +164,7 @@ VG.def('gates', {
     // v6j: this is the row's own version, and the landed build hands over to it: after the rest hold the teal chip fades out while
     // the plain version fades in on the chip's text (5.15-5.30, a colour change), then slides 8 px right into the version column
     // (5.27-5.47, ease-in-out). It reads the landed build from then through the seam until the next build pushes it out.
-    const DX = CW / 2 + 0.5 - 4.5 * 7.23; // chip text centre -> the column's end-anchored text (mono 12 = 7.23 a glyph)
+    const DX = CW / 2 - 3 * 7.23; // chip text centre -> the column's end-anchored text (mono 12 = 7.23 a glyph)
     const oldV = S.sprite({ x: SLOT.x - 12, y: RA - 12, w: CW + 16, h: 24, track: tt((t) => {
       if (t >= SET) return { o: w(t, SET, SET + 0.15, 'out'), x: -DX * (1 - w(t, SET + 0.12, SET + 0.32, 'io')) };
       const o = w(t, OF, OF + 0.15, 'in'); return { o: 1 - o, y: (ph ? -7 : 7) * o };

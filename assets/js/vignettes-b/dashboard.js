@@ -25,10 +25,10 @@ VG.def('dashboard', {
     KB.defs(svg, id);
     const st = S.base;
     const tt = (fn) => fn;   // v6j: no exit
-    // the pull request of cycle k (k = 1 at cycle 0's rest: #112, 4.46.0-46)
+    // the pull request of cycle k (k = 1 at cycle 0's rest: #112, 4.46.0)
     const TITLES = ['Retry payments on timeout', 'Cache tax rates per region', 'Idempotent refund requests', 'Trim cart payload',
       'Validate coupon expiry', 'Log payment provider latency', 'Batch inventory reservations', 'Queue webhook deliveries'];   // v6k: 8, no repeat inside 8 PRs
-    const pr = (k) => 111 + k, ttl = (k) => TITLES[(((k - 1) % TITLES.length) + TITLES.length) % TITLES.length], ver = (k) => `checkout-api 4.${45 + k}.0-${45 + k}`;
+    const pr = (k) => 111 + k, ttl = (k) => TITLES[(((k - 1) % TITLES.length) + TITLES.length) % TITLES.length], ver = (k) => `checkout-api 4.${45 + k}.0`;
     // ---- the hub's search field
     const F = ph ? { x: 12, y: 28, w: 302, h: 40 } : { x: 24, y: 30, w: 382, h: 40 };
     const press = (t) => w(t, 1.35, 1.4, 'out') * (1 - w(t, 1.4, 1.46, 'out'));
@@ -77,7 +77,7 @@ VG.def('dashboard', {
       if (!plate) KB.card(cg, id, { ...C, tone: 'fig' });
       S.label(cs, KB.text(cg, cx0, C.y + 28, '#112', 'mono'), (k) => `#${pr(k)}`, swapAt);
       S.label(cs, KB.text(cg, cx0 + 40, C.y + 28, 'Retry payments on timeout', 'label'), ttl, swapAt);
-      S.label(cs, KB.text(cg, cx0, C.y + 49, 'checkout-api 4.46.0-46', 'mono'), ver, swapAt);
+      S.label(cs, KB.text(cg, cx0, C.y + 49, 'checkout-api 4.46.0', 'mono'), ver, swapAt);
       KB.text(cg, cxr, C.y + 49, '4 clusters', 'small', 'end');
       KB.divider(cg, C.x, C.x + C.w, C.y + 64);
       if (!ph) {
