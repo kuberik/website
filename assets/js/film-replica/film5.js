@@ -667,10 +667,15 @@ FR.def('film5', {
       const g = el('g', {}, p);
       // phone: the map is a wide drawing on a tall screen, so its card is 347 tall and the page's "Held" card (the gates still holding,
       // in words the phone can read) fills the rest
-      const cy0 = ph ? TBH + 12 : TBH + 24, chh = ph ? 47 + 300 : VH - 24 - cy0;
-      const { c: card, HD } = cardHead(g, cy0, 'Dependency map', 'share');
-      attr(card, 'height', (chh - 1).toFixed(2));
-      const B = { x: X0 + 1, y: cy0 + HD + 1, w: CW - 2, h: chh - HD - 2 };
+      // phone (owner 2026-11-28: "looks weird on mobile because it doesn't take full screen and we see the held cards"): the map is the
+      // whole page between the top bar and the tab bar, no card around it; held gates show on the map only, as on desktop
+      const cy0 = TBH + 24, chh = VH - 24 - cy0;
+      let B, HD = 47;
+      if (!ph) {
+        const { c: card } = cardHead(g, cy0, 'Dependency map', 'share');
+        attr(card, 'height', (chh - 1).toFixed(2));
+        B = { x: X0 + 1, y: cy0 + HD + 1, w: CW - 2, h: chh - HD - 2 };
+      } else B = { x: 0, y: TBH + 1, w: VW, h: FOOT - TBH - 1 };
       const cc = clipOf(); setR(cc.r, B, 0);
       const port = el('g', { 'clip-path': cc.url }, g);
       const cam = el('g', { 'data-cam': '1' }, port);   // (the stability probe reports what the camera scales on its own)
@@ -689,8 +694,10 @@ FR.def('film5', {
       const EDGES = [['sf', 'sa'], ['sf', 'rc'], ['sf', 'ca'], ['mb', 'ca'], ['mb', 'oa'], ['ap', 'oa'], ['rc', 'cs'],
         ['ca', 'ps', '^6.0.0', 1], ['ca', 'cs', '^2.1.0'], ['ca', 'is', '^7.0.0'], ['oa', 'ps'], ['oa', 'ss', '^1.12.0', 1],
         ['ps', 'lc', '^3.0.0'], ['ps', 'fc'], ['cs', 'pr'], ['is', 'st'], ['cs', 'iv'], ['ss', 'iv'], ['ss', 'tx']];
-      const FIRST = ['ca', 'ps', 'cs', 'is'];
-      const NW = ph ? 140 : 248, NH = ph ? 60 : 84, PX_ = ph ? 150 : 400, PY_ = ph ? 200 : 124;
+      // phone: the graph is drawn transposed (tiers top to bottom, 400 apart, so the whole estate has the screen's tall shape) and opens on
+      // checkout-api and the two dependencies that fit whole at 1:1; identity-svc arrives first as the camera pulls back
+      const FIRST = ph ? ['ca', 'ps', 'cs'] : ['ca', 'ps', 'cs', 'is'];
+      const NW = ph ? 140 : 248, NH = ph ? 60 : 84, PX_ = ph ? 150 : 400, PY_ = ph ? 400 : 124;
       // graph units: desktop x = column, y = row; phone x = row, y = column
       const pos = (c, r) => (ph ? [r * PX_, c * PY_] : [c * PX_, r * PY_]);
       const nodes = {};
@@ -768,19 +775,20 @@ FR.def('film5', {
       // ---- the spawn order: the first four are there when the page grows; the rest appear nearest first as the camera pulls back
       const C0 = nodes.ca;
       const rest = N.map((n) => n[0]).filter((id) => !FIRST.includes(id)).sort((a, b) => Math.hypot(nodes[a].cx - C0.cx, (nodes[a].cy - C0.cy) * 1.3) - Math.hypot(nodes[b].cx - C0.cx, (nodes[b].cy - C0.cy) * 1.3));
+      if (ph) rest.unshift(...rest.splice(rest.indexOf('is'), 1));
       const born = {}; FIRST.forEach((id) => { born[id] = -100; });
       rest.forEach((id, i) => { born[id] = DT.sp0 + ((DT.sp1 - DT.sp0) * i) / (rest.length - 1); });
       edges.forEach((e) => { e.born = Math.max(born[e.a], born[e.b]) + (born[e.a] < 0 && born[e.b] < 0 ? 0 : 0.12); });
-      const cnt = count(g, cy0, HD, ['4', `${N.length}`], 'services', [[0, 1], [C.dep, 0], [DT.all, 1]]);
+      const cnt = ph ? () => {} : count(g, cy0, HD, ['4', `${N.length}`], 'services', [[0, 1], [C.dep, 0], [DT.all, 1]]);
       // ---- camera: graph point (fx, fy) at the body's centre, scale s; 1.0 -> 0.55 (phone 0.7 -> 0.3), Railway's slow ease-in-out
       const xs = Object.values(nodes).map((n) => n.x), ys = Object.values(nodes).map((n) => n.y);
       const gb = { x0: Math.min(...xs), x1: Math.max(...xs) + NW, y0: Math.min(...ys), y1: Math.max(...ys) + NH };
-      const F0 = ph ? [(nodes.ps.x + nodes.is.x + NW) / 2, (C0.y + nodes.cs.y + NH) / 2] : [(C0.x + nodes.cs.x + NW) / 2, C0.cy];
+      const F0 = ph ? [(nodes.ps.x + nodes.cs.x + NW) / 2, (C0.y + nodes.cs.y + NH) / 2] : [(C0.x + nodes.cs.x + NW) / 2, C0.cy];
       const F1 = [(gb.x0 + gb.x1) / 2, (gb.y0 + gb.y1) / 2];
       // start: checkout-api and its three dependencies fill the frame (owner 2026-11-28: "too tiny when they start out as opposed to
       // railway"); 1.35 puts the node names at ~15.5 px on a 1440 screen and the four cards across ~2/3 of the canvas; phone: the widest
       // start that keeps all four whole
-      const S0 = ph ? 0.72 : 1.35, S1 = ph ? Math.min((B.w - 20) / (gb.x1 - gb.x0), (B.h - 40) / (gb.y1 - gb.y0)) : 0.55;
+      const S0 = ph ? 1.0 : 1.35, S1 = ph ? Math.min((B.w - 16) / (gb.x1 - gb.x0), (B.h - 40) / (gb.y1 - gb.y0)) : 0.55;
       const camAt = (t) => { const q = E.soft(clamp((t - DT.z0) / (DT.z1 - DT.z0))); return { s: lerp(S0, S1, q), f: [lerp(F0[0], F1[0], q), lerp(F0[1], F1[1], q)] }; };
       const toRoot = (c, x, y) => [B.x + B.w / 2 + c.s * (x - c.f[0]), B.y + B.h / 2 + c.s * (y - c.f[1])];
       { const ce = camAt(DT.z1 + 1), [bx, by] = toRoot(ce, C0.x, C0.y); g.caBox = { x: bx, y: by, w: NW * ce.s, h: NH * ce.s, hot: [bx + 30 * ce.s, by + 26 * ce.s] }; }
@@ -804,23 +812,6 @@ FR.def('film5', {
         const n = nodes[id], st = ST[id] || { m: [[-100, 'ok']], w: [[-100, 0]] };
         n.mS = st.m; n.wSw = n.words ? swap(n.words, st.w, 6) : null; n.vSw = n.vers.length > 1 ? swap(n.vers, st.v, 7) : null;
         if (!n.vSw) op(n.vers[0], 1);
-      }
-      let held = null;
-      if (ph) {
-        const y = cy0 + chh + 16, { c: c2, HD: H2 } = cardHead(g, y, 'Held', 'share');
-        const hc = count(g, y, H2, ['2', '1'], 'held', [[0, 0], [DT.open, 1]]);
-        const R = 52, y0 = y + H2 + 12;
-        rowsBox(g, X0 + 12, y0, CW - 24, 2, R);
-        attr(c2, 'height', (H2 + 12 + 2 * R + 12 - 1).toFixed(2));
-        const rows = [['ca', 'checkout-api', 'payments-svc ^6.0.0'], ['oa', 'orders-api', 'shipping-svc ^1.12.0']].map(([id, name, need], i) => {
-          const cy = y0 + R * i + R / 2;
-          const m = mark(svg, g, X0 + 34, cy, { r: 7 }), hm = heldMark(g, X0 + 34, cy, 7);
-          T(g, X0 + 50, cy - 3, name, { fs: 14, fw: 500 });
-          T(g, X0 + 50, cy + 14, `needs ${need}`, { fs: 12, cls: 'mu', mono: true });
-          const ws = ['Deployed', 'Held', 'Deploying'].map((s, j) => T(el('g', {}, g), X1 - 28, cy + 4.5, s, { fs: 13, fw: 500, cls: ['okf', 'f5-heldf', 'actf'][j], anchor: 'end' }).parentNode);
-          return { m, hm, st: ST[id], sw: swap(ws, ST[id].w, 6) };
-        });
-        held = (tt) => { hc(tt); rows.forEach((r) => { const s = at(r.st.m, tt); if (s.cur === 'held') { r.m('none', 9, 'none', {}); r.hm(1, s.cur === s.prev ? 100 : s.age); } else { r.m(s.cur, s.age, s.prev === 'held' ? 'none' : s.prev, { t: tt }); r.hm(0, s.prev === 'held' ? s.age : 9); } r.sw(tt); }); };
       }
       const settledOk = (s) => (s.cur === 'ok' && s.prev === 'ok' ? 100 : s.age);
       g.render = (t) => {
@@ -854,7 +845,6 @@ FR.def('film5', {
           }
         }
         attr(okLine, 'stroke-dashoffset', (1 - flowAt(tt)).toFixed(4));
-        if (held) held(tt);
       };
       return g;
     }
