@@ -156,3 +156,5 @@ html.dark .vc .f5-held-g{stroke:var(--f-warn)}
 .vc .spark-area{fill:var(--f-ok);fill-opacity:.12}
 .vc .kg{fill:var(--f-fg)}
 .vc .caret{fill:var(--f-act)}
+/* dashboard (vignettes-c): the search field's focus ring */
+.vc .vcd-focus{fill:none;stroke:var(--f-act);stroke-width:3;stroke-opacity:.28}
