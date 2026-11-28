@@ -1,0 +1,81 @@
+/* FILM REPLICA (film-lab): the hero film rebuilt as ONE designed SVG scene that looks like the dashboard. Colours are the dashboard's own tokens
+   (rollout-dashboard frontend/src/styles/language.css @ b37b17dc, --k-* -> --f-*), so the replica reads as the product in both themes. */
+.fr{
+  --f-ground:oklch(.975 .004 222);--f-surface:oklch(1 0 0);--f-subtle:oklch(.962 .005 222);
+  --f-line:oklch(.918 .009 222);--f-line-strong:oklch(.862 .012 222);--f-wire:oklch(.8 .014 222);--f-dots:oklch(.86 .01 222);
+  --f-fg:oklch(.195 .014 222);--f-fg-muted:oklch(.44 .019 222);--f-fg-subtle:oklch(.53 .018 222);
+  --f-ok:oklch(.63 .14 155);--f-ok-fg:oklch(.47 .11 155);--f-ok-tint:oklch(.958 .045 155);--f-ok-line:oklch(.86 .06 155);
+  --f-bad:oklch(.6 .19 25);--f-bad-fg:oklch(.5 .17 25);--f-bad-tint:oklch(.95 .055 20);--f-bad-line:oklch(.86 .06 25);
+  --f-warn:oklch(.8 .15 78);--f-warn-tint:oklch(.966 .066 88);--f-warn-line:oklch(.87 .09 82);--f-on-warn:oklch(.32 .07 62);--f-warn-mix:45%;--f-warn-disc:brightness(.74);
+  --f-prog:oklch(.82 .16 98);--f-prog-fg:oklch(.51 .1 95);--f-prog-tint:oklch(.975 .08 112);--f-prog-line:oklch(.88 .09 100);
+  --f-act:oklch(.6 .19 262);--f-act-fg:oklch(.488 .217 264);--f-act-tint:oklch(.955 .035 262);--f-act-line:oklch(.86 .06 262);
+  --f-prod-tint:#fdf4ff;--f-prod-line:#f4a8ff;--f-prod-ink:#a800b7;
+  --f-shd:oklch(.195 .014 222);--f-shd-a:.14;--f-shd-b:.05;--f-glow-a:.28;--f-bloom-a:.5;
+}
+html.dark .fr{
+  --f-ground:oklch(.195 .014 222);--f-surface:oklch(.236 .016 222);--f-subtle:oklch(.272 .017 222);
+  --f-line:oklch(.285 .018 222);--f-line-strong:oklch(.38 .019 222);--f-wire:oklch(.38 .019 222);--f-dots:oklch(.3 .017 222);
+  --f-fg:oklch(.965 .005 222);--f-fg-muted:oklch(.8 .012 222);--f-fg-subtle:oklch(.66 .016 222);
+  --f-ok:oklch(.7 .15 155);--f-ok-fg:oklch(.8 .13 155);--f-ok-tint:oklch(.305 .062 155);--f-ok-line:oklch(.46 .1 155);
+  --f-bad:oklch(.66 .19 25);--f-bad-fg:oklch(.78 .13 25);--f-bad-tint:oklch(.3 .068 25);--f-bad-line:oklch(.46 .13 25);
+  --f-warn:oklch(.8 .15 78);--f-warn-tint:oklch(.328 .07 80);--f-warn-line:oklch(.5 .11 80);--f-warn-mix:58%;--f-warn-disc:none;
+  --f-prog:oklch(.84 .15 98);--f-prog-fg:oklch(.87 .12 98);--f-prog-tint:oklch(.352 .07 102);--f-prog-line:oklch(.52 .11 102);
+  --f-act:oklch(.65 .18 260);--f-act-fg:oklch(.77 .12 260);--f-act-tint:oklch(.3 .07 262);--f-act-line:oklch(.46 .13 262);
+  --f-prod-tint:#4b004f;--f-prod-line:#8a0194;--f-prod-ink:#f6cfff;
+  --f-shd:oklch(0 0 0);--f-shd-a:.55;--f-shd-b:.25;--f-glow-a:.35;--f-bloom-a:.42;
+}
+.fr{position:relative;width:100%;background:var(--f-ground);border-radius:16px;overflow:hidden;
+  box-shadow:0 0 0 1px var(--f-line),0 30px 80px -30px oklch(.32 .06 206/.35)}
+.fr svg{display:block;width:100%;height:auto;overflow:visible}
+.fr text{font-family:var(--sans);font-feature-settings:'cv11' 1}
+.fr .m{font-family:var(--mono);font-feature-settings:normal;font-variant-ligatures:none}
+.fr .tn{font-feature-settings:'tnum' 1,'cv11' 1}
+/* fills */
+.fr .fg{fill:var(--f-fg)}.fr .mu{fill:var(--f-fg-muted)}.fr .sb{fill:var(--f-fg-subtle)}
+.fr .okf{fill:var(--f-ok-fg)}.fr .badf{fill:var(--f-bad-fg)}.fr .actf{fill:var(--f-act-fg)}.fr .progf{fill:var(--f-prog-fg)}.fr .prodf{fill:var(--f-prod-ink)}
+.fr .ground{fill:var(--f-ground)}.fr .dot{fill:var(--f-dots)}
+.fr .card{fill:var(--f-surface);stroke:var(--f-line)}
+.fr .inner{fill:var(--f-surface);stroke:var(--f-line)}
+.fr .pill{fill:var(--f-subtle);stroke:none}
+.fr .pill-prod{fill:var(--f-prod-tint);stroke:var(--f-prod-line)}
+.fr .chip-prod{fill:var(--f-prod-tint);stroke:var(--f-prod-line)}
+.fr .div{stroke:var(--f-line);fill:none}
+.fr .wire{stroke:var(--f-line-strong);fill:none}
+.fr .shd{fill:var(--f-shd)}
+.fr .track{fill:var(--f-line)}
+.fr .fill-prog{fill:var(--f-prog)}.fr .fill-bad{fill:var(--f-bad)}.fr .fill-ok{fill:var(--f-ok)}
+.fr .row-ok{fill:var(--f-ok-tint)}.fr .row-bad{fill:var(--f-bad-tint)}
+/* marks (StatusMark) */
+.fr .mk-wait{fill:none;stroke:var(--f-fg-subtle);stroke-width:1.5}
+.fr .mk-dep{fill:var(--f-act-tint);stroke:var(--f-act-line)}
+.fr .mk-dep-g{stroke:var(--f-act-fg);fill:none;stroke-width:1.5;stroke-linecap:round}
+.fr .mk-chk{fill:var(--f-prog-tint);stroke:var(--f-prog)}
+.fr .mk-chk-pie{fill:var(--f-prog-fg)}
+html.dark .fr .mk-chk-pie{fill:var(--f-prog)}
+.fr .mk-ok{fill:var(--f-ok-tint);stroke:none}
+.fr .mk-ok-ring{fill:none;stroke:var(--f-ok);stroke-width:1.25}
+.fr .mk-ok-g{fill:none;stroke:var(--f-ok-fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fr .mk-bad{fill:var(--f-bad-tint);stroke:var(--f-bad-line)}
+.fr .mk-bad-g{fill:none;stroke:var(--f-bad-fg);stroke-width:1.6;stroke-linecap:round}
+.fr .mk-dot{fill:var(--f-ok)}
+.fr .glow-act{fill:var(--f-act);fill-opacity:var(--f-glow-a)}
+.fr .bloom-ok{fill:var(--f-ok)}
+.fr .pulse-bad{fill:none;stroke:var(--f-bad);stroke-width:1.5}
+.fr .packet{fill:var(--f-act)}
+.fr .packet-glow{fill:var(--f-act)}
+/* the banner (Banner.svelte, severity warning) */
+.fr .bn{fill:color-mix(in oklab,var(--f-warn-tint) var(--f-warn-mix),var(--f-surface));stroke:var(--f-warn-line)}
+.fr .bn-disc{fill:var(--f-warn);filter:var(--f-warn-disc)}
+.fr .bn-g{fill:none;stroke:var(--f-on-warn);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fr .bn-chip{fill:var(--f-surface);stroke:var(--f-line-strong)}
+.fr .bn-strike{stroke:var(--f-fg-muted);stroke-width:1}
+.fr .bn-arrow{fill:none;stroke:var(--f-fg-subtle);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+html.dark .fr .bn-g{stroke:var(--f-on-warn)}
+
+/* the lab page */
+.lab{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:48px 16px;box-sizing:border-box}
+.lab .fr{max-width:1100px}
+.lab-tools{display:flex;gap:8px;font:500 13px/20px var(--sans);color:var(--muted, #555)}
+.lab-tools button{font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:6px;padding:2px 10px;cursor:pointer;opacity:.7}
+.fr .mk-pend-g{fill:none;stroke:var(--f-prog-fg);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+html.dark .fr .mk-pend-g{stroke:var(--f-prog)}
