@@ -128,4 +128,13 @@ html.dark .fr .f4-av{fill:oklch(.42 .08 255)}html.dark .fr .f4-av-t{fill:oklch(.
 .fr .f4-tag-stg{fill:var(--f-stg-tint);stroke:var(--f-stg-line)}.fr .f4-tag-stg-t{fill:var(--f-stg-ink)}
 .fr .f4-tag-ok{fill:var(--f-ok-tint);stroke:var(--f-ok-line)}.fr .f4-tag-ok-t{fill:var(--f-ok-fg)}
 .fr .f4-tag-act{fill:var(--f-act-tint);stroke:var(--f-act-line)}.fr .f4-tag-act-t{fill:var(--f-act-fg)}
+/* v5 (film4 aligned with the dashboard, 2026-11-28): the "here" env pill (neutral: surface + line-strong), the rollout header's CHECKING and
+   FAILED chips, Banner.svelte's secondary button, and its disc as it ships (hueSolid warning, gray-900 glyph, no darkening). New f4-* names
+   only, so v1-v3 keep their look. */
+.fr .f4-here{fill:var(--f-surface);stroke:var(--f-line-strong)}
+.fr .f4-tag-prog{fill:var(--f-prog-tint);stroke:var(--f-prog-line)}.fr .f4-tag-prog-t{fill:var(--f-prog-fg)}
+.fr .f4-tag-bad{fill:var(--f-bad-tint);stroke:var(--f-bad-line)}.fr .f4-tag-bad-t{fill:var(--f-bad-fg)}
+.fr .f4-bbtn{fill:var(--f-surface);stroke:var(--f-line-strong)}
+.fr .f4-bn-disc{fill:var(--f-warn)}
+.fr .f4-bn-g{fill:none;stroke:oklch(.21 .034 264.665);stroke-linecap:round;stroke-linejoin:round}
 .lab .fr[data-fr=film4]{max-width:1100px}
