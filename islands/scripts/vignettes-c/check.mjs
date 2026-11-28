@@ -36,6 +36,7 @@ const cards = (await live.evaluate(() => [...document.querySelectorAll('[data-vc
 const poster = await page('?vg-reduced=1');
 for (const card of cards) {
   const { loop, rest } = await live.evaluate((c) => ({ loop: __vcLoops()[c], rest: __vcRest(c) }), card);
+  await shot(live, card); await live.waitForTimeout(400);   // settle the scroll before the first measured frame
   const seam = [];
   for (const k of [1, 2]) {
     await live.evaluate(([c, T]) => __vcSnap(c, T), [card, k * loop - 0.001]); const a = await shot(live, card);
