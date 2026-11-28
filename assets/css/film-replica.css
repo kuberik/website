@@ -154,4 +154,5 @@ html.dark .fr .f5-held-g{stroke:var(--f-warn)}
 .fr-chip-ic,.fr .fr-chip-ic{position:relative;display:block;width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:640px){.fr-chip:has(.fr-chip-ic) .fr-chip-label{display:none}.fr-chip:has(.fr-chip-ic){padding:0 10px}}
 .fr .f5-lead{stroke:var(--f-act);stroke-linecap:round}
+.fr .f5-quiet{fill:var(--f-ground);stroke:var(--f-line-strong);stroke-dasharray:4 3}.fr .f5-live{fill:none;stroke:var(--f-act-line)}.fr .f5-live-glow{fill:var(--f-act-tint)}
 .fr .f5-held-ring{fill:none;stroke:var(--f-warn);stroke-width:1.5}
