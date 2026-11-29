@@ -4,7 +4,7 @@ hero:
   eyebrow: "Open source · Apache 2.0 · Works with Flux"
   h1: "Safe, hands-off deployments for Kubernetes."
   sub: "Declare deploy windows, dependencies, canaries, smoke tests and health checks once, and Kuberik promotes every release from dev to every production region, and rolls it back when it fails."
-  proof: "Runs in your cluster · no agent to install"
+  proof: "Runs in your cluster · Flux applies every change"
 
 # THESIS: the two-tone statement (Linear) and the loop drawn below it. The only "special" section: it is the
 # product's thesis. Capability names live in `features`, once; the loop keeps only its questions.
