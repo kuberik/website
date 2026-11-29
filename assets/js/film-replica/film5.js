@@ -590,7 +590,7 @@ FR.def('film5', {
         tiles = COLS.map((c, i) => ({ x: X0 + PADX, y: pos[i], w: TW, c }));
       }
       // the rows: [word, class]; marks: wait (not reached), dep, ok, held
-      const WORDS = [['Not reached', 'sb'], ['Deploying 4.46.0', 'actf'], ['Healthy on 4.46.0', 'okf'], ['Held at gates', 'f5-heldf']];
+      const WORDS = [['Not reached', 'sb'], ['Deploying 4.46.0', 'actf'], ['Healthy on 4.46.0', 'okf'], ['Held by a rule', 'f5-heldf']];
       const MST = ['wait', 'dep', 'ok', 'held'];
       const PEV = [[[0, 0], [ENV_T.dev[0], 1], [ENV_T.dev[1], 2]], [[0, 0], [ENV_T.stg[0], 1], [ENV_T.stg[1], 2]], [[0, 0], [HOLD, 3]]];
       const FS = ph ? 14 : 21, FS2 = ph ? 11 : 16, MR = ph ? 7 : 11, MX = ph ? 20 : 30, TX = ph ? 38 : 54;
@@ -706,7 +706,10 @@ FR.def('film5', {
       const VER = { sf: '12.4.0', mb: '3.2.1', ap: '1.8.0', sa: '2.4.1', rc: '0.9.3', ca: '4.45.0', oa: '3.8.0', ps: '5.9.2', cs: '2.1.0', is: '7.2.0', ss: '1.11.4', lc: '3.0.2', fc: '2.2.0', pr: '4.1.0', st: '1.4.2', iv: '6.3.0', tx: '2.0.1' };
       // phone: the estate it can still show as cards at the end of a 1.8x pull-back (12 services: shipping-svc's branch and the far rows
       // stay off; the held gate the phone shows is checkout-api's own)
-      const PH_SET = new Set(['sf', 'mb', 'rc', 'ca', 'oa', 'ps', 'cs', 'is', 'lc', 'fc', 'pr', 'st']);
+      // phone (owner 2026-11-28: "looks weird on mobile ... tons of spacing"): its own dense layout shaped to the tall window, 10 services
+      // on a 3-column grid (rows 175 apart): dependents on top, checkout-api with its two dependencies straight under it, the far ones below
+      const PH_POS = { sf: [0, 0], mb: [1, 0], ca: [0, 1], rc: [1, 1], oa: [2, 1], ps: [0, 2], cs: [1, 2], ss: [2, 2], lc: [0, 3], pr: [1, 3] };
+      const PH_SET = new Set(Object.keys(PH_POS));
       const N = ph ? N_ALL.filter((n) => PH_SET.has(n[0])) : N_ALL;
       const EDGES_ALL = [['sf', 'sa'], ['sf', 'rc'], ['sf', 'ca'], ['mb', 'ca'], ['mb', 'oa'], ['ap', 'oa'], ['rc', 'cs'],
         ['ca', 'ps', '^6.0.0', 1], ['ca', 'cs', '^2.1.0'], ['ca', 'is', '^7.0.0'], ['oa', 'ps'], ['oa', 'ss', '^1.12.0', 1],
@@ -715,9 +718,9 @@ FR.def('film5', {
       // phone: the graph is drawn transposed (tiers top to bottom, 400 apart, so the whole estate has the screen's tall shape) and opens on
       // checkout-api and the two dependencies that fit whole at 1:1; identity-svc arrives first as the camera pulls back
       const FIRST = ph ? ['ca', 'ps', 'cs'] : ['ca', 'ps', 'cs', 'is'];
-      const NW = ph ? 140 : 248, NH = ph ? 60 : 84, PX_ = ph ? 150 : 400, PY_ = ph ? 350 : 124;
+      const NW = ph ? 112 : 248, NH = ph ? 56 : 84, PX_ = ph ? 126 : 400, PY_ = ph ? 175 : 124;
       // graph units: desktop x = column, y = row; phone x = row, y = column
-      const pos = (c, r) => (ph ? [r * PX_, c * PY_] : [c * PX_, r * PY_]);
+      const pos = (c, r, id) => (ph ? [PH_POS[id][0] * PX_, PH_POS[id][1] * PY_] : [c * PX_, r * PY_]);
       const nodes = {};
       const edgesL = el('g', {}, cam), leadL = el('g', {}, cam), gatesL = el('g', {}, cam), nodesL = el('g', {}, cam), flowL = el('g', {}, cam);
       const ns = { 'vector-effect': 'non-scaling-stroke' };
@@ -729,7 +732,7 @@ FR.def('film5', {
         const gs = ph ? 16 : 22, gy = ph ? 7 : 10;
         el('rect', { x: x + (ph ? 8 : 12) + 0.5, y: y + gy + 0.5, width: gs - 1, height: gs - 1, rx: 5, class: 'f4-glyph', ...ns }, ng);
         T(ng, x + (ph ? 8 : 12) + gs / 2, y + gy + gs / 2 + (ph ? 3 : 3.5), gl, { fs: ph ? 7.5 : 9.5, fw: 700, cls: 'f4-glyph-t', anchor: 'middle' });
-        T(ng, x + (ph ? 30 : 44), y + (ph ? 19.5 : 26), name, { fs: ph ? 12 : 15, fw: 600 });
+        T(ng, x + (ph ? 28 : 44), y + (ph ? 19.5 : 26), name, { fs: ph ? 11 : 15, fw: 600 });
         el('path', { d: `M${x + 1} ${y + (ph ? 30.5 : 42.5)}H${x + NW - 1}`, class: 'div', 'stroke-width': 1, ...ns }, ng);
         const my = y + (ph ? 45 : 63);
         const m = mark(svg, ng, x + (ph ? 15 : 22), my, { r: ph ? 6 : 7 });
@@ -740,7 +743,7 @@ FR.def('film5', {
         if (!ph) words = ['Deployed', 'Held', 'Deploying'].map((s, j) => T(el('g', {}, ng), x + NW - 14, vy, s, { fs: 13, fw: j ? 500 : 400, cls: ['mu', 'f5-heldf', 'actf'][j], anchor: 'end' }).parentNode);
         return { g: ng, glow, m, held, vers, words, x, y, cx: x + NW / 2, cy: y + NH / 2 };
       }
-      for (const [id, name, gl, c, r] of N) { const [x, y] = pos(c, r); nodes[id] = node(id, name, gl, x, y); nodes[id].id = id; }
+      for (const [id, name, gl, c, r] of N) { const [x, y] = pos(c, r, id); nodes[id] = node(id, name, gl, x, y); nodes[id].id = id; }
       // ports: incoming edges spread along the target's near side, outgoing along the source's far side, ordered by the other end
       const ins = {}, outs = {};
       EDGES.forEach((e) => { (outs[e[0]] = outs[e[0]] || []).push(e); (ins[e[1]] = ins[e[1]] || []).push(e); });
@@ -798,21 +801,22 @@ FR.def('film5', {
       // ---- the spawn order: the first four are there when the page grows; the rest appear nearest first as the camera pulls back
       const C0 = nodes.ca;
       const rest = N.map((n) => n[0]).filter((id) => !FIRST.includes(id)).sort((a, b) => Math.hypot(nodes[a].cx - C0.cx, (nodes[a].cy - C0.cy) * 1.3) - Math.hypot(nodes[b].cx - C0.cx, (nodes[b].cy - C0.cy) * 1.3));
-      if (ph) rest.unshift(...rest.splice(rest.indexOf('is'), 1));
       const born = {}; FIRST.forEach((id) => { born[id] = -100; });
       rest.forEach((id, i) => { born[id] = DT.sp0 + ((DT.sp1 - DT.sp0) * i) / (rest.length - 1); });
       edges.forEach((e) => { e.born = Math.max(born[e.a], born[e.b]) + (born[e.a] < 0 && born[e.b] < 0 ? 0 : 0.12); });
       // ---- camera: graph point (fx, fy) at the body's centre, scale s; 1.35 -> 0.75 (phone 1.0 -> ~0.51), Railway's slow ease-in-out
       const xs = Object.values(nodes).map((n) => n.x), ys = Object.values(nodes).map((n) => n.y);
       const gb = { x0: Math.min(...xs), x1: Math.max(...xs) + NW, y0: Math.min(...ys), y1: Math.max(...ys) + NH };
-      const F0 = ph ? [(nodes.ps.x + nodes.cs.x + NW) / 2, (C0.y + nodes.cs.y + NH) / 2] : [(C0.x + nodes.cs.x + NW) / 2, C0.cy];
+      const F0 = ph ? [(nodes.ps.x + nodes.cs.x + NW) / 2, (C0.y + nodes.ps.y + NH) / 2] : [(C0.x + nodes.cs.x + NW) / 2, C0.cy];
       const F1 = [(gb.x0 + gb.x1) / 2, (gb.y0 + gb.y1) / 2];
       // start: checkout-api and its three dependencies fill the frame (owner 2026-11-28: "too tiny when they start out as opposed to
       // railway"); 1.35 puts the node names at ~15.5 px on a 1440 screen and the four cards across ~2/3 of the canvas; phone: the widest
       // start that keeps all four whole
       // the pull-back spans ~1.8x, as Railway's 1.0 -> 0.55 does (owner: "we zoom out too far unlike railway"): 1.35 -> 0.75 at 1440, where
       // every service is still a card with a name; the phone 1.0 -> its fit (~0.51, 12 services)
-      const S0 = ph ? 1.0 : 1.35, S1 = ph ? Math.min(S0 / 1.8, (B.w - 16) / (gb.x1 - gb.x0), (B.h - 40) / (gb.y1 - gb.y0)) : 0.75;
+      // phone: starts on checkout-api and its two dependencies filling the width, ends on the 10 services filling the window
+      const S0 = ph ? Math.min((B.w - 24) / (nodes.cs.x + NW - nodes.ps.x), (B.h - 60) / (nodes.ps.y + NH - C0.y)) : 1.35;
+      const S1 = ph ? Math.min((B.w - 16) / (gb.x1 - gb.x0), (B.h - 40) / (gb.y1 - gb.y0)) : 0.75;
       // after the pull-back the camera keeps a gentle drift (4 % over the hold), then the exit takes it to 0.1 below the end scale
       const camAt = (t) => {
         const q = E.soft(clamp((t - DT.z0) / (DT.z1 - DT.z0)));
@@ -844,7 +848,7 @@ FR.def('film5', {
       // states (story clock)
       const ST = {
         ps: { m: [[0, 'ok'], [DT.psDep, 'dep'], [DT.psOk, 'ok']], w: [[0, 0], [DT.psDep, 2], [DT.psOk, 0]], v: [[0, 0], [DT.psDep, 1]] },
-        oa: ph ? { m: [[-100, 'ok']], w: [[-100, 0]] } : { m: [[-100, 'held']], w: [[-100, 1]] }
+        oa: { m: [[-100, 'held']], w: [[-100, 1]] }
       };
       for (const id in nodes) {
         const n = nodes[id], st = ST[id] || { m: [[-100, 'ok']], w: [[-100, 0]] };
