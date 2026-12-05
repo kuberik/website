@@ -9,7 +9,6 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, resolve, extname, normalize } from 'node:path';
 import { chromium } from 'playwright';
-import { eyeFills } from './logo-eyes.mjs';
 
 const pub = resolve(process.argv[2] || 'public');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
@@ -26,16 +25,13 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
 const errors = [];
-// the sidebar logo the film draws: an <img> whose src is the logo SVG, inside the island's shadow root
-const drawn = () => {
-  const host = document.querySelector('[data-island="hero"]');
-  const imgs = [...(host.shadowRoot || host).querySelectorAll('img')]
-    .filter((i) => i.src.startsWith('data:image/svg+xml') && /lgradface/.test(decodeURIComponent(i.src)))
-    .filter((i) => i.getBoundingClientRect().width > 0);
-  return imgs.map((i) => decodeURIComponent(i.src.replace(/^data:image\/svg\+xml(;utf8)?,/, '')));
-};
-// the eye circles and the gear, read as check-logo.mjs reads them
-const eyesOf = (svg) => { const f = eyeFills(svg); return f.length === 3 && f.every((x) => /^#(fff|ffffff)$/i.test(x)) ? 'white' : f.length === 3 && f.every((x) => /^#181a22$/i.test(x)) ? 'dark' : `mixed (${f.join(', ') || 'none'})`; };
+// the logo the hero film (film5, assets/js/film-replica) draws inline in its SVG: the gear and eye of each half carry
+// .f4-eye, coloured by the page theme through --f-eye. Read each one's computed fill as the reader sees it.
+const drawn = () => [...document.querySelectorAll('[data-fr="film5"] svg .f4-eye')]
+  .filter((e) => e.getBoundingClientRect().width > 0)
+  .map((e) => getComputedStyle(e).fill);
+const hex = (c) => { const m = c.match(/\d+/g); return m ? '#' + m.slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join('') : c; };
+const eyesOf = (fills) => { const h = fills.map(hex); return h.length && h.every((x) => x === '#ffffff') ? 'white' : h.length && h.every((x) => x === '#181a22') ? 'dark' : `mixed (${h.join(', ') || 'none'})`; };
 const want = { light: 'white', dark: 'dark' };
 
 const browser = await chromium.launch(process.env.FILM_CHECK_CHANNEL ? { channel: process.env.FILM_CHECK_CHANNEL } : {});
@@ -45,15 +41,15 @@ try {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`${scheme}: page error ${e}`));
     await page.goto(base, { waitUntil: 'load' });
-    await page.waitForFunction(() => document.querySelector('[data-island="hero"]')?.__story, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.__frs?.film5, null, { timeout: 30000 });
     // the page theme as the reader sees it, then flipped with the site's own class, as the theme toggle does
     for (const theme of [scheme, scheme === 'light' ? 'dark' : 'light']) {
       await page.evaluate((t) => { document.documentElement.classList.toggle('dark', t === 'dark'); document.documentElement.classList.toggle('light', t === 'light'); }, theme);
       for (const t of [2, 12, 22]) {
-        await page.evaluate((t) => document.querySelector('[data-island="hero"]').__story.at(t), t);
-        // the first frames after a load or seek may not have drawn the sidebar yet: give it up to 5 s
+        await page.evaluate((t) => window.__frs.film5.set(t), t);
+        // the first frames after a load or seek may not have drawn the logo yet: give it up to 5 s
         let eyes = [];
-        for (let i = 0; i < 20 && !eyes.length; i++) { await page.waitForTimeout(250); eyes = (await page.evaluate(drawn)).map(eyesOf); }
+        for (let i = 0; i < 20 && !eyes.length; i++) { await page.waitForTimeout(250); const f = await page.evaluate(drawn); if (f.length) eyes = [eyesOf(f)]; }
         const tag = `system ${scheme}, page ${theme}, film ${t}s`;
         if (!eyes.length) errors.push(`${tag}: the film draws no logo`);
         else if (!eyes.every((e) => e === want[theme])) errors.push(`${tag}: the film's logo has ${eyes.join(', ')} eyes, want ${want[theme]}`);
