@@ -28,8 +28,9 @@
 
 /* 0.10.0: the Kustomization / HelmRelease switch over the window, and the panes of the other flavour hidden */
 .flavor{display:inline-flex;gap:2px;margin-top:var(--head-gap);padding:3px;border-radius:9px;background:oklch(1 0 0/.06);border:1px solid oklch(1 0 0/.12)}
-.flavor-btn{height:32px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:var(--band-muted);font:500 13px/20px var(--mono);cursor:pointer;transition:background .15s,color .15s}
-.flavor-btn:hover{color:var(--band-ink)}
+.flavor-btn{height:32px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:var(--band-muted);font:500 13px/20px var(--mono);cursor:pointer}
+.flavor-btn:hover{color:var(--band-ink);transition:color .15s}
+/* the selected pill and its ink swap in one frame: a cross-fade dimmed both buttons halfway and read as a flicker */
 .flavor-btn[aria-pressed="true"]{background:oklch(.85 .11 182);color:oklch(.24 .05 190)}
 .flavor + .cwin{margin-top:16px}
 #spec-win[data-flavor="kustomize"] [data-fl="helm"],#spec-win[data-flavor="helm"] [data-fl="kustomize"]{display:none!important}
