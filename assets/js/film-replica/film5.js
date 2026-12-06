@@ -25,9 +25,10 @@
    the last wire 11.6); 12.1-12.9 the wave to prod (a front of light runs dev -> staging -> prod; wave 1 starts deploying as it arrives;
    the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 26.2-27.75 HighErrorRate's
    sparkline climbs through 1 % and the check fails; 27.95-29.2 the rewind (an amber light crosses the frame right to left, a light runs
-   the pipeline backwards, the version rolls back down at 28.7); 38.0-41.5 a new service (ledger-core) assembles in its slot as a staged
-   card (tint, NEW), its dotted wire runs out from payments-svc, its first release lays the solid wire and passes payments-svc's gate
-   (39.85), then checkout-api's gate unlocks with a light across its pill (40.4).
+   the pipeline backwards, the version rolls back down at 28.7); Grow keeps its one pull-back and gets no push: 38.3-40.4 the rest of the
+   map dims gently while a new service (ledger-core) assembles in its slot as a staged card (tint, NEW), its dotted wire runs out from
+   payments-svc, its first release lays the solid wire and passes payments-svc's gate (39.85); then checkout-api's gate unlocks with a
+   light across its pill (40.4).
    The map's look lives in one place (depMap(): LAYOUT, node(), edge(), gate()), so the dashboard's chosen map option can restyle it.
    Nothing reflows: every box is placed once at build; render(t) only sets transforms, opacities, path data and a few text nodes. */
 /* the product's icons (flowbite-svelte-icons outline, 24 box, stroke 2) and the logo (src/lib/assets/logo-rotate-*.svg, 800 x 980) */
@@ -1029,7 +1030,7 @@ FR.def('film5', {
       const born = {}; FIRST.forEach((id) => { born[id] = -100; });
       let prevB = -100;
       ORDER.forEach((id, i) => { prevB = born[id] = Math.max(DT.sp0 + ((DT.sp1 - DT.sp0) * i) / (ORDER.length - 1), tIn[id], prevB + 0.14); });
-      // the new service lands once the camera is in on its slot (camera iteration: the world camera pushes in 38.0 .. 38.45)
+      // the new service lands once the map is whole and the rest of it has dimmed (38.3 .. 38.75)
       if (nodes[NEW_ID]) born[NEW_ID] = C.dep + 5.1;
       // a wire draws once the later of its two cards has settled (0.22 s)
       edges.forEach((e) => { e.born = Math.max(born[e.a], born[e.b]) + (born[e.a] < 0 && born[e.b] < 0 ? 0 : 0.22); });
@@ -1072,7 +1073,7 @@ FR.def('film5', {
         attr(eNew.dots, 'mask', 'url(#f5-newmask)'); eNew.len = len;
       }
       {
-        const c = camAt(fNew ? tRes : DT.open), ids = [NEW_ID, 'ps', 'ca'].filter((id) => nodes[id]);
+        const c = camAt(fNew ? tRes : DT.open), ids = [NEW_ID, 'ps'].filter((id) => nodes[id]);
         const ps_ = ids.flatMap((id) => [toRoot(c, nodes[id].x, nodes[id].y), toRoot(c, nodes[id].x + NW, nodes[id].y + NH)]);
         const x0 = Math.min(...ps_.map((q) => q[0])), x1 = Math.max(...ps_.map((q) => q[0])), y0 = Math.min(...ps_.map((q) => q[1])), y1 = Math.max(...ps_.map((q) => q[1]));
         g.growBox = { x: x0 - 6, y: y0 - 6, w: x1 - x0 + 12, h: y1 - y0 + 12 };
@@ -1373,14 +1374,14 @@ FR.def('film5', {
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
       // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
       { box: vOver.panel.failBox, in: [26.2, 26.65], out: [27.25, 27.75], s: ph ? 1.25 : 1.45, dim: 0.6 },
-      // Grow: the estate is whole; in on the new service (ledger-core), payments-svc and checkout-api: ledger-core's first release lays its
-      // wire and passes payments-svc's gate (39.75), then payments-svc 6.0.0 unlocks checkout-api's gate (40.4); out to the estate's hold
-      { box: vDeps.panel.growBox, in: [38.0, 38.45], out: [41.0, 41.5], s: ph ? 1.3 : 1.45, dim: 0.45 }
+      // Grow: light only (owner 2026-12-06: "we're already zooming out, why would you zoom in?"): the map's one pull-back stays the chapter's
+      // only camera move; the rest of the map dims gently while ledger-core builds up and its wire resolves (s 1: no scale, no pan)
+      { box: vDeps.panel.growBox, in: [38.3, 38.75], out: [39.9, 40.4], s: 1, dim: 0.35 }
     ].map((q) => {
       // the subject stays whole: the scale never exceeds what fits it (96 % of the width, 90 % of the page height); a push under 1.12
       // reads as a wobble, so there the shot is the dim alone (the phone's full-width cards)
       const fit = Math.min((VW * 0.96) / q.box.w, ((ph ? FOOT : VH) * 0.9) / q.box.h), s = Math.min(SMAX, q.s, fit);
-      return { ...q, s: s < 1.12 ? 1 : s };
+      return { ...q, s: s < 1.12 ? 1 : s };   // (s 1: the shot is the dim alone)
     });
     // Railway's timing (railway.com 2026-12-06: a 424 ms push that decelerates, a held beat of ~1.1 s, a ~500 ms return), without its overshoot
     function camAt(t) {
