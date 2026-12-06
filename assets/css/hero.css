@@ -26,6 +26,10 @@ html.dark .hero-window{border-color:oklch(1 0 0/.14);box-shadow:inset 0 1px 0 ok
 .stage-hero{--fr-ar:calc(880/1440);--hw-w:min(var(--win-w),100cqw - 2*var(--stage-inset) - 2*var(--stage-pad));--win-h:calc((var(--hw-w) - 2px)*var(--fr-ar) + 2px)}
 .hero-window .hero-fr{aspect-ratio:1440/880;border-radius:11px;box-shadow:none;background:var(--f-ground) 0 0/100% auto no-repeat}
 .hero-window .hero-fr[data-fr-ready]{background-image:none}
+/* perf (2026-12-06, iPhone Safari dropping frames): the film is its own compositing layer. WebKit repaints a whole inline SVG on any
+   change inside it; without a layer of its own that repaint also re-rasterised the window's 48 px box-shadow (the .window layer) every
+   frame: 36 -> 21 ms a frame at 390 / DPR 3 */
+.hero-window .hero-fr{will-change:transform}
 .hero-fr-alt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* the static first frame per theme (t = 0, the film's own pixels; 1x = 1600 px, 2x = 2880 px) */
 html:not(.dark) .hero-fr{background-image:image-set(url(/hero-film-v6f/d-1600-light.webp) 1x,url(/hero-film-v6f/d-2880-light.webp) 2x)}

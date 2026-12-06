@@ -39,7 +39,7 @@ html.dark .fr{
 .fr .pill{fill:var(--f-subtle);stroke:none}
 .fr .pill-prod{fill:var(--f-prod-tint);stroke:var(--f-prod-line)}
 .fr .chip-prod{fill:var(--f-prod-tint);stroke:var(--f-prod-line)}
-.fr .div{stroke:var(--f-line);fill:none}
+.fr .div{stroke:var(--f-line);fill:none}.fr .div-r{fill:var(--f-line)}.fr .wire-r{fill:var(--f-line-strong)}
 .fr .wire{stroke:var(--f-line-strong);fill:none}
 .fr .shd{fill:var(--f-shd)}
 .fr .track{fill:var(--f-line)}

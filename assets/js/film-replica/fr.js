@@ -18,7 +18,9 @@
     const v = `translate(${f(x)} ${f(y)})${s !== 1 ? ` scale(${s.toFixed(4)})` : ''}${r ? ` rotate(${f(r)})` : ''}`;
     if (n.__tr !== v) { n.__tr = v; n.setAttribute('transform', v); }
   };
-  const op = (n, v) => { const s = v <= 0.002 ? '0' : v >= 0.998 ? '1' : v.toFixed(3); if (n.__op !== s) { n.__op = s; n.setAttribute('opacity', s); } };
+  // a fully transparent node also leaves the render tree (display none): WebKit repaints the whole inline SVG on any change inside it,
+  // and still walks (and filters) every opacity-0 node while it does; off the tree they cost nothing (perf 2026-12-06, iPhone Safari)
+  const op = (n, v) => { const s = v <= 0.002 ? '0' : v >= 0.998 ? '1' : v.toFixed(3); if (n.__op !== s) { n.__op = s; n.setAttribute('opacity', s); if (s === '0') n.setAttribute('display', 'none'); else if (n.hasAttribute('display')) n.removeAttribute('display'); } };
   const attr = (n, a, v) => { if (n['__' + a] !== v) { n['__' + a] = v; n.setAttribute(a, v); } };
   const txt = (n, s) => { if (n.textContent !== s) n.textContent = s; };
   function T(p, x, y, s, { fs = 14, fw = 400, cls = 'fg', anchor = 'start', mono = false } = {}) {

@@ -67,7 +67,11 @@ FR.def('film5', {
     el('circle', { cx: 2, cy: 2, r: 0.9, class: 'dot' }, pat);
     const icon = (p, k, x, y, s = 16, cls = 'f4-ic') => el('path', { d: F5I[k], class: cls, transform: `translate(${x} ${y}) scale(${(s / 24).toFixed(4)})` }, p);
     const rect = (p, x, y, w_, h, cls, rx = 0) => el('rect', { x, y, width: w_, height: h, rx, class: cls }, p);
-    const line = (p, x1, y1, x2, y2, cls = 'div') => el('path', { d: `M${x1} ${y1}L${x2} ${y2}`, class: cls, 'stroke-width': 1 }, p);
+    // a hairline: an axis-aligned one is a 1 px filled rect (perf 2026-12-06: WebKit repaints the whole SVG on any change, and a stroked
+    // path costs it far more to repaint than a filled rect; the top bar's one stroked hairline alone added ~5 ms a frame at DPR 3)
+    const line = (p, x1, y1, x2, y2, cls = 'div') => (y1 === y2 || x1 === x2
+      ? el('rect', y1 === y2 ? { x: Math.min(x1, x2), y: y1 - 0.5, width: Math.abs(x2 - x1), height: 1, class: `${cls}-r` } : { x: x1 - 0.5, y: Math.min(y1, y2), width: 1, height: Math.abs(y2 - y1), class: `${cls}-r` }, p)
+      : el('path', { d: `M${x1} ${y1}L${x2} ${y2}`, class: cls, 'stroke-width': 1 }, p));
     // a tag chip (PROD, DEV, STAGING, DEPLOYED ...): 20 tall, 11/600 caps
     const tag = (p, x, y, s, kind) => {
       const g = el('g', {}, p);
@@ -704,8 +708,10 @@ FR.def('film5', {
       const B = ph ? { x: 0, y: TBH + 1, w: VW, h: FOOT - TBH - 1 } : { x: SBW, y: TBH + 1, w: VW - SBW, h: VH - TBH - 1 };
       const cc = clipOf(); setR(cc.r, B, 0);
       const port = el('g', { 'clip-path': cc.url }, g);
+      // the canvas dots stay put under the camera (perf 2026-12-06: a pattern that scales re-rasterises every frame of the pull-back; on
+      // iPhone Safari that alone held the Grow chapter at ~26 fps)
+      el('rect', { x: B.x, y: B.y, width: B.w, height: B.h, fill: 'url(#f4-dots)' }, port);
       const cam = el('g', { 'data-cam': '1' }, port);   // (the stability probe reports what the camera scales on its own)
-      el('rect', { x: -3000, y: -3000, width: 6000, height: 6000, fill: 'url(#f4-dots)' }, cam);
       // the beats (story clock)
       // the release hop copies the dashboard's ?play=deps hop (ALIGNMENT.md 2026-11-28 foundation): travelling, held at the gate 0.7 s, arriving 0.8 s
       const DT = { grow: C.dep + 0.5, z0: C.dep + 1.6, z1: C.dep + 5.6, sp0: C.dep + 1.8, sp1: C.dep + 4.9, all: C.dep + 5.0,
@@ -1039,7 +1045,7 @@ FR.def('film5', {
       sx += pw;
       return { x0, x1: x0 + pw, marks, wsw, hit, here, box: { x: x0, y: py, w: pw, h: PH_, hot: [marks[0].cx + 4, scy + 3] } };
     };
-    const wire = () => { el('path', { d: `M${sx} ${scy + 0.5}H${sx + GAP}`, class: 'wire', 'stroke-width': 1 }, stripG); sx += GAP; };
+    const wire = () => { line(stripG, sx, scy + 0.5, sx + GAP, scy + 0.5, 'wire'); sx += GAP; };
     const DEV = [[0, 'dot'], [REL, 'wait'], [ENV_T.dev[0], 'dep'], [ENV_T.dev[1], 'dot']];
     const STG = [[0, 'dot'], [REL, 'wait'], [ENV_T.stg[0], 'dep'], [ENV_T.stg[1], 'dot']];
     const W1 = [[0, 'dot'], [REL, 'wait'], [12.6, 'dep'], [D1, 'chk'], [F + 0.15, 'bad'], [A2, 'dep'], [D2, 'chk'], [OK + 0.05, 'dot']];
