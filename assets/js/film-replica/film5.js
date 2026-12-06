@@ -59,8 +59,9 @@ FR.def('film5', {
     const bar1 = (t) => clamp((t - D1) / 5.0), bar2 = (t) => clamp((t - D2) / (OK - D2));
     // Environments: 4.46.0 lands on Builds (0.8); the Progress tab is pressed (2.0, grows 2.1); the release drops into dev, deploys (2.85)
     // and goes healthy (3.75); on to staging (4.5, 5.4); on to prod's gate (5.6 .. 6.1), which holds; the gate is pressed at 7.4
-    // (?open=new: the Progress tab and the path run 0.5 s later, so the NEW beat holds ~0.65 s at the push's peak before the pull-back)
-    const OD = OPEN_NEW ? 0.5 : 0, REL = OPEN_PR ? 1.15 : 0.8, PROG = 1.6 + OD, ENV_T = { dev: [2.85 + OD, 3.75 + OD], stg: [4.5 + OD, 5.4 + OD], pk: [[2.45 + OD, 2.85 + OD], [3.95 + OD, 4.5 + OD], [5.6 + OD, 6.1 + OD]] };
+    // (?open=new: the Progress tab and the path run 0.5 s later, so the NEW beat holds ~0.65 s at the push's peak before the pull-back;
+    // ?open=pr: 0.8 s later, the extra 0.3 s taken from the quiet hold at prod's gate before it is pressed, 0.8 -> 0.5 s)
+    const OD = OPEN_PR ? 0.8 : OPEN_NEW ? 0.5 : 0, REL = OPEN_PR ? 1.15 : 0.8, PROG = 1.6 + OD, ENV_T = { dev: [2.85 + OD, 3.75 + OD], stg: [4.5 + OD, 5.4 + OD], pk: [[2.45 + OD, 2.85 + OD], [3.95 + OD, 4.5 + OD], [5.6 + OD, 6.1 + OD]] };
 
     // ---- geometry (units = real CSS px of the app)
     const [VW, VH] = ph ? [358, 790] : [1440, 880];   // phone 790: the shipping Banner (150 tall at 390) must fit above the tab bar
@@ -1373,8 +1374,8 @@ FR.def('film5', {
     const SHOTS = [
       // Environments: 4.46.0 runs the connector out of staging and prod's gate holds it (pk 5.6 .. 6.1, held 6.1)
       // ?open=pr: in on the merged change's row (0.05 .. 0.45); as the App page grows out of it (0.75) the camera hands over to Builds
-      // (0.75 .. 1.15, same scale) where the change lands as 4.46.0 with NEW (1.15, 1.3); out 1.65 .. 2.07
-      OPEN_PR ? { box: vChg.panel.rowBox, box2: vAppO.panel.newBox, in: [0.05, 0.45], pan: [0.75, 1.15], out: [1.65, 2.07], s: 1.45, dim: 0.6 } :
+      // (0.75 .. 1.15, same scale) where the change lands as 4.46.0 with NEW (1.15, 1.3); out 1.95 .. 2.37 (cursor 2.45)
+      OPEN_PR ? { box: vChg.panel.rowBox, box2: vAppO.panel.newBox, in: [0.05, 0.45], pan: [0.75, 1.15], out: [1.95, 2.37], s: 1.45, dim: 0.6 } :
       OPEN_NEW ? { box: vAppO.panel.newBox, in: [0.2, 0.65], out: [1.65, 2.07], s: 1.45, dim: 0.6 } : { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
