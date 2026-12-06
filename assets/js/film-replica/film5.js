@@ -23,12 +23,10 @@
    back (~500 ms) to show what it caused; at most 1.45x, the subject kept whole (phone: a full-width subject gets the dim only). Shots and
    effects, one at a time: 5.45-7.05 prod's gate holds 4.46.0; 9.95-12.25 the approval (ripple 11.15, a green light across the row 11.25,
    the last wire 11.6); 12.1-12.9 the wave to prod (a front of light runs dev -> staging -> prod; wave 1 starts deploying as it arrives;
-   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 26.2-27.75 HighErrorRate's
-   sparkline climbs through 1 % and the check fails; 27.95-29.2 the rewind (an amber light crosses the frame right to left, a light runs
-   the pipeline backwards, the version rolls back down at 28.7); Grow keeps its one pull-back and gets no push: 38.3-40.4 the rest of the
-   map dims gently while a new service (ledger-core) assembles in its slot as a staged card (tint, NEW), its dotted wire runs out from
-   payments-svc, its first release lays the solid wire and passes payments-svc's gate (39.85); then checkout-api's gate unlocks with a
-   light across its pill (40.4).
+   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 26.2-27.75 in on Health checks:
+   the HighErrorRate row turns Failing and hangs its reason under itself, as the dashboard's HealthChecksCard does; 27.95-29.2 the rewind (an amber light crosses the frame right to left, a light runs
+   the pipeline backwards, the version rolls back down at 28.7); Grow is left as Railway's last scene plays it
+   (re-watched 2026-12-06): the one steady pull-back while services fade in, no dim, no push, no staged card.
    The map's look lives in one place (depMap(): LAYOUT, node(), edge(), gate()), so the dashboard's chosen map option can restyle it.
    Nothing reflows: every box is placed once at build; render(t) only sets transforms, opacities, path data and a few text nodes. */
 /* the product's icons (flowbite-svelte-icons outline, 24 box, stroke 2) and the logo (src/lib/assets/logo-rotate-*.svg, 800 x 980) */
@@ -237,9 +235,9 @@ FR.def('film5', {
       return (t) => { sw(t); const done = okLast && at(ev, t).cur === last; op(sufs[0].parentNode, done ? 0 : 1); op(sufs[1].parentNode, done ? 1 : 0); };
     }
     const rowsBox = (p, x, y0, w_, n, rh) => {
-      el('rect', { x: x + 0.5, y: y0 + 0.5, width: w_ - 1, height: rh * n - 1, rx: 8, class: 'inner', 'stroke-width': 1 }, p);
+      const fr = el('rect', { x: x + 0.5, y: y0 + 0.5, width: w_ - 1, height: rh * n - 1, rx: 8, class: 'inner', 'stroke-width': 1 }, p);
       const c = clipOf(); setR(c.r, { x: x + 1, y: y0 + 1, w: w_ - 2, h: rh * n - 2 }, 7.5);
-      const clip = el('g', { 'clip-path': c.url }, p);
+      const clip = el('g', { 'clip-path': c.url }, p); clip.__fr = fr; clip.__cr = c.r;
       for (let i = 1; i < n; i++) line(p, x + 1, y0 + rh * i + 0.5, x + w_ - 1, y0 + rh * i + 0.5);
       return clip;
     };
@@ -488,35 +486,6 @@ FR.def('film5', {
       rect(checkP, BX, bby, BW, 4, 'track', 2);
       const bc = clipOf(); setR(bc.r, { x: BX, y: bby, w: BW, h: 4 }, 2);
       const fills = ['fill-prog', 'fill-bad', 'fill-ok'].map((c) => rect(el('g', { 'clip-path': bc.url }, checkP), BX, bby, BW, 4, c));
-      // the error-rate sparkline (camera iteration): HighErrorRate's own series, live while the check runs (a sample every 125 ms scrolls in
-      // at the right); 4.46.0's errors climb through the 1 % threshold (26.15 .. 26.7, the part above it in the danger hue) and the check
-      // fails; after the rollback (A2) the rate falls back
-      const SPY = ph ? bby + 12 : bby + 40, SPH = ph ? 28 : 56, SPN = ph ? 36 : 56, DTS = 0.125, VMAX = 4, THR = 1;
-      if (!ph) { T(checkP, BX, bby + 26, 'Error rate', { fs: 12, fw: 500, cls: 'mu' }); }
-      const yOf = (v) => SPY + SPH - (SPH * Math.min(v, VMAX)) / VMAX, thrY = yOf(THR);
-      el('path', { d: `M${BX} ${thrY}H${BX + BW}`, class: 'f5-thr', 'stroke-dasharray': '3 3' }, checkP);
-      T(checkP, BX + BW, thrY - 4, '1%', { fs: ph ? 9 : 11, fw: 500, cls: 'sb', anchor: 'end', mono: true });
-      const spark = el('path', { class: 'f5-spark', fill: 'none' }, checkP);
-      const sc_ = clipOf(); setR(sc_.r, { x: BX - 2, y: SPY - 4, w: BW + 4, h: thrY - SPY + 4 }, 0);
-      const sparkHot = el('path', { class: 'f5-spark-bad', fill: 'none', 'clip-path': sc_.url }, checkP);
-      const noise = (k) => { const x = Math.sin(k * 12.9898) * 43758.5453; return x - Math.floor(x); };
-      const errAt = (tau) => {
-        const k = Math.round(tau / DTS), base = 0.22 + 0.12 * noise(k);
-        const up = tau < 26.15 ? 0 : 2.9 * (1 - Math.exp(-((tau - 26.15) / 0.22)));
-        const down = tau < A2 ? 1 : Math.exp(-(tau - A2) / 0.25);
-        return base + up * down + (up > 0.5 && tau < A2 ? 0.25 * noise(k + 7) : 0);
-      };
-      const sparkD = (t) => {
-        if (t < D1) return 'M0 0';
-        const step = BW / (SPN - 1), last = Math.floor(t / DTS), frac = (t - last * DTS) / DTS;
-        let d = '';
-        for (let i = 0; i < SPN + 1; i++) {
-          const tau = (last - i) * DTS; if (tau < D1) break;
-          const x = BX + BW - (i + frac - 1) * step - step; if (x < BX - 0.5) break;
-          d += `${d ? 'L' : 'M'}${Math.max(BX, x).toFixed(1)} ${yOf(errAt(tau)).toFixed(1)}`;
-        }
-        return d || 'M0 0';
-      };
       // the Health checks card (always on screen; the rows describe the running build)
       const CH = [['checkout-api', 'Kustomization', [[0, 'pend'], [H1[0], 'ok'], [A2 + 0.1, 'pend'], [H2[0], 'ok']]],
         ['HighLatency', 'Prometheus alert', [[0, 'pend'], [H1[1], 'ok'], [A2 + 0.16, 'pend'], [H2[1], 'ok']]],
@@ -525,25 +494,35 @@ FR.def('film5', {
       const hx0 = ph ? X0 : PX1 + 16, hy0 = ph ? PY + ch + 12 : PY;
       const { c: hcard, HD: HH } = cardHead(cardG, hy0, 'Health checks', 'heart', hx0, X1);
       {
-        const rs = ['3 pending', '1 healthy', '2 healthy', '1 failed', '3 healthy'].map((s, j) => T(el('g', {}, cardG), X1 - 16, hy0 + HH / 2 + 4, s, { fs: 12, fw: 500, cls: ['mu', 'mu', 'mu', 'badf', 'okf'][j], anchor: 'end' }).parentNode);
+        // (HealthChecksCard's rollup: "<n> failing" in ink, the rest muted, joined by " · ")
+        const rs = ['3 pending', '1 healthy', '2 healthy', '1 failing · 2 healthy', '3 healthy'].map((s, j) => {
+          const n = T(el('g', {}, cardG), X1 - 16, hy0 + HH / 2 + 4, j === 3 ? '' : s, { fs: 12, fw: 500, cls: ['mu', 'mu', 'mu', 'mu', 'okf'][j], anchor: 'end' });
+          if (j === 3) [['1 failing', 'fg'], [' · 2 healthy', 'mu']].forEach(([x, c]) => { const ts = el('tspan', { class: c }, n); ts.textContent = x; });
+          return n.parentNode;
+        });
         cardG.hcSw = swap(rs, [[0, 0], [H1[0], 1], [H1[1], 2], [F, 3], [A2 + 0.1, 0], [H2[2], 4]], 6);
       }
-      let hrows;
+      let hrows, hgrow = () => {};
+      // the failing check's reason: the Prometheus provider's message, as the dashboard prints it under the row
+      const REASON = 'alert HighErrorRate is firing', RSN = ph ? 20 : 24;
       if (!ph) {
         const ROWH = 48, bx = hx0 + 16, bw = X1 - 16 - bx, by0 = hy0 + HH + 12;
         attr(hcard, 'height', (HH + 12 + 3 * ROWH + 12 - 1).toFixed(2));
         const clip = rowsBox(cardG, bx, by0, bw, 3, ROWH);
         hrows = CH.map(([name, kind, ev], i) => {
           const y0 = by0 + ROWH * i, cy = y0 + ROWH / 2;
-          if (i === 2) g.failBox = { x: PX - 16, y: py0 + 40, w: X1 - PX + 16, h: by0 + 3 * ROWH + 12 - py0 - 40 };
+          if (i === 2) g.failBox = { x: hx0, y: hy0, w: X1 - hx0, h: HH + 12 + 3 * ROWH + RSN + 12 };
           const fl = rect(clip, bx, y0, bw, ROWH, 'row-ok'); op(fl, 0);
-          const red = rect(clip, bx, y0, bw, ROWH, 'row-bad'); op(red, 0);
+          const red = rect(clip, bx, y0, bw, ROWH + (i === 2 ? RSN : 0), 'row-bad'); op(red, 0);
+          const rsn = i === 2 ? T(el('g', {}, cardG), bx + 44, y0 + ROWH + 4, REASON, { fs: 13, cls: 'mu' }).parentNode : null;
           const m = mark(svg, cardG, bx + 22, cy);
           T(cardG, bx + 42, cy + 5, name, { fs: 14, fw: 500 });
           T(cardG, bx + 176, cy + 4.5, kind, { fs: 13, cls: 'mu' });
-          const ws = ['Pending', 'Healthy', 'Failed'].map((s, j) => T(el('g', {}, cardG), bx + bw - 16, cy + 4.5, s, { fs: 13, fw: 500, cls: ['progf', 'okf', 'badf'][j], anchor: 'end' }).parentNode);
-          return { fl, red, m, ev, sw: swap(ws, ev.map(([t, s]) => [t, RIX[s]]), 6) };
+          const ws = ['Pending', 'Healthy', 'Failing'].map((s, j) => T(el('g', {}, cardG), bx + bw - 16, cy + 4.5, s, { fs: 13, fw: 500, cls: ['progf', 'okf', 'badf'][j], anchor: 'end' }).parentNode);
+          return { fl, red, m, ev, rsn, sw: swap(ws, ev.map(([t, s]) => [t, RIX[s]]), 6) };
         });
+        // the failing row hangs its reason under itself: the row, the list's frame and the card grow by one line while it fails
+        hgrow = (k) => { const e = RSN * k; attr(hcard, 'height', (HH + 12 + 3 * ROWH + 12 - 1 + e).toFixed(2)); attr(clip.__fr, 'height', (3 * ROWH - 1 + e).toFixed(2)); attr(clip.__cr, 'height', (3 * ROWH - 2 + e).toFixed(2)); };
       } else {
         // phone: one row of mark pills (mark + name; the state is the mark and the pill's wash)
         const py_ = hy0 + HH + 10, ph_ = 30; let x = X0 + 10;
@@ -557,10 +536,12 @@ FR.def('film5', {
           const red = el('rect', { x: x + 1, y: py_ + 1, width: pw - 2, height: ph_ - 2, rx: ph_ / 2 - 1, class: 'row-bad' }, gq); op(red, 0);
           gq.insertBefore(fl, nn); gq.insertBefore(red, nn);
           const m = mark(svg, gq, x + 13, py_ + ph_ / 2, { r: 6 });
-          if (name === 'HighErrorRate') g.failBox = { x: X0, y: hy0, w: CW, h: HH + 50 };
+          if (name === 'HighErrorRate') g.failBox = { x: X0, y: hy0, w: CW, h: HH + 50 + RSN };
+          const rsn = name === 'HighErrorRate' ? T(el('g', {}, cardG), X0 + 12, py_ + ph_ + 14, REASON, { fs: 11, cls: 'mu' }).parentNode : null;
           x += pw + 4;
-          return { fl, red, m, ev, sw: () => {} };
+          return { fl, red, m, ev, rsn, sw: () => {} };
         });
+        hgrow = (k) => attr(hcard, 'height', (HH + 10 + ph_ + 10 - 1 + RSN * k).toFixed(2));
       }
       // the banner: Banner v2 as it ships (Banner.svelte .bn--v2 with banner-anatomy.ts's auto-rolled-back kind, rollout page): the warning face
       // (the amber tint mixed into the surface, a 1 px amber line, neutral ink, a resting shadow), the undo glyph in a 24 px disc, the kind's
@@ -663,14 +644,15 @@ FR.def('film5', {
         const secs = t < D1 ? 0 : t >= OK ? BAKE : fi === 1 && t < A2 + 0.05 ? Math.round(bar1(F) * BAKE) : t >= A2 + 0.05 && t < D2 ? 0 : Math.round(bp * BAKE);
         txt(timer, `${Math.floor(secs / 60)}m ${secs % 60}s`);
         cardG.hcSw(t);
-        if (t >= 21.9) { const d = sparkD(t); attr(spark, 'd', d); attr(sparkHot, 'd', d); }
         // the rewind: a light runs the pipeline backwards, Check -> Started (28.05 .. 28.6)
         { const q = clamp((t - 28.05) / 0.55); if (q > 0 && q < 1) { const e = E.io(q), [x, y] = ph ? [lerp(steps[5].cx, steps[0].cx, e), steps[0].cy || (PY + HD + 26)] : [X0 + 32, lerp(steps[5].cy, steps[0].cy, e)]; op(rew, Math.sin(Math.PI * q) ** 0.5); attr(rew, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})${ph ? ' rotate(-90)' : ''}`); } else op(rew, 0); }
         hrows.forEach((r, i) => {
           const s = at(r.ev, t); r.m(s.cur, s.age, s.prev, { t }); r.sw(t); okFlash(r.fl, s);
           const redIn = i === 2 && t >= F && t < A2 + 0.2 ? E.out(clamp((t - F) / 0.25)) : i === 2 && t >= A2 + 0.2 && t < A2 + 0.6 ? 1 - E.io((t - A2 - 0.2) / 0.4) : 0;
           op(r.red, redIn * 0.75);
+          if (r.rsn) { const on = t >= F && t < A2 + 0.22; op(r.rsn, on ? E.out(clamp((t - F - 0.06) / 0.15)) : 0); }
         });
+        hgrow(t >= F && t < A2 + 0.22 ? E.out(clamp((t - F) / 0.22)) : t >= A2 + 0.22 && t < A2 + 0.47 ? 1 - E.io(clamp((t - A2 - 0.22) / 0.25)) : 0);
       };
       return g;
     }
@@ -886,7 +868,6 @@ FR.def('film5', {
       // graph units: desktop x = column, y = row; phone x = row, y = column
       const pos = (c, r, id) => (ph ? [PH_POS[id][0] * PX_, PH_POS[id][1] * PY_] : [c * PX_, r * PY_]);
       const nodes = {};
-      const NEW_ID = 'lc';   // ledger-core: the service that joins the estate in this take
       const edgesL = el('g', {}, cam), leadL = el('g', {}, cam), gatesL = el('g', {}, cam), nodesL = el('g', {}, cam), flowL = el('g', {}, cam);
       const ns = { 'vector-effect': 'non-scaling-stroke' };
       // ---- node(): a service card (Railway's node card in the product's tokens: glyph + name; a hairline; the state mark, build, one word)
@@ -906,20 +887,7 @@ FR.def('film5', {
         const vers = (id === 'ps' ? ['5.9.2', '6.0.0'] : [VER[id]]).map((s) => T(el('g', {}, ng), vx, vy, s, { fs: ph ? 11 : 13, fw: 500, mono: true }).parentNode);
         let words = null;
         if (!ph) words = ['Deployed', 'Held', 'Deploying'].map((s, j) => T(el('g', {}, ng), x + NW - 14, vy, s, { fs: 13, fw: j ? 500 : 400, cls: ['mu', 'f5-heldf', 'actf'][j], anchor: 'end' }).parentNode);
-        const n = { g: ng, glow, m, held, vers, words, x, y, cx: x + NW / 2, cy: y + NH / 2 };
-        if (id === NEW_ID) {
-          // the new service (camera iteration; the idea of Railway's staged card, drawn in kuberik's own parts): a success tint over the card,
-          // the film's NEW chip in its header, an outline that draws itself as the card assembles, a light pass; "Waiting" until its first
-          // release passes the gate of the service that depends on it
-          const body = el('g', {}, ng); [...ng.children].filter((c) => c !== glow && c !== body).forEach((c) => body.appendChild(c)); n.body = body;
-          n.tint = el('rect', { x: x + 1, y: y + 1, width: NW - 2, height: NH - 2, rx: 7.5, class: 'f5-new-tint' }, body); body.insertBefore(n.tint, body.children[1]);
-          n.outline = el('rect', { x: x + 0.5, y: y + 0.5, width: NW - 1, height: NH - 1, rx: 8, class: 'f5-new-line', fill: 'none', pathLength: 1, 'stroke-dasharray': 1, ...ns }, ng);
-          n.chip = el('g', {}, ng); const tg = tag(n.chip, 0, 0, 'NEW', 'ok'), cs = ph ? 0.72 : 1;
-          n.chipXY = [x + NW - (ph ? 8 : 12) - tg.__w * cs, ph ? my - 10 * cs : y + 11]; n.chipS = cs; n.chipC = [tg.__w / 2, 10];   // (phone: on the build row, the name needs the header's width)
-          n.pass = sweep(ng, { x, y, w: NW, h: NH }, 8, 'ok');
-          if (words) n.words.push(T(el('g', {}, body), x + NW - 14, vy, 'Waiting', { fs: 13, fw: 400, cls: 'sb', anchor: 'end' }).parentNode);
-        }
-        return n;
+        return { g: ng, glow, m, held, vers, words, x, y, cx: x + NW / 2, cy: y + NH / 2 };
       }
       for (const [id, name, gl, c, r] of N) { const [x, y] = pos(c, r, id); nodes[id] = node(id, name, gl, x, y); nodes[id].id = id; }
       // ports: incoming edges spread along the target's near side, outgoing along the source's far side, ordered by the other end
@@ -1030,8 +998,6 @@ FR.def('film5', {
       const born = {}; FIRST.forEach((id) => { born[id] = -100; });
       let prevB = -100;
       ORDER.forEach((id, i) => { prevB = born[id] = Math.max(DT.sp0 + ((DT.sp1 - DT.sp0) * i) / (ORDER.length - 1), tIn[id], prevB + 0.14); });
-      // the new service lands once the map is whole and the rest of it has dimmed (38.3 .. 38.75)
-      if (nodes[NEW_ID]) born[NEW_ID] = C.dep + 5.1;
       // a wire draws once the later of its two cards has settled (0.22 s)
       edges.forEach((e) => { e.born = Math.max(born[e.a], born[e.b]) + (born[e.a] < 0 && born[e.b] < 0 ? 0 : 0.22); });
       // ---- the flow: payments-svc's 6.0.0 leaves it and reaches checkout-api's held gate; the gate checks and opens (the contract ^6.0.0 is
@@ -1048,7 +1014,7 @@ FR.def('film5', {
       g.pk = [[DT.pk1[0], DT.open + 0.1, null, null, (t) => ptAt(flowAt(t), t)]];
       // more releases flow at once, at other gates (Railway's busy estate, in kuberik's terms): ledger-core's passes payments-svc's gate,
       // shipping-svc's reaches orders-api's held gate and waits there (the gate pulses amber, it stays held), cart-service's reaches recommender
-      const FL = [['ps', 'lc', C.dep + 5.9, C.dep + 6.45, 'pass'], ['oa', 'ss', C.dep + 6.0, C.dep + 6.5, 'hold'], ['rc', 'cs', C.dep + 7.3, C.dep + 8.0, 'pass']].filter(([a, b]) => edges.some((x) => x.a === a && x.b === b)).map(([a, b, t0, t1, mode]) => {
+      const FL = [['ps', 'lc', C.dep + 5.4, C.dep + 6.2, 'pass'], ['oa', 'ss', C.dep + 6.0, C.dep + 6.5, 'hold'], ['rc', 'cs', C.dep + 7.3, C.dep + 8.0, 'pass']].filter(([a, b]) => edges.some((x) => x.a === a && x.b === b)).map(([a, b, t0, t1, mode]) => {
         const e = edges.find((x) => x.a === a && x.b === b);
         const bp = el('path', { d: dOf([...e.pts].reverse()), fill: 'none', stroke: 'none' }, flowL), len = bp.getTotalLength();
         const qEnd = mode === 'hold' ? (len - e.cin - (ph ? 9 : e.gate.wd / 2) - 7) / len : 1;
@@ -1060,24 +1026,6 @@ FR.def('film5', {
         ps: { m: [[0, 'ok'], [DT.psDep, 'dep'], [DT.psOk, 'ok']], w: [[0, 0], [DT.psDep, 2], [DT.psOk, 0]], v: [[0, 0], [DT.psDep, 1]] },
         oa: { m: [[-100, 'held']], w: [[-100, 1]] }
       };
-      const fNew = FL.find((f) => f.e.b === NEW_ID), eNew = fNew && fNew.e, tRes = fNew ? fNew.t1 : 0;
-      if (fNew) ST[NEW_ID] = { m: [[-100, 'wait'], [tRes, 'ok']], w: [[-100, 3], [tRes, 0]] };
-      // checkout-api's gate unlocks with a light across its pill as it opens; the world camera frames the new service, payments-svc and
-      // checkout-api (its box in root coordinates, taken where the map's own camera is at the hop)
-      { const h = ph ? 18 : 22; eF.gate.sw = sweep(eF.gate.g, { x: -eF.gate.wd / 2, y: -h / 2, w: eF.gate.wd, h }, h / 2, 'ok', 1, 30); }
-      if (eNew) {
-        const len = eNew.wire.getTotalLength();
-        eNew.dots = el('path', { d: eNew.d, class: 'f5-dotwire', fill: 'none', 'stroke-dasharray': '2 5' }, edgesL);
-        const mk = el('mask', { id: 'f5-newmask', maskUnits: 'userSpaceOnUse', x: -3000, y: -3000, width: 6000, height: 6000 }, defs);
-        eNew.mp = el('path', { d: eNew.d, stroke: '#fff', 'stroke-width': 8, fill: 'none', pathLength: 1, 'stroke-dasharray': 1 }, mk);
-        attr(eNew.dots, 'mask', 'url(#f5-newmask)'); eNew.len = len;
-      }
-      {
-        const c = camAt(fNew ? tRes : DT.open), ids = [NEW_ID, 'ps'].filter((id) => nodes[id]);
-        const ps_ = ids.flatMap((id) => [toRoot(c, nodes[id].x, nodes[id].y), toRoot(c, nodes[id].x + NW, nodes[id].y + NH)]);
-        const x0 = Math.min(...ps_.map((q) => q[0])), x1 = Math.max(...ps_.map((q) => q[0])), y0 = Math.min(...ps_.map((q) => q[1])), y1 = Math.max(...ps_.map((q) => q[1]));
-        g.growBox = { x: x0 - 6, y: y0 - 6, w: x1 - x0 + 12, h: y1 - y0 + 12 };
-      }
       for (const id in nodes) {
         const n = nodes[id], st = ST[id] || { m: [[-100, 'ok']], w: [[-100, 0]] };
         n.mS = st.m; n.wSw = n.words ? swap(n.words, st.w, 6) : null; n.vSw = n.vers.length > 1 ? swap(n.vers, st.v, 7) : null;
@@ -1097,20 +1045,7 @@ FR.def('film5', {
           else {
             // a service lands (grow-c: a quiet place-in): it fades in over 150 ms and settles from 0.94 with a ~1 % spring overshoot over
             // ~270 ms, no glow; its wires draw in after it has settled
-            const a = tt - b;
-            if (n.tint) {
-              // the new service assembles: its outline draws (0 .. 0.35 s), the card fills in behind it (0.2 .. 0.45), a light passes
-              // (0.4 .. 0.85), the NEW chip lands (0.55); after its first release passes (tRes) the tint and the chip leave (0.45 s)
-              op(n.g, a < 0 ? 0 : 1); tr(n.g, 0, 0);
-              const fillA = E.out(clamp((a - 0.2) / 0.25)), r = clamp((tt - tRes) / 0.45);
-              op(n.body, fillA);
-              attr(n.outline, 'stroke-dashoffset', (1 - E.io(clamp(a / 0.35))).toFixed(3)); op(n.outline, 1 - E.out(r));
-              op(n.tint, (1 - E.io(r)) * E.out(clamp((a - 0.2) / 0.3)));
-              n.pass(clamp((a - 0.4) / 0.45));
-              const ca = a - 0.55, cs = n.chipS * (ca <= 0 ? 0.6 : 0.6 + 0.4 * pop(clamp(ca / 0.4)));
-              op(n.chip, (ca <= 0 ? 0 : E.out(clamp(ca / 0.12))) * (1 - E.io(r)));
-              tr(n.chip, n.chipXY[0] + n.chipC[0] * (n.chipS - cs), n.chipXY[1] + n.chipC[1] * (n.chipS - cs), cs);
-            } else { op(n.g, E.out(clamp(a / 0.15))); const k = 0.94 + 0.06 * popS(a / 0.3); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k); }
+            const a = tt - b; op(n.g, E.out(clamp(a / 0.15))); const k = 0.94 + 0.06 * popS(a / 0.3); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k);
             op(n.glow, 0);
           }
           const s = at(n.mS, tt);
@@ -1120,28 +1055,15 @@ FR.def('film5', {
         }
         for (const e of edges) {
           const a = tt - e.born, q = e.born < 0 ? 1 : E.io(clamp(a / 0.35));
-          if (e === eNew) {
-            // connecting: the dotted wire runs out from payments-svc to the new card (0.6 s) with its dots streaming toward it, then rests;
-            // the release then lays the solid wire behind itself, lc -> ps
-            const cq = E.io(clamp(a / 0.6));
-            const fq = E.io(clamp((tt - fNew.t0) / (fNew.t1 - fNew.t0))), m0 = Math.max(1 - cq, fq);
-            // the mask shows the dotted wire on [m0, 1] (pathLength units): it runs out from payments-svc, and the solid wire replaces it
-            attr(e.mp, 'stroke-dasharray', `${Math.max(0, 1 - m0).toFixed(4)} 3`); attr(e.mp, 'stroke-dashoffset', (-m0).toFixed(4)); op(e.dots, a < 0 || m0 >= 0.999 ? 0 : 1);
-            attr(e.dots, 'stroke-dashoffset', a > 0 && a < 1.0 ? (a * 26).toFixed(1) : '0');
-            attr(e.wire, 'stroke-dashoffset', (1 - fq).toFixed(3));
-            op(e.lead, 0);
-          } else {
           attr(e.wire, 'stroke-dashoffset', (1 - q).toFixed(3));
           if (q > 0 && q < 1) { op(e.lead, 1); attr(e.lead, 'stroke-dashoffset', (0.1 - q).toFixed(3)); } else op(e.lead, 0);
-          }
           if (e.gate) {
             const ga = tt - e.born - 0.2, gq = e.born < 0 ? 1 : clamp(ga / 0.3);
             op(e.gate.g, E.out(gq)); tr(e.gate.g, e.gate.x, e.gate.y, 0.85 + 0.15 * pop(clamp(ga / 0.45)));
             const open = !e.held || (e === eF && tt >= DT.open);
             op(e.gate.bgs[0], open ? (e === eF ? 1 - E.out(clamp((tt - DT.open) / 0.25)) : 0) : 1); op(e.gate.bgs[1], open ? (e === eF ? E.out(clamp((tt - DT.open) / 0.25)) : 1) : 0);
             // checkout-api's gate: held; the release reaches it and the gate checks (its pie fills, 0.7 s); it opens
-            if (e === eNew && tt < tRes) { e.gate.m('pend', ga, 'none', { t: tt }); e.gate.hm(0, 9); }
-            else if (open) { const oa = e === eF ? tt - DT.open : e === eNew ? tt - tRes : 100; e.gate.m('ok', oa, e === eF ? 'chk' : e === eNew ? 'pend' : 'none', { t: tt }); e.gate.hm(0, 9); }
+            if (open) { const oa = e === eF ? tt - DT.open : 100; e.gate.m('ok', oa, e === eF ? 'chk' : 'none', { t: tt }); e.gate.hm(0, 9); }
             else if (e === eF && tt >= DT.chk) { const ca = tt - DT.chk; e.gate.m('chk', ca, 'none', { t: tt, pie: clamp(ca / (DT.open - DT.chk)) }); e.gate.hm(0, ca); }
             else { e.gate.m('none', 9, 'none', {}); e.gate.hm(1, 100); }
             e.gate.rings.forEach((r, i) => { const hf = FL.find((f) => f.e === e && f.mode === 'hold'); const q = hf ? clamp((tt - hf.t1 - i * 0.35) / 0.7) : 1;
@@ -1149,7 +1071,6 @@ FR.def('film5', {
           }
         }
         attr(okLine, 'stroke-dashoffset', (1 - greenAt(tt)).toFixed(4));
-        eF.gate.sw(clamp((tt - DT.open - 0.02) / 0.5));
         for (const f of FL) {
           const end = f.mode === 'hold' ? f.t1 + 0.9 : f.t1 + 0.1;
           if (tt < f.t0 - 0.05 || tt > end) { op(f.pg, 0); continue; }
@@ -1373,10 +1294,7 @@ FR.def('film5', {
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
       // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
-      { box: vOver.panel.failBox, in: [26.2, 26.65], out: [27.25, 27.75], s: ph ? 1.25 : 1.45, dim: 0.6 },
-      // Grow: light only (owner 2026-12-06: "we're already zooming out, why would you zoom in?"): the map's one pull-back stays the chapter's
-      // only camera move; the rest of the map dims gently while ledger-core builds up and its wire resolves (s 1: no scale, no pan)
-      { box: vDeps.panel.growBox, in: [38.3, 38.75], out: [39.9, 40.4], s: 1, dim: 0.35 }
+      { box: vOver.panel.failBox, in: [26.2, 26.65], out: [27.25, 27.75], s: ph ? 1.25 : 1.45, dim: 0.6 }
     ].map((q) => {
       // the subject stays whole: the scale never exceeds what fits it (96 % of the width, 90 % of the page height); a push under 1.12
       // reads as a wobble, so there the shot is the dim alone (the phone's full-width cards)

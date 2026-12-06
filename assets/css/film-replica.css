@@ -164,12 +164,7 @@ html.dark .fr .f5-held-g{stroke:var(--f-warn)}
 html:not(.dark) .fr .f5-bn-g{stroke:var(--f-on-warn)}
 .fr .f5-bn-shd{fill:#000;fill-opacity:.35}
 .fr .f5-wm-done{fill:var(--f-ok)}.fr .f5-wm-dep{fill:var(--f-act)}.fr .f5-wm-chk{fill:var(--f-prog)}.fr .f5-wm-bad{fill:var(--f-bad)}
-/* camera iteration (2026-12-06): light bands in a state's hue, the approver's ripple, the error-rate sparkline and its threshold */
+/* camera iteration (2026-12-06): light bands in a state's hue, the approver's ripple, the canary's requests */
 .fr .f5-st-ok{stop-color:var(--f-ok)}.fr .f5-st-act{stop-color:var(--f-act)}.fr .f5-st-warn{stop-color:var(--f-warn)}
 .fr .f5-ripple{fill:none;stroke:var(--f-ok);stroke-width:1.5}
-.fr .f5-thr{stroke:var(--f-line-strong);stroke-width:1;fill:none}
-.fr .f5-spark{stroke:var(--f-fg-muted);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
-.fr .f5-spark-bad{stroke:var(--f-bad);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
 .fr .f5-pt{fill:var(--f-line-strong)}.fr .f5-pt-on{fill:var(--f-surface)}
-.fr .f5-new-tint{fill:var(--f-ok-tint)}.fr .f5-new-line{stroke:var(--f-ok-line);stroke-width:1.25}
-.fr .f5-dotwire{stroke:var(--f-fg-muted);stroke-width:1.5;stroke-linecap:round}
