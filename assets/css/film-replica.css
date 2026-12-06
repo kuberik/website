@@ -156,3 +156,10 @@ html.dark .fr .f5-held-g{stroke:var(--f-warn)}
 .fr .f5-lead{stroke:var(--f-act);stroke-linecap:round}
 .fr .f5-quiet{fill:var(--f-ground);stroke:var(--f-line-strong);stroke-dasharray:4 3}.fr .f5-live{fill:none;stroke:var(--f-act-line)}.fr .f5-live-glow{fill:var(--f-act-tint)}
 .fr .f5-held-ring{fill:none;stroke:var(--f-warn);stroke-width:1.5}
+/* film-sync (2026-12-06, film5 matched to the dashboard): Banner v2's disc glyph (light: the on-warning ink on the bright amber disc; dark:
+   gray-900, as Banner.svelte draws them), its resting shadow, and the env pills' 6 px state dots (WaveMark.svelte: done, deploying with
+   its 50 % track and sweeping wedge, checking, failed). */
+.fr .f5-bn-g{fill:none;stroke:oklch(.21 .034 264.665);stroke-linecap:round;stroke-linejoin:round}
+html:not(.dark) .fr .f5-bn-g{stroke:var(--f-on-warn)}
+.fr .f5-bn-shd{fill:#000;fill-opacity:.35}
+.fr .f5-wm-done{fill:var(--f-ok)}.fr .f5-wm-dep{fill:var(--f-act)}.fr .f5-wm-chk{fill:var(--f-prog)}.fr .f5-wm-bad{fill:var(--f-bad)}

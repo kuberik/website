@@ -28,16 +28,16 @@ html.dark .hero-window{border-color:oklch(1 0 0/.14);box-shadow:inset 0 1px 0 ok
 .hero-window .hero-fr[data-fr-ready]{background-image:none}
 .hero-fr-alt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* the static first frame per theme (t = 0, the film's own pixels; 1x = 1600 px, 2x = 2880 px) */
-html:not(.dark) .hero-fr{background-image:image-set(url(/hero-film-v6d/d-1600-light.webp) 1x,url(/hero-film-v6d/d-2880-light.webp) 2x)}
-html.dark .hero-fr{background-image:image-set(url(/hero-film-v6d/d-1600-dark.webp) 1x,url(/hero-film-v6d/d-2880-dark.webp) 2x)}
+html:not(.dark) .hero-fr{background-image:image-set(url(/hero-film-v6e/d-1600-light.webp) 1x,url(/hero-film-v6e/d-2880-light.webp) 2x)}
+html.dark .hero-fr{background-image:image-set(url(/hero-film-v6e/d-1600-dark.webp) 1x,url(/hero-film-v6e/d-2880-dark.webp) 2x)}
 /* the chapter chips, docked where the old chapter bar was: 48 px above the window's top, 12 px clear of it; the bar hugs its chips */
 .hero-window .hero-chips{position:absolute;left:0;right:0;top:-60px;width:auto;height:48px;overflow:visible;background:none;border-radius:0;box-shadow:none;display:flex;justify-content:center;pointer-events:none;z-index:2}
 .hero-chips .fr-chips{position:static;height:48px;box-sizing:border-box;align-items:center;padding:0 8px;border-radius:12px;background:var(--f-surface);border:1px solid var(--f-line);box-shadow:0 6px 20px rgba(14,20,24,.08);pointer-events:auto}
 @media(max-width:640px){
   .stage-hero{--fr-ar:calc(746/358)}
   .hero-window .hero-fr{aspect-ratio:358/746}
-  html:not(.dark) .hero-fr{background-image:image-set(url(/hero-film-v6d/p-716-light.webp) 2x,url(/hero-film-v6d/p-1044-light.webp) 3x)}
-  html.dark .hero-fr{background-image:image-set(url(/hero-film-v6d/p-716-dark.webp) 2x,url(/hero-film-v6d/p-1044-dark.webp) 3x)}
+  html:not(.dark) .hero-fr{background-image:image-set(url(/hero-film-v6e/p-716-light.webp) 2x,url(/hero-film-v6e/p-1044-light.webp) 3x)}
+  html.dark .hero-fr{background-image:image-set(url(/hero-film-v6e/p-716-dark.webp) 2x,url(/hero-film-v6e/p-1044-dark.webp) 3x)}
   .hero-chips .fr-chips{padding:0 4px;max-width:100%}
   .hero-chips .fr-chip{padding:0 5px}
 }

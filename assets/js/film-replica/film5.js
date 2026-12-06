@@ -19,12 +19,12 @@
    The map's look lives in one place (depMap(): LAYOUT, node(), edge(), gate()), so the dashboard's chosen map option can restyle it.
    Nothing reflows: every box is placed once at build; render(t) only sets transforms, opacities, path data and a few text nodes. */
 /* the product's icons (flowbite-svelte-icons outline, 24 box, stroke 2) and the logo (src/lib/assets/logo-rotate-*.svg, 800 x 980) */
-const F5I = {"chRelease": "M5.005 11.19V12l6.998 4.042L19 12v-.81M5 16.15v.81L11.997 21l6.998-4.042v-.81M12.003 3 5.005 7.042l6.998 4.042L19 7.042 12.003 3Z", "chGates": "M9.5 11.5 11 13l4-3.5M12 20a16.405 16.405 0 0 1-5.092-5.804A16.694 16.694 0 0 1 5 6.666L12 4l7 2.667a16.695 16.695 0 0 1-1.908 7.529A16.406 16.406 0 0 1 12 20Z", "chCanary": "M12 12v4m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM8 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 0v2a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", "chRollback": "M3 9h13a5 5 0 0 1 0 10H7M3 9l4-4M3 9l4 4", "chGrow": "M7.926 10.898 15 7.727m-7.074 5.39L15 16.29M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm12 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm0-11a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "home": "m4 12 8-8 8 8M6 10.5V19a1 1 0 0 0 1 1h3v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h3a1 1 0 0 0 1-1v-8.5", "grid": "M9.143 4H4.857A.857.857 0 0 0 4 4.857v4.286c0 .473.384.857.857.857h4.286A.857.857 0 0 0 10 9.143V4.857A.857.857 0 0 0 9.143 4Zm10 0h-4.286a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286A.857.857 0 0 0 20 9.143V4.857A.857.857 0 0 0 19.143 4Zm-10 10H4.857a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286a.857.857 0 0 0 .857-.857v-4.286A.857.857 0 0 0 9.143 14Zm10 0h-4.286a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286a.857.857 0 0 0 .857-.857v-4.286a.857.857 0 0 0-.857-.857Z", "pr": "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 0V9a3 3 0 0 0-3-3h-3m1.5-2-2 2 2 2", "layers": "M5.005 11.19V12l6.998 4.042L19 12v-.81M5 16.15v.81L11.997 21l6.998-4.042v-.81M12.003 3 5.005 7.042l6.998 4.042L19 7.042 12.003 3Z", "rocket": "m10.051 8.102-3.778.322-1.994 1.994a.94.94 0 0 0 .533 1.6l2.698.316m8.39 1.617-.322 3.78-1.994 1.994a.94.94 0 0 1-1.595-.533l-.4-2.652m8.166-11.174a1.366 1.366 0 0 0-1.12-1.12c-1.616-.279-4.906-.623-6.38.853-1.671 1.672-5.211 8.015-6.31 10.023a.932.932 0 0 0 .162 1.111l.828.835.833.832a.932.932 0 0 0 1.111.163c2.008-1.102 8.35-4.642 10.021-6.312 1.475-1.478 1.133-4.77.855-6.385Zm-2.961 3.722a1.88 1.88 0 1 1-3.76 0 1.88 1.88 0 0 1 3.76 0Z", "clock": "M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "search": "m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z", "star": "M11.083 5.104c.35-.8 1.485-.8 1.834 0l1.752 4.022a1 1 0 0 0 .84.597l4.463.342c.9.069 1.255 1.2.556 1.771l-3.33 2.723a1 1 0 0 0-.337 1.016l1.03 4.119c.214.858-.71 1.552-1.474 1.106l-3.913-2.281a1 1 0 0 0-1.008 0L7.583 20.8c-.764.446-1.688-.248-1.474-1.106l1.03-4.119A1 1 0 0 0 6.8 14.56l-3.33-2.723c-.698-.571-.342-1.702.557-1.771l4.462-.342a1 1 0 0 0 .84-.597l1.753-4.022Z", "code": "m8 8-4 4 4 4m8 0 4-4-4-4m-2-3-4 14", "cols": "M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5Zm16 14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2ZM4 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6Zm16-2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6Z", "hist": "M12 8v4l3 3M3.22302 14C4.13247 18.008 7.71683 21 12 21c4.9706 0 9-4.0294 9-9 0-4.97056-4.0294-9-9-9-3.72916 0-6.92858 2.26806-8.29409 5.5M7 9H3V5", "share": "M7.926 10.898 15 7.727m-7.074 5.39L15 16.29M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm12 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm0-11a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "term": "m8 9 3 3-3 3m5 0h3M4 19h16a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Z", "dbl": "m7 16 4-4-4-4m6 8 4-4-4-4", "moon": "M12 21a9 9 0 0 1-.5-17.986V3c-.354.966-.5 1.911-.5 3a9 9 0 0 0 9 9c.239 0 .254.018.488 0A9.004 9.004 0 0 1 12 21Z", "cal": "M4 10h16m-8-3V4M7 7V4m10 3V4M5 20h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Zm3-7h.01v.01H8V13Zm4 0h.01v.01H12V13Zm4 0h.01v.01H16V13Zm-8 4h.01v.01H8V17Zm4 0h.01v.01H12V17Zm4 0h.01v.01H16V17Z", "user": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0a8.949 8.949 0 0 0 4.951-1.488A3.987 3.987 0 0 0 13 16h-2a3.987 3.987 0 0 0-3.951 3.512A8.948 8.948 0 0 0 12 21Zm3-11a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", "angle": "m9 5 7 7-7 7", "logoHat": "M 132.662 368.503 Q 50.228 344.358 29.785 358.215 C 9.341 372.072 9.296 386.23 12.638 399.366 C 15.981 412.502 94.029 498.64 396.713 495.385 C 699.398 492.13 785.47 418.128 787.646 399.366 C 789.822 380.604 781.975 367.728 763.642 358.215 Q 745.308 348.702 664.194 368.503 L 664.194 169.607 Q 641.217 14.789 396.713 15.291 Q 152.21 15.794 132.662 169.607 L 132.662 368.503 Z", "logoFace": "M 677.911 738.861 C 676.561 798.182 610.792 968.417 396.713 965.19 C 182.634 961.964 122.726 804.633 122.374 738.861 Q 122.022 673.088 122.395 487.914 C 181.19 506.207 268.935 520.763 396.713 519.389 C 527.329 517.985 617.608 503.406 677.924 485.749 Q 679.261 679.54 677.911 738.861 Z", "logoGear": "M 215.315 603.094 L 215.474 603.311 L 225.391 616.899 L 219.059 624.508 Q 214.186 630.632 203.191 651.11 L 187.782 648.778 L 187.605 648.751 C 184.875 657.939 183.405 667.52 183.232 677.103 L 183.232 677.103 L 183.408 677.13 L 198.806 679.539 Q 203.025 702.406 205.913 709.662 L 205.913 709.662 L 209.654 718.848 L 196.251 728.738 C 194.871 729.749 210.421 751.658 213.148 752.079 L 213.148 752.079 L 226.727 742.149 L 234.347 748.483 Q 240.473 753.358 260.947 764.362 L 258.606 779.758 L 258.579 779.935 C 267.725 782.705 277.386 784.196 286.942 784.31 L 286.942 784.31 L 286.969 784.134 L 289.376 768.747 Q 312.244 764.517 319.501 761.63 L 319.501 761.63 L 328.687 757.888 L 338.574 771.302 C 340.751 771.638 347.004 766.615 348.276 765.756 C 348.276 765.756 361.905 754.404 361.905 754.404 L 361.905 754.404 L 351.988 740.815 L 358.321 733.195 Q 363.194 727.073 374.2 706.595 L 389.597 708.936 L 389.774 708.964 C 392.542 699.825 394.041 690.16 394.147 680.611 L 394.147 680.611 L 393.971 680.584 L 378.586 678.166 Q 374.357 655.302 371.468 648.041 L 371.468 648.041 L 367.725 638.866 L 381.13 628.966 L 364.243 605.637 L 364.243 605.637 L 350.654 615.555 L 343.032 609.232 Q 337.021 604.235 316.432 593.353 L 318.775 577.945 L 318.801 577.779 C 309.636 575.004 300.005 573.554 290.439 573.393 L 290.439 573.393 L 290.412 573.57 L 288.003 588.967 Q 265.139 593.186 257.88 596.074 L 257.88 596.074 L 248.703 599.828 L 238.805 586.412 C 237.231 584.264 217.224 601.292 215.315 603.094 L 215.315 603.094 Z M 304.876 615.687 C 336.458 623.61 357.431 654.983 353.381 687.157 C 348.861 723.078 314.458 748.782 278.758 743.275 C 276.617 742.944 274.469 742.561 272.366 742.034 C 248.097 735.957 229.126 715.277 224.553 690.793 C 215.992 644.963 259.443 604.183 304.876 615.687 L 304.876 615.687 Z"};
+const F5I = {"server": "M5 12a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1M5 12h14M5 12a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1m-2 3h.01M14 15h.01M17 9h.01M14 9h.01", "arrowR": "M19 12H5m14 0-4 4m4-4-4-4", "chRelease": "M5.005 11.19V12l6.998 4.042L19 12v-.81M5 16.15v.81L11.997 21l6.998-4.042v-.81M12.003 3 5.005 7.042l6.998 4.042L19 7.042 12.003 3Z", "chGates": "M9.5 11.5 11 13l4-3.5M12 20a16.405 16.405 0 0 1-5.092-5.804A16.694 16.694 0 0 1 5 6.666L12 4l7 2.667a16.695 16.695 0 0 1-1.908 7.529A16.406 16.406 0 0 1 12 20Z", "chCanary": "M12 12v4m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM8 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 0v2a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", "chRollback": "M3 9h13a5 5 0 0 1 0 10H7M3 9l4-4M3 9l4 4", "chGrow": "M7.926 10.898 15 7.727m-7.074 5.39L15 16.29M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm12 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm0-11a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "home": "m4 12 8-8 8 8M6 10.5V19a1 1 0 0 0 1 1h3v-3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3h3a1 1 0 0 0 1-1v-8.5", "grid": "M9.143 4H4.857A.857.857 0 0 0 4 4.857v4.286c0 .473.384.857.857.857h4.286A.857.857 0 0 0 10 9.143V4.857A.857.857 0 0 0 9.143 4Zm10 0h-4.286a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286A.857.857 0 0 0 20 9.143V4.857A.857.857 0 0 0 19.143 4Zm-10 10H4.857a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286a.857.857 0 0 0 .857-.857v-4.286A.857.857 0 0 0 9.143 14Zm10 0h-4.286a.857.857 0 0 0-.857.857v4.286c0 .473.384.857.857.857h4.286a.857.857 0 0 0 .857-.857v-4.286a.857.857 0 0 0-.857-.857Z", "pr": "M6 8v8m0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 0V9a3 3 0 0 0-3-3h-3m1.5-2-2 2 2 2", "layers": "M5.005 11.19V12l6.998 4.042L19 12v-.81M5 16.15v.81L11.997 21l6.998-4.042v-.81M12.003 3 5.005 7.042l6.998 4.042L19 7.042 12.003 3Z", "rocket": "m10.051 8.102-3.778.322-1.994 1.994a.94.94 0 0 0 .533 1.6l2.698.316m8.39 1.617-.322 3.78-1.994 1.994a.94.94 0 0 1-1.595-.533l-.4-2.652m8.166-11.174a1.366 1.366 0 0 0-1.12-1.12c-1.616-.279-4.906-.623-6.38.853-1.671 1.672-5.211 8.015-6.31 10.023a.932.932 0 0 0 .162 1.111l.828.835.833.832a.932.932 0 0 0 1.111.163c2.008-1.102 8.35-4.642 10.021-6.312 1.475-1.478 1.133-4.77.855-6.385Zm-2.961 3.722a1.88 1.88 0 1 1-3.76 0 1.88 1.88 0 0 1 3.76 0Z", "clock": "M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "search": "m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z", "star": "M11.083 5.104c.35-.8 1.485-.8 1.834 0l1.752 4.022a1 1 0 0 0 .84.597l4.463.342c.9.069 1.255 1.2.556 1.771l-3.33 2.723a1 1 0 0 0-.337 1.016l1.03 4.119c.214.858-.71 1.552-1.474 1.106l-3.913-2.281a1 1 0 0 0-1.008 0L7.583 20.8c-.764.446-1.688-.248-1.474-1.106l1.03-4.119A1 1 0 0 0 6.8 14.56l-3.33-2.723c-.698-.571-.342-1.702.557-1.771l4.462-.342a1 1 0 0 0 .84-.597l1.753-4.022Z", "code": "m8 8-4 4 4 4m8 0 4-4-4-4m-2-3-4 14", "cols": "M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5Zm16 14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2ZM4 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6Zm16-2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6Z", "hist": "M12 8v4l3 3M3.22302 14C4.13247 18.008 7.71683 21 12 21c4.9706 0 9-4.0294 9-9 0-4.97056-4.0294-9-9-9-3.72916 0-6.92858 2.26806-8.29409 5.5M7 9H3V5", "share": "M7.926 10.898 15 7.727m-7.074 5.39L15 16.29M8 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm12 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm0-11a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "term": "m8 9 3 3-3 3m5 0h3M4 19h16a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Z", "dbl": "m7 16 4-4-4-4m6 8 4-4-4-4", "moon": "M12 21a9 9 0 0 1-.5-17.986V3c-.354.966-.5 1.911-.5 3a9 9 0 0 0 9 9c.239 0 .254.018.488 0A9.004 9.004 0 0 1 12 21Z", "cal": "M4 10h16m-8-3V4M7 7V4m10 3V4M5 20h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1Zm3-7h.01v.01H8V13Zm4 0h.01v.01H12V13Zm4 0h.01v.01H16V13Zm-8 4h.01v.01H8V17Zm4 0h.01v.01H12V17Zm4 0h.01v.01H16V17Z", "user": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0a8.949 8.949 0 0 0 4.951-1.488A3.987 3.987 0 0 0 13 16h-2a3.987 3.987 0 0 0-3.951 3.512A8.948 8.948 0 0 0 12 21Zm3-11a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", "angle": "m9 5 7 7-7 7", "logoHat": "M 132.662 368.503 Q 50.228 344.358 29.785 358.215 C 9.341 372.072 9.296 386.23 12.638 399.366 C 15.981 412.502 94.029 498.64 396.713 495.385 C 699.398 492.13 785.47 418.128 787.646 399.366 C 789.822 380.604 781.975 367.728 763.642 358.215 Q 745.308 348.702 664.194 368.503 L 664.194 169.607 Q 641.217 14.789 396.713 15.291 Q 152.21 15.794 132.662 169.607 L 132.662 368.503 Z", "logoFace": "M 677.911 738.861 C 676.561 798.182 610.792 968.417 396.713 965.19 C 182.634 961.964 122.726 804.633 122.374 738.861 Q 122.022 673.088 122.395 487.914 C 181.19 506.207 268.935 520.763 396.713 519.389 C 527.329 517.985 617.608 503.406 677.924 485.749 Q 679.261 679.54 677.911 738.861 Z", "logoGear": "M 215.315 603.094 L 215.474 603.311 L 225.391 616.899 L 219.059 624.508 Q 214.186 630.632 203.191 651.11 L 187.782 648.778 L 187.605 648.751 C 184.875 657.939 183.405 667.52 183.232 677.103 L 183.232 677.103 L 183.408 677.13 L 198.806 679.539 Q 203.025 702.406 205.913 709.662 L 205.913 709.662 L 209.654 718.848 L 196.251 728.738 C 194.871 729.749 210.421 751.658 213.148 752.079 L 213.148 752.079 L 226.727 742.149 L 234.347 748.483 Q 240.473 753.358 260.947 764.362 L 258.606 779.758 L 258.579 779.935 C 267.725 782.705 277.386 784.196 286.942 784.31 L 286.942 784.31 L 286.969 784.134 L 289.376 768.747 Q 312.244 764.517 319.501 761.63 L 319.501 761.63 L 328.687 757.888 L 338.574 771.302 C 340.751 771.638 347.004 766.615 348.276 765.756 C 348.276 765.756 361.905 754.404 361.905 754.404 L 361.905 754.404 L 351.988 740.815 L 358.321 733.195 Q 363.194 727.073 374.2 706.595 L 389.597 708.936 L 389.774 708.964 C 392.542 699.825 394.041 690.16 394.147 680.611 L 394.147 680.611 L 393.971 680.584 L 378.586 678.166 Q 374.357 655.302 371.468 648.041 L 371.468 648.041 L 367.725 638.866 L 381.13 628.966 L 364.243 605.637 L 364.243 605.637 L 350.654 615.555 L 343.032 609.232 Q 337.021 604.235 316.432 593.353 L 318.775 577.945 L 318.801 577.779 C 309.636 575.004 300.005 573.554 290.439 573.393 L 290.439 573.393 L 290.412 573.57 L 288.003 588.967 Q 265.139 593.186 257.88 596.074 L 257.88 596.074 L 248.703 599.828 L 238.805 586.412 C 237.231 584.264 217.224 601.292 215.315 603.094 L 215.315 603.094 Z M 304.876 615.687 C 336.458 623.61 357.431 654.983 353.381 687.157 C 348.861 723.078 314.458 748.782 278.758 743.275 C 276.617 742.944 274.469 742.561 272.366 742.034 C 248.097 735.957 229.126 715.277 224.553 690.793 C 215.992 644.963 259.443 604.183 304.876 615.687 L 304.876 615.687 Z"};
 FR.def('film5', {
   L: 43.9, still: 42.7,
-  // chip icons: the dashboard's own (flowbite outline): layers (Environments), shield-check, code-fork (the traffic split), undo,
+  // chip icons: the dashboard's own (flowbite outline): server (Fleet, the product's nav name and icon for this page since the rename), shield-check, code-fork (the traffic split), undo,
   // share-nodes (the Dependency map card)
-  chapters: [{ name: 'Environments', t0: 0, icon: F5I.chRelease }, { name: 'Gates', t0: 7.0, icon: F5I.chGates }, { name: 'Canary', t0: 15.0, icon: F5I.chCanary }, { name: 'Rollback', t0: 24.0, icon: F5I.chRollback }, { name: 'Grow', t0: 33.4, icon: F5I.chGrow }],
+  chapters: [{ name: 'Fleet', t0: 0, icon: F5I.server }, { name: 'Gates', t0: 7.0, icon: F5I.chGates }, { name: 'Canary', t0: 15.0, icon: F5I.chCanary }, { name: 'Rollback', t0: 24.0, icon: F5I.chRollback }, { name: 'Grow', t0: 33.4, icon: F5I.chGrow }],
   label: 'The Kuberik dashboard delivering checkout-api: 4.46.0 is released and travels the environment path, deploying in dev and staging until prod\'s gate holds it; it passes the prod gates and a canary in us-east-1, fails its HighErrorRate health check and is rolled back automatically to 4.45.0; on the dependency map, services and their gates appear around checkout-api, payments-svc 6.0.0 lands and opens checkout-api\'s gate while orders-api\'s gate stays held',
   vb: (ph) => (ph ? [358, 790] : [1440, 880]),
   build(svg, ph, K) {
@@ -430,44 +430,57 @@ FR.def('film5', {
           return { fl, red, m, ev, sw: () => {} };
         });
       }
-      // the banner: Banner.svelte as it ships (warning face, the undo disc, title + "Details ›", the struck old -> new chips and the failed
-      // check, "Deploy anyway" right-aligned; on the phone Details sits at the title row's end and the button is a full-width 44 row)
+      // the banner: Banner v2 as it ships (Banner.svelte .bn--v2 with banner-anatomy.ts's auto-rolled-back kind, rollout page): the warning face
+      // (the amber tint mixed into the surface, a 1 px amber line, neutral ink, a resting shadow), the undo glyph in a 24 px disc, the kind's
+      // title 14/600 with "Details ›" (12/500 muted) after it, ONE facts row of three tokens and no labels ([4.46.0] → [4.45.0]  HighErrorRate
+      // failed: version chips mono 12, the check's name 13/500 ink, "failed" 13/500 muted), ONE action ("Deploy anyway", secondary) centred at
+      // the right. Phone (its container < 640): the same stack, Details at the title row's end, the tokens wrapping in reading order, the action
+      // a full-width 44 row. The Details record is never opened here.
       const bnG = el('g', {}, g);
       const bnShadow = rect(bnG, X0 + 10, PY + 14, CW - 20, BH - 18, 'shd', 8); bnShadow.setAttribute('filter', blur(svg, 10));
       const bnBody = el('g', {}, bnG);
+      // the resting shadow (box-shadow: 0 6px 10px -6px black 35%): only its foot shows under the banner
+      { const rs = rect(bnBody, X0 + 6, PY + 12, CW - 12, BH - 12, 'f5-bn-shd', 8); rs.setAttribute('filter', blur(svg, 5)); }
       el('rect', { x: X0 + 0.5, y: PY + 0.5, width: CW - 1, height: BH - 1, rx: 8, class: 'bn', 'stroke-width': 1 }, bnBody);
-      const pad = ph ? 13 : 17, discC = [X0 + pad + 12, ph ? PY + 25 : PY + BH / 2];
+      // 1 px border + 16 px inset: the disc at x0 + 17, the text column 12 px after it
+      const discC = [X0 + 29, ph ? PY + 25 : PY + BH / 2];
       const disc = el('g', {}, bnBody); el('circle', { r: 12, class: 'f4-bn-disc' }, disc);
       const glyph = el('g', {}, disc);
-      el('path', { d: 'M3 9h13a5 5 0 0 1 0 10H7M3 9l4-4M3 9l4 4', class: 'f4-bn-g', transform: 'translate(-7 -7) scale(0.5833)', 'stroke-width': 3.4 }, glyph);
-      const btx = X0 + pad + 36, ty1 = ph ? PY + 30 : PY + 35;
-      const bnTitle = T(el('g', {}, bnBody), btx, ty1, 'Rolled back automatically', { fs: 16, fw: 600 });
+      el('path', { d: 'M3 9h13a5 5 0 0 1 0 10H7M3 9l4-4M3 9l4 4', class: 'f5-bn-g', transform: 'translate(-7 -7) scale(0.5833)', 'stroke-width': 2 }, glyph);
+      const btx = X0 + 53, ty1 = ph ? PY + 30 : PY + 34;
+      const bnTitle = T(el('g', {}, bnBody), btx, ty1, 'Rolled back automatically', { fs: 14, fw: 600 });
       const detG = el('g', {}, bnBody);
       {
-        const dx = ph ? X1 - pad - 16 : btx + width(bnTitle) + 12;
+        const dx = ph ? X1 - 33 : btx + width(bnTitle) + 12;
         const dn = T(detG, dx, ty1 - 1, 'Details', { fs: 12, fw: 500, cls: 'mu', anchor: ph ? 'end' : 'start' });
-        icon(detG, 'angle', ph ? dx + 3 : dx + width(dn) + 3, ty1 - 11, 12, 'f4-ic-mu');
+        icon(detG, 'angle', ph ? dx + 4 : dx + width(dn) + 4, ty1 - 11, 12, 'f4-ic-mu');
       }
-      const r2 = ph ? PY + 39 : PY + 43;
+      // the facts row: 20 tall under the 24 px title row (4 px apart); chip padding 6 (4 on the phone), gaps 6 in a fact and 12 between facts (4 / 8)
+      const r2 = ph ? PY + 41 : PY + 44, cp = ph ? 5 : 7, fg = ph ? 4 : 6, FG = ph ? 8 : 12;
       const bchip = (x0, s, cls = 'fg') => {
         const cg = el('g', {}, bnBody);
         const r = el('rect', { x: x0 + 0.5, y: r2 + 0.5, height: 19, rx: 4, class: 'bn-chip', 'stroke-width': 1 }, cg);
-        const n = T(cg, x0 + 6, r2 + 14, s, { fs: 12, cls, mono: true }); const cw = width(n) + 12; attr(r, 'width', (cw - 1).toFixed(2));
+        const n = T(cg, x0 + cp, r2 + 14, s, { fs: 12, cls, mono: true }); const cw = width(n) + 2 * cp; attr(r, 'width', (cw - 1).toFixed(2));
         return { g: cg, w: cw };
       };
       const c1 = bchip(btx, '4.46.0', 'mu');
-      const strike = el('path', { d: `M${btx + 6} ${r2 + 10.5}H${btx + c1.w - 6}`, class: 'bn-strike' }, c1.g);
-      const arX = btx + c1.w + 8;
-      const arG = el('g', {}, bnBody); el('path', { d: `M${arX} ${r2 + 10}h11M${arX + 7} ${r2 + 6}l4 4-4 4`, class: 'bn-arrow' }, arG);
-      const c2 = bchip(arX + 22, '4.45.0');
+      const strike = el('path', { d: `M${btx + cp} ${r2 + 10.5}H${btx + c1.w - cp}`, class: 'bn-strike', 'stroke-opacity': 0.6 }, c1.g);
+      const arX = btx + c1.w + fg;
+      const arG = el('g', {}, bnBody); icon(arG, 'arrowR', arX, r2 + 3, 14, 'f4-ic');
+      const c2 = bchip(arX + 14 + fg, '4.45.0');
       const failG = el('g', {}, bnBody);
-      const [fx, fy] = ph ? [btx, PY + 79] : [arX + 22 + c2.w + 12, r2 + 14];
-      const fn = T(failG, fx, fy, 'HighErrorRate', { fs: 13, cls: 'fg', mono: true });
-      T(failG, fx + width(fn) + 5, fy, 'failed', { fs: 14, cls: 'mu' });
+      {
+        const x1 = arX + 14 + fg + c2.w + FG;
+        const probe = T(failG, 0, 0, 'HighErrorRate', { fs: 13, fw: 500 }), pw = width(probe); probe.remove();
+        const fits = x1 + pw + fg + 40 <= X1 - (ph ? 17 : 17 + 129 + 16);
+        const [fx, fy] = fits ? [x1, r2 + 14.5] : [btx, r2 + 24 + 14.5];
+        const fn = T(failG, fx, fy, 'HighErrorRate', { fs: 13, fw: 500 });
+        T(failG, fx + width(fn) + fg, fy, 'failed', { fs: 13, fw: 500, cls: 'mu' });
+      }
       // the action: Banner's secondary button (surface, line-strong, radius 6, 14/500), 32 tall at its desktop column, 44 full-width on the phone
       const actG = el('g', {}, bnBody);
       {
-        const bw = ph ? CW - 2 * pad : 129, bh = ph ? 44 : 32, bxx = ph ? X0 + pad : X1 - pad - bw, byy = ph ? PY + 93 : PY + (BH - bh) / 2;
+        const bw = ph ? CW - 34 : 129, bh = ph ? 44 : 32, bxx = ph ? X0 + 17 : X1 - 17 - bw, byy = ph ? PY + 93 : PY + (BH - bh) / 2;
         el('rect', { x: bxx + 0.5, y: byy + 0.5, width: bw - 1, height: bh - 1, rx: 6, class: 'f4-bbtn', 'stroke-width': 1 }, actG);
         T(actG, bxx + bw / 2, byy + bh / 2 + 5, 'Deploy anyway', { fs: 14, fw: 500, anchor: 'middle' });
       }
@@ -484,7 +497,7 @@ FR.def('film5', {
           if (n === disc) { op(n, E.out(clamp(a / 0.1))); tr(n, discC[0], discC[1], 0.4 + 0.6 * pop(clamp(a / 0.42))); tr(glyph, 0, 0, 1, -110 * (1 - spring(clamp((a - 0.05) / 0.5)))); }
           else { op(n, E.out(clamp(a / 0.16))); tr(n, 0, 6 * (1 - spring(clamp(a / 0.36)))); }
         }
-        attr(strike, 'stroke-dasharray', `${(c1.w - 12) * w(bAge, 0.62, 0.9, 'out')} 999`);
+        attr(strike, 'stroke-dasharray', `${(c1.w - 2 * cp) * w(bAge, 0.62, 0.9, 'out')} 999`);
         cnt(t);
         // header mark, steps, the selection
         let bp, fi;
@@ -904,6 +917,31 @@ FR.def('film5', {
       };
       return g;
     }
+    // the env pills' mark: the dashboard's WaveMark (Luka 2026-12-04, binding: no glyph badges in env pills): a 6 px dot in a 16 px slot, its
+    // state's solid; deploying = a 50 % track with a sweeping quarter wedge (2.4 s), checking breathes inside the dot (1.6 s, 1 -> .45). No
+    // rings, no "!", no tick. A healthy place on an older build is still a healthy dot (its word says how far behind). A state change
+    // repaints the dot in place: the new colour fades in over 130 ms with a small 270 ms pop, nothing moves.
+    const WK = { dot: 'done', wait: 'done', ok: 'done', dep: 'dep', chk: 'chk', pend: 'chk', bad: 'bad' };
+    function waveDot(p, cx, cy) {
+      const g = el('g', {}, p); tr(g, cx, cy);
+      const L = {};
+      for (const k of ['done', 'dep', 'chk', 'bad']) { L[k] = el('g', {}, g); op(L[k], 0); }
+      el('circle', { r: 3, class: 'f5-wm-done' }, L.done);
+      el('circle', { r: 3, class: 'f5-wm-dep', 'fill-opacity': 0.5 }, L.dep);
+      const wedge = el('path', { d: 'M0 0L0 -3A3 3 0 0 1 3 0Z', class: 'f5-wm-dep' }, L.dep);
+      const chk = el('circle', { r: 3, class: 'f5-wm-chk' }, L.chk);
+      el('circle', { r: 3, class: 'f5-wm-bad' }, L.bad);
+      return (state, age, prev, { t = 0 } = {}) => {
+        const k = WK[state] || 'done', pk = WK[prev] || k, fresh = pk !== k && age < 0.3;
+        for (const q of Object.keys(L)) {
+          if (q === k) { op(L[q], fresh ? E.out(clamp(age / 0.13)) : 1); tr(L[q], 0, 0, fresh ? 0.7 + 0.3 * pop(clamp(age / 0.27)) : 1); }
+          else if (q === pk && fresh) op(L[q], 1 - E.out(clamp(age / 0.13)));
+          else op(L[q], 0);
+        }
+        if (k === 'dep') tr(wedge, 0, 0, 1, (t * 150) % 360);
+        if (k === 'chk') op(chk, 1 - 0.55 * (0.5 - 0.5 * Math.cos((2 * Math.PI * t) / 1.6)));
+      };
+    }
     // the held mark (the dashboard's `held`: a 16 px held-tint disc with the pause bars; it pops in like the failed mark)
     function heldMark(p, cx, cy, r = 8) {
       const g = el('g', {}, p); tr(g, cx, cy); const k = r / 8;
@@ -945,9 +983,10 @@ FR.def('film5', {
       const here = prod ? el('rect', { x: x0 + 0.5, y: py + 0.5, height: PH_ - 1, rx: 6, class: 'f4-here', 'stroke-width': 1 }, g) : null;
       const n = T(g, x0 + 11, scy + 4.5, name, { fs: 13, fw: 500 });
       const marks = [];
-      let cx = x0 + 11 + width(n) + 14;
-      for (const e of ev) { marks.push({ m: mark(svg, g, cx, scy), ev: e, cx }); cx += prod ? 17 : 0; }
-      cx = prod ? cx - 17 + 4.25 : cx + 8;
+      // EnvRow: name, 8 px, one 16 px WaveMark slot per wave (2 px apart), 6 px, the word
+      let cx = x0 + 11 + width(n) + 16;
+      for (const e of ev) { marks.push({ m: waveDot(g, cx, scy), ev: e, cx }); cx += 18; }
+      cx = cx - 18 + 5;
       let wsw = null;
       if (!ph) {
         const list = prod ? PW_ : SW, cls = prod ? PWC : SWC;
@@ -976,7 +1015,7 @@ FR.def('film5', {
 
     // =============================================================================================================== SHELL
     const shell = el('g', {}, svg);
-    const NAV = ['home', 'grid', 'pr', 'layers', 'rocket', 'clock'];
+    const NAV = ['home', 'grid', 'pr', 'server', 'rocket', 'clock'];   // the product's sidebar: Fleet wears ServerOutline
     let selY = null, tabOn = null;
     const logo = (p, x, y, s) => {
       const g = el('g', { transform: `translate(${x} ${y}) scale(${(s / 980).toFixed(5)})` }, p);
@@ -1017,7 +1056,7 @@ FR.def('film5', {
     let ptabs = null;
     if (ph) {
       rect(shell, 0, FOOT, VW, VH - FOOT, 'ground'); line(shell, 0, FOOT + 0.5, VW, FOOT + 0.5);
-      const PT = [['Home', 'home'], ['Rollouts', 'grid'], ['Apps', 'rocket'], ['Envs', 'layers'], ['Changes', 'pr']];
+      const PT = [['Home', 'home'], ['Rollouts', 'grid'], ['Apps', 'rocket'], ['Fleet', 'server'], ['Changes', 'pr']];
       ptabs = PT.map(([s, k], i) => {
         const cx = (VW * (i + 0.5)) / PT.length;
         const off = el('g', {}, shell), on = el('g', {}, shell);
