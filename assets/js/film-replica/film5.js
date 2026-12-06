@@ -47,13 +47,16 @@ FR.def('film5', {
     const at = (evs, t) => K.at(pre(evs), t);
     const swap = (nodes, evs, dy) => K.swap(nodes, pre(evs), dy);
     const { el, E, w } = VG;
+    // ?open=new: the "new release" opener for review (default off: the current opening)
+    const OPEN_NEW = (() => { try { return new URLSearchParams(location.search).get('open') === 'new'; } catch (e) { return false; } })();
     const L = 43.9, LS = L, WRAP = 0.3;   // the story clock runs -WRAP .. L - WRAP (film4's times from Gates to Rollback)
     const C = { env: 0, gates: 7.0, can: 15.0, rb: 24.0, dep: 33.4 };
     const D1 = 24.0, H1 = [24.8, 25.6], F = 26.7, B = 27.5, A2 = 28.7, D2 = 29.6, H2 = [30.2, 30.7, 31.2], OK = 31.9, BAKE = 300;
     const bar1 = (t) => clamp((t - D1) / 5.0), bar2 = (t) => clamp((t - D2) / (OK - D2));
     // Environments: 4.46.0 lands on Builds (0.8); the Progress tab is pressed (2.0, grows 2.1); the release drops into dev, deploys (2.85)
     // and goes healthy (3.75); on to staging (4.5, 5.4); on to prod's gate (5.6 .. 6.1), which holds; the gate is pressed at 7.4
-    const REL = 0.8, PROG = 1.6, ENV_T = { dev: [2.85, 3.75], stg: [4.5, 5.4], pk: [[2.45, 2.85], [3.95, 4.5], [5.6, 6.1]] };
+    // (?open=new: the Progress tab and the path run 0.5 s later, so the NEW beat holds ~0.65 s at the push's peak before the pull-back)
+    const OD = OPEN_NEW ? 0.5 : 0, REL = 0.8, PROG = 1.6 + OD, ENV_T = { dev: [2.85 + OD, 3.75 + OD], stg: [4.5 + OD, 5.4 + OD], pk: [[2.45 + OD, 2.85 + OD], [3.95 + OD, 4.5 + OD], [5.6 + OD, 6.1 + OD]] };
 
     // ---- geometry (units = real CSS px of the app)
     const [VW, VH] = ph ? [358, 790] : [1440, 880];   // phone 790: the shipping Banner (150 tall at 390) must fit above the tab bar
@@ -261,7 +264,7 @@ FR.def('film5', {
         let nx = X0 + (ph ? 34 : 44) + width(vn) + 10;
         if (!ph) { const pn = T(r, X0 + 150, BR / 2 + 5, pr, { fs: 14 }); nx = X0 + 150 + width(pn) + 10; }
         const nw = tag(r, nx, BR / 2 - 10, 'NEW', 'ok');
-        items[id] = { r, fl, m, nw, h: BR, kind: 'b', id };
+        items[id] = { r, fl, m, nw, nwX: nx, h: BR, kind: 'b', id };
       }
       const ENV = [['dev', 'DEV', 'dev'], ['stg', 'STAGING', 'stg'], ['use1', 'us-east-1'], ['euw1', 'eu-west-1'], ['use2', 'us-east-2'], ['aps2', 'ap-southeast-2'], ['euc1', 'eu-central-1']];
       const WEV = {};   // (the release moves on the Progress tab, not here)
@@ -283,6 +286,8 @@ FR.def('film5', {
       };
       const BL = [[0, [['b45', all]], 1], [REL, [['b46', []], ['b45', all]]]].map(([t, s, snap]) => [t, { L: lay(s), snap: !!snap }]);
       g.from = [X0 + (ph ? 18 : 24), top + BR / 2];  // the newest build's mark (a packet leaves it)
+      // ?open=new: the shot's subject, the card's head and the newest build's row as far as its NEW chip (where 4.46.0 lands, REL)
+      g.newBox = { x: X0, y: PY, w: items.b46.nwX + items.b46.nw.__w + 16 - X0, h: top + BR - PY };
       g.render = (t) => {
         cnt(t);
         const { cur, prev, age } = at(BL, t);
@@ -298,6 +303,9 @@ FR.def('film5', {
           if (it.kind === 'b') {
             const s = at(BMARK[id], t); it.m(s.cur, s.age, s.prev, { t });
             op(it.nw, at(NEWON[id], t).cur);
+            // ?open=new: the NEW chip lands just after its row (a 4 % pop from 0.6, 0.2 s after the row), so the word is the beat's last arrival
+            if (OPEN_NEW && id === 'b46') { const a = t - REL - 0.2, k = a <= 0 ? 0.6 : 0.6 + 0.4 * pop(clamp(a / 0.4)), cx = it.nwX + it.nw.__w / 2, cy = BR / 2;
+              op(it.nw, a <= 0 ? 0 : E.out(clamp(a / 0.12))); attr(it.nw, 'transform', `translate(${(cx * (1 - k)).toFixed(2)} ${(cy * (1 - k)).toFixed(2)}) scale(${k.toFixed(4)})`); }
             // a new build lands: its row flashes once
             op(it.fl, yc != null && yp == null && !cur.snap ? flashA(age - 0.1) : 0);
           } else {
@@ -1288,9 +1296,14 @@ FR.def('film5', {
     // its own edge (on the phone the subject stays whole in the frame). The surroundings dim a little while the camera is in (dim).
     // Only the world group's transform moves: nothing is laid out again, text stays vector-crisp.
     const SMAX = 1.5;
+    // ?open=new (Luka 2026-12-06: "zoom to releases, show new, zoom out"): the opener pushes in on Builds as 4.46.0 lands and its NEW chip
+    // appears, holds a beat, and pulls back to the card's environment rows before the Progress tab is pressed (cursor 2.15; the tab
+    // and the path run 0.5 s later in this variant, see OD). Its gate
+    // push-in (5.45) is dropped there: the Gates chapter pushes in on that same gate's approval 4 s later, and two push-ins on one gate
+    // read as a repeat; the hold still shows at 1x (held mark, amber rings, "Held by a rule")
     const SHOTS = [
       // Environments: 4.46.0 runs the connector out of staging and prod's gate holds it (pk 5.6 .. 6.1, held 6.1)
-      { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
+      OPEN_NEW ? { box: vAppO.panel.newBox, in: [0.2, 0.65], out: [1.65, 2.07], s: 1.45, dim: 0.6 } : { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
       // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
