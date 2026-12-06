@@ -49,7 +49,10 @@ FR.def('film5', {
     const swap = (nodes, evs, dy) => K.swap(nodes, pre(evs), dy);
     const { el, E, w } = VG;
     // ?open=new: the "new release" opener for review (default off: the current opening)
-    const OPEN_NEW = (() => { try { return new URLSearchParams(location.search).get('open') === 'new'; } catch (e) { return false; } })();
+    const OPEN_Q = (() => { try { return new URLSearchParams(location.search).get('open') || ''; } catch (e) { return ''; } })();
+    // ?open=pr builds on ?open=new: the film opens on the merged change (the Changes page), the App page grows out of its row, and the
+    // change lands in Builds as 4.46.0 with NEW
+    const OPEN_PR = OPEN_Q === 'pr', OPEN_NEW = OPEN_Q === 'new' || OPEN_PR;
     const L = 43.9, LS = L, WRAP = 0.3;   // the story clock runs -WRAP .. L - WRAP (film4's times from Gates to Rollback)
     const C = { env: 0, gates: 7.0, can: 15.0, rb: 24.0, dep: 33.4 };
     const D1 = 24.0, H1 = [24.8, 25.6], F = 26.7, B = 27.5, A2 = 28.7, D2 = 29.6, H2 = [30.2, 30.7, 31.2], OK = 31.9, BAKE = 300;
@@ -57,7 +60,7 @@ FR.def('film5', {
     // Environments: 4.46.0 lands on Builds (0.8); the Progress tab is pressed (2.0, grows 2.1); the release drops into dev, deploys (2.85)
     // and goes healthy (3.75); on to staging (4.5, 5.4); on to prod's gate (5.6 .. 6.1), which holds; the gate is pressed at 7.4
     // (?open=new: the Progress tab and the path run 0.5 s later, so the NEW beat holds ~0.65 s at the push's peak before the pull-back)
-    const OD = OPEN_NEW ? 0.5 : 0, REL = 0.8, PROG = 1.6 + OD, ENV_T = { dev: [2.85 + OD, 3.75 + OD], stg: [4.5 + OD, 5.4 + OD], pk: [[2.45 + OD, 2.85 + OD], [3.95 + OD, 4.5 + OD], [5.6 + OD, 6.1 + OD]] };
+    const OD = OPEN_NEW ? 0.5 : 0, REL = OPEN_PR ? 1.15 : 0.8, PROG = 1.6 + OD, ENV_T = { dev: [2.85 + OD, 3.75 + OD], stg: [4.5 + OD, 5.4 + OD], pk: [[2.45 + OD, 2.85 + OD], [3.95 + OD, 4.5 + OD], [5.6 + OD, 6.1 + OD]] };
 
     // ---- geometry (units = real CSS px of the app)
     const [VW, VH] = ph ? [358, 790] : [1440, 880];   // phone 790: the shipping Banner (150 tall at 390) must fit above the tab bar
@@ -305,7 +308,7 @@ FR.def('film5', {
             const s = at(BMARK[id], t); it.m(s.cur, s.age, s.prev, { t });
             op(it.nw, at(NEWON[id], t).cur);
             // ?open=new: the NEW chip lands just after its row (a 4 % pop from 0.6, 0.2 s after the row), so the word is the beat's last arrival
-            if (OPEN_NEW && id === 'b46') { const a = t - REL - 0.2, k = a <= 0 ? 0.6 : 0.6 + 0.4 * pop(clamp(a / 0.4)), cx = it.nwX + it.nw.__w / 2, cy = BR / 2;
+            if (OPEN_NEW && id === 'b46') { const a = t - REL - (OPEN_PR ? 0.15 : 0.2), k = a <= 0 ? 0.6 : 0.6 + 0.4 * pop(clamp(a / 0.4)), cx = it.nwX + it.nw.__w / 2, cy = BR / 2;
               op(it.nw, a <= 0 ? 0 : E.out(clamp(a / 0.12))); attr(it.nw, 'transform', `translate(${(cx * (1 - k)).toFixed(2)} ${(cy * (1 - k)).toFixed(2)}) scale(${k.toFixed(4)})`); }
             // a new build lands: its row flashes once
             op(it.fl, yc != null && yp == null && !cur.snap ? flashA(age - 0.1) : 0);
@@ -1143,6 +1146,53 @@ FR.def('film5', {
 
     // =============================================================================================================== VIEWS
     // kind: 'app' | 'ro' (film4's pages, with their tabs and title row) | 'env' | 'dep' (whole pages, no tabs). Only app and ro show the strip.
+    // =============================================================================================================== CHANGES (?open=pr: the opener)
+    // the product's change rows (ChangeRow: glyph 20 | ChangeIdentity stack: title 14/500 over ONE meta line "app · #PR · avatar + name"
+    // | word | age): #112 merges (0.35) and takes the top of the list (merged, not deployed yet: the product's word "Not deployed yet");
+    // the rows under it make room. The App page then grows out of its row (0.75)
+    function changesPanel(p) {
+      const g = el('g', {}, p);
+      const tl = T(g, X0, TY + (ph ? 6.5 : 8.5), 'Changes', { fs: ph ? 18 : 24, fw: 600 }); tl.style.letterSpacing = '-0.02em';
+      const { c: card, HD } = cardHead(g, PY, 'Recent changes', 'pr');
+      const RH = ph ? 60 : 64, top = PY + HD, MERGE = 0.35;
+      const ROWS = [['new', 'Add Apple Pay to checkout', 'checkout-api', '#112', 'OB', 'Olivia Bennett', 'Not deployed yet', 'now'],
+        ['a', 'Show saved cards first', 'checkout-api', '#108', 'DH', 'Daniel Hayes', 'Deployed', '2d'],
+        ['b', 'Retry card tokenization on timeout', 'payments-svc', '#61', 'GM', 'Grace Miller', 'Deployed', '3d']];
+      const rc = clipOf(); const rows = el('g', { 'clip-path': rc.url }, g);
+      const items = ROWS.map(([id, title, app, pr, ini, who, word, age]) => {
+        const r = el('g', {}, rows);
+        const fl = rect(r, X0, 0, CW, RH, 'row-ok'); op(fl, 0);
+        const gx = X0 + 16, gs = 20;
+        el('rect', { x: gx + 0.5, y: RH / 2 - gs / 2 + 0.5, width: gs - 1, height: gs - 1, rx: 5, class: 'f4-glyph' }, r);
+        T(r, gx + gs / 2, RH / 2 + 3.5, app === 'checkout-api' ? 'CH' : 'PS', { fs: 8.5, fw: 700, cls: 'f4-glyph-t', anchor: 'middle' });
+        const tx = gx + gs + 12;
+        T(r, tx, RH / 2 - 3, title, { fs: 14, fw: 500 });
+        // the meta line: app · #PR · avatar + name (on the phone the person is their avatar)
+        const my = RH / 2 + 15, mfs = ph ? 12 : 13; let x = tx;
+        const an = T(r, x, my, app, { fs: mfs, cls: 'mu' }); x += width(an);
+        const dot = () => { const d = T(r, x + 5, my, '·', { fs: mfs, cls: 'sb' }); x += 16; return d; };
+        dot(); const pn = T(r, x, my, pr, { fs: mfs, cls: 'mu' }); x += width(pn); dot();
+        const av = el('g', {}, r); tr(av, x + 8, my - 4.5); el('circle', { r: 8, class: 'f4-av' }, av); T(av, 0, 3, ini, { fs: 7, fw: 600, cls: 'f4-av-t', anchor: 'middle' }); x += 20;
+        if (!ph) T(r, x, my, who, { fs: 13, cls: 'mu' });
+        const rx = X1 - 16;
+        const ag = T(r, rx, RH / 2 + (ph ? -3 : 4.5), age, { fs: 12, cls: 'sb', anchor: 'end' });
+        T(r, ph ? rx : rx - 64, RH / 2 + (ph ? 15 : 4.5), word, { fs: ph ? 12 : 13, cls: word === 'Deployed' ? 'sb' : 'mu', anchor: 'end' });
+        return { id, r, fl };
+      });
+      const lay = (on) => { const ys = {}; let y = top; for (const it of items) { if (it.id === 'new' && !on) continue; ys[it.id] = y; y += RH; } return { ys, h: y - PY + 8 }; };
+      const L0 = lay(false), L1 = lay(true);
+      g.rowBox = { x: X0, y: top, w: ph ? CW : Math.min(CW, 620), h: RH, hot: [X0 + 40, top + RH / 2] };
+      g.render = (t) => {
+        const a = t - MERGE, q = a <= 0 ? 0 : spring(clamp(a / 0.5)), L = a <= 0 ? L0 : L1;
+        const h = lerp(L0.h, L1.h, q); attr(card, 'height', (h - 1).toFixed(2)); setR(rc.r, { x: X0 + 1, y: PY + HD + 1, w: CW - 2, h: h - HD - 2 }, 0);
+        for (const it of items) {
+          if (it.id === 'new') { op(it.r, a <= 0 ? 0 : E.out(clamp(a / 0.25))); tr(it.r, 0, L1.ys.new - 8 * (1 - spring(clamp(a / 0.45)))); op(it.fl, a > 0 ? flashA(a - 0.05) : 0); }
+          else { op(it.r, 1); tr(it.r, 0, lerp(L0.ys[it.id], L1.ys[it.id], q)); }
+        }
+      };
+      return g;
+    }
+
     function view(kind, active, panelFn) {
       const c = clipOf(); const g = el('g', { 'clip-path': c.url }, pagesL);
       // (a second rect in the same clip: the tab row, shown from the press on when a tab switch grows the panel under it; see render)
@@ -1153,7 +1203,8 @@ FR.def('film5', {
       return { g, c, ch, panel, kind, strip: kind === 'app' || kind === 'ro' };
     }
     const vAppO = view('app', 0, buildsPanel), vEnv = view('env', 1, progressPanel), vGates = view('ro', 2, gatesPanel), vOver = view('ro', 0, overPanel), vDeps = view('dep', 0, depMap);
-    const VIEWS = [vAppO, vEnv, vGates, vOver, vDeps];
+    const vChg = OPEN_PR ? view('chg', 0, changesPanel) : null;
+    const VIEWS = [vAppO, vEnv, vGates, vOver, vDeps, ...(vChg ? [vChg] : [])];
 
     // =============================================================================================================== ENV STRIP (shared, over the pages)
     const stripG = el('g', {}, world);
@@ -1223,7 +1274,7 @@ FR.def('film5', {
       rect(shell, 12.5, 60.5, 31, 35, 'f4-search', 6); icon(shell, 'search', 20, 70, 16, 'f4-ic');
       selY = rect(shell, 12, 0, 32, 36, 'f4-sel', 6);
       NAV.forEach((k, i) => icon(shell, k, 20, 112 + i * 38 + 10, 16, 'f4-ic'));
-      tabOn = [1, 3, 4].map((i) => icon(shell, NAV[i], 20, 112 + i * 38 + 10, 16, 'f4-ic-fg'));
+      tabOn = [1, 2, 3, 4].map((i) => icon(shell, NAV[i], 20, 112 + i * 38 + 10, 16, 'f4-ic-fg'));
       line(shell, 0, VH - 132.5, SBW - 1, VH - 132.5);
       T(shell, 28, VH - 100, 'UTC', { fs: 12, fw: 500, cls: 'sb', anchor: 'middle' });
       icon(shell, 'moon', 20, VH - 82, 16, 'f4-ic'); icon(shell, 'dbl', 20, VH - 46, 16, 'f4-ic');
@@ -1232,9 +1283,10 @@ FR.def('film5', {
     rect(shell, SBW, 0, VW - SBW, TBH, 'ground'); line(shell, SBW, TBH + 0.5, VW, TBH + 0.5);
     if (ph) logo(shell, 16, 14, 24);
     // the breadcrumb: Apps / checkout-api, or Rollouts / checkout-api / <the rollout> + its PROD chip (the tier hue lives here)
-    const crumb = ['Apps', 'Rollouts'].map((s, i) => {
+    const crumb = ['Apps', 'Rollouts', 'Changes'].map((s, i) => {
       const cg = el('g', {}, shell), x = ph ? 50 : X0;
-      const a = T(cg, x, 31, s, { fs: 14, fw: 500, cls: 'mu' });
+      const a = T(cg, x, 31, s, { fs: 14, fw: 500, cls: i === 2 ? 'fg' : 'mu' });
+      if (i === 2) return cg;   // (the Changes page: a section crumb only)
       T(cg, x + width(a) + 8, 31, '/', { fs: 14, cls: 'sb' });
       const n = T(cg, x + width(a) + 22, 31, 'checkout-api', { fs: 14, fw: 500 });
       if (i === 1) {
@@ -1280,14 +1332,15 @@ FR.def('film5', {
     // the nav item a page lives under: sidebar index (desktop) / bottom tab (phone); Dependencies has none (reached from a rollout, not the nav)
     // (Grow has no crumb and no nav item: owner 2026-11-28, the map runs edge to edge under the top bar, Railway's canvas)
     // (the opener is the App page's Progress tab: Apps in the nav, "Apps / checkout-api" in the crumb)
-    const NAVI = { ro: 1, app: 4, env: 4, dep: -1 }, PTAB = { ro: 1, app: 2, env: 2, dep: -1 }, CRUMB = { ro: 1, app: 0, env: 0, dep: -1 };
+    const NAVI = { ro: 1, app: 4, env: 4, dep: -1, chg: 2 }, PTAB = { ro: 1, app: 2, env: 2, dep: -1, chg: 4 }, CRUMB = { ro: 1, app: 0, env: 0, dep: -1, chg: 2 };
     // np: no press (a chapter cut that is not a person's act): the Dependency map grows out of the rollout page's title (Railway's
     // shared-element morph) after the rollback's healthy-again hold
     // the opener: the environment path at rest; the release travels it and holds at prod's gate; the gate is pressed and the rollout page
     // opens on Gates. The wrap: the map pulls back and fades out (Grow's exit), one empty beat, then the path fades in at rest on 4.45.0
     // (tc < 0: the pre-roll; fade, no press)
     const TR = [
-      { tc: -WRAP - 0.5, v: vAppO, src: PAGE, to: PAGER, np: true, fade: true },
+      ...(OPEN_PR ? [{ tc: -WRAP - 0.5, v: vChg, src: PAGE, to: PAGER, np: true, fade: true }, { tc: 0.25, v: vAppO, src: vChg.panel.rowBox, to: PAGER, np: true }]
+        : [{ tc: -WRAP - 0.5, v: vAppO, src: PAGE, to: PAGER, np: true, fade: true }]),
       { tc: PROG, v: vEnv, src: vAppO.ch.tabs[1], to: PANELR },
       { tc: C.gates, v: vGates, src: vEnv.panel.gateBox, to: PAGER },
       { tc: C.can, v: vOver, src: vGates.ch.tabs[0], to: PANELR },
@@ -1319,6 +1372,9 @@ FR.def('film5', {
     // read as a repeat; the hold still shows at 1x (held mark, amber rings, "Held by a rule")
     const SHOTS = [
       // Environments: 4.46.0 runs the connector out of staging and prod's gate holds it (pk 5.6 .. 6.1, held 6.1)
+      // ?open=pr: in on the merged change's row (0.05 .. 0.45); as the App page grows out of it (0.75) the camera hands over to Builds
+      // (0.75 .. 1.15, same scale) where the change lands as 4.46.0 with NEW (1.15, 1.3); out 1.65 .. 2.07
+      OPEN_PR ? { box: vChg.panel.rowBox, box2: vAppO.panel.newBox, in: [0.05, 0.45], pan: [0.75, 1.15], out: [1.65, 2.07], s: 1.45, dim: 0.6 } :
       OPEN_NEW ? { box: vAppO.panel.newBox, in: [0.2, 0.65], out: [1.65, 2.07], s: 1.45, dim: 0.6 } : { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
@@ -1329,7 +1385,8 @@ FR.def('film5', {
     ].map((q) => {
       // the subject stays whole: the scale never exceeds what fits it (96 % of the width, 90 % of the page height); a push under 1.12
       // reads as a wobble, so there the shot is the dim alone (the phone's full-width cards)
-      const fit = Math.min((VW * 0.96) / q.box.w, ((ph ? FOOT : VH) * 0.9) / q.box.h), s = Math.min(SMAX, q.s, fit);
+      const fitOf = (b) => Math.min((VW * 0.96) / b.w, ((ph ? FOOT : VH) * 0.9) / b.h);
+      const fit = Math.min(fitOf(q.box), q.box2 ? fitOf(q.box2) : 9), s = Math.min(SMAX, q.s, fit);
       return { ...q, s: s < 1.12 ? 1 : s };   // (s 1: the shot is the dim alone)
     });
     // Railway's timing (railway.com 2026-12-06: a 424 ms push that decelerates, a held beat of ~1.1 s, a ~500 ms return), without its overshoot
@@ -1337,11 +1394,12 @@ FR.def('film5', {
       for (const q of SHOTS) {
         if (t < q.in[0] || t >= q.out[1]) continue;
         const p = E.out(clamp((t - q.in[0]) / (q.in[1] - q.in[0]))) * (1 - E.io(clamp((t - q.out[0]) / (q.out[1] - q.out[0]))));
-        const s = 1 + (q.s - 1) * p, b = q.box, fx_ = b.x + b.w / 2, fy_ = b.y + b.h / 2;
+        const b = q.box2 && t >= q.pan[0] ? lerpR(q.box, q.box2, E.io(clamp((t - q.pan[0]) / (q.pan[1] - q.pan[0])))) : q.box;
+        const s = 1 + (q.s - 1) * p, fx_ = b.x + b.w / 2, fy_ = b.y + b.h / 2;
         // the subject's centre goes toward the frame's centre as the camera comes in; then the frame is clamped to the world
         const cx = lerp(fx_, VW / 2, p), cy = lerp(fy_, (ph ? FOOT : VH) / 2, p);
         const tx = clamp(cx - s * fx_, VW - s * VW, 0), ty = clamp(cy - s * fy_, VH - s * VH, 0);
-        return { s, tx, ty, p, q };
+        return { s, tx, ty, p, q, d: q.box2 && t >= q.pan[0] ? holeD(b) : q.d };
       }
       return null;
     }
@@ -1395,7 +1453,7 @@ FR.def('film5', {
         if (!moving) { op(selY, ni < 0 ? 0 : 1); if (ni >= 0) tr(selY, 0, navY(ni)); }
         else if (ni >= 0 && pi >= 0) { op(selY, 1); tr(selY, 0, lerp(navY(pi), navY(ni), ks)); }
         else if (ni >= 0) { op(selY, ks); tr(selY, 0, navY(ni)); } else { op(selY, 1 - ks); tr(selY, 0, navY(pi)); }
-        [1, 3, 4].forEach((i, j) => op(tabOn[j], moving ? (i === ni ? ks : 0) + (i === pi ? 1 - ks : 0) : i === ni ? 1 : 0));
+        [1, 2, 3, 4].forEach((i, j) => op(tabOn[j], moving ? (i === ni ? ks : 0) + (i === pi ? 1 - ks : 0) : i === ni ? 1 : 0));
       }
       if (pProd.here) op(pProd.here, !moving ? (cur.v.kind === 'ro' ? 1 : 0) : lerp(prv.v.kind === 'ro' ? 1 : 0, cur.v.kind === 'ro' ? 1 : 0, ks));
       crumb.forEach((n, i) => {
@@ -1445,7 +1503,7 @@ FR.def('film5', {
       wash(clamp((t - 27.95) / 0.75));
       // the camera
       const cm = camAt(t);
-      if (cm) { tr(world, cm.tx, cm.ty, cm.s); attr(dimL, 'd', cm.q.d); op(dimL, cm.q.dim * cm.p); }
+      if (cm) { tr(world, cm.tx, cm.ty, cm.s); attr(dimL, 'd', cm.d); op(dimL, cm.q.dim * cm.p); }
       else { tr(world, 0, 0, 1); op(dimL, 0); }
     };
   }
