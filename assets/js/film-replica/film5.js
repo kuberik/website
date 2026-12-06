@@ -23,8 +23,9 @@
    back (~500 ms) to show what it caused; at most 1.45x, the subject kept whole (phone: a full-width subject gets the dim only). Shots and
    effects, one at a time: 5.45-7.05 prod's gate holds 4.46.0; 9.95-12.25 the approval (ripple 11.15, a green light across the row 11.25,
    the last wire 11.6); 12.1-12.9 the wave to prod (a front of light runs dev -> staging -> prod; wave 1 starts deploying as it arrives;
-   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 17.0-19.8 in on the
-   smoke test: it runs (17.4, the running-test mark, Running) and passes (19.0), then out as traffic steps up to 50 %; 26.2-27.75 in on Health checks:
+   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 17.0-19.85 a gentle
+   push-in (1.1, no dim) on the canary stage: the smoke test runs (17.4, the running-test mark, Running) and passes (19.0), out as
+   traffic steps up to 50 %; 26.2-27.75 in on Health checks:
    the HighErrorRate row turns Failing and hangs its reason under itself, as the dashboard's HealthChecksCard does; 27.95-29.2 the rewind (an amber light crosses the frame right to left, a light runs
    the pipeline backwards, the version rolls back down at 28.7); Grow is left as Railway's last scene plays it
    (re-watched 2026-12-06): the one steady pull-back while services fade in, no dim, no push, no staged card.
@@ -531,6 +532,7 @@ FR.def('film5', {
       if (!ph) {
         const ROWH = 48, bx = hx0 + 16, bw = X1 - 16 - bx, by0 = hy0 + HH + 12;
         attr(hcard, 'height', (HH + 12 + 3 * ROWH + 12 - 1).toFixed(2));
+        g.canaryBox = { x: X0 + 16, y: PY, w: CW - 32, h: Math.max(ch, HH + 12 + 3 * ROWH + 12) };
         const clip = rowsBox(cardG, bx, by0, bw, 3, ROWH);
         hrows = CH.map(([name, kind, ev], i) => {
           const y0 = by0 + ROWH * i, cy = y0 + ROWH / 2;
@@ -550,6 +552,7 @@ FR.def('film5', {
         // phone: one row of mark pills (mark + name; the state is the mark and the pill's wash)
         const py_ = hy0 + HH + 10, ph_ = 30; let x = X0 + 10;
         attr(hcard, 'height', (HH + 10 + ph_ + 10 - 1).toFixed(2));
+        g.canaryBox = { x: X0, y: PY, w: CW, h: hy0 + HH + 10 + ph_ + 10 - PY };
         hrows = CH.map(([name, , ev]) => {
           const gq = el('g', {}, cardG);
           const r0 = el('rect', { x: x + 0.5, y: py_ + 0.5, height: ph_ - 1, rx: ph_ / 2, class: 'inner', 'stroke-width': 1 }, gq);
@@ -1380,15 +1383,16 @@ FR.def('film5', {
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
       // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
-      // Canary: in on the smoke test as it starts (17.4); it runs, passes (19.0, the mark lands); out as traffic steps up to 50 % (19.4)
-      { box: vOver.panel.testBox, in: [17.0, 17.4], out: [19.35, 19.8], s: 1.4, dim: 0.6 },
+      // Canary: one gentle push-in on the canary stage as a unit (the pipeline with Stage 1 · 10 % and the smoke test, and Health checks;
+      // Luka 2026-12-06: "zoom to smoke test only is a bit weird"), no dim; it holds while the test runs and passes, out as traffic steps to 50 %
+      { box: vOver.panel.canaryBox, in: [17.0, 17.45], out: [19.35, 19.85], s: ph ? 1.06 : 1.1, minS: 1.04, fitW: 0.995, dim: 0 },
       { box: vOver.panel.failBox, in: [26.2, 26.65], out: [27.25, 27.75], s: ph ? 1.25 : 1.45, dim: 0.6 }
     ].map((q) => {
       // the subject stays whole: the scale never exceeds what fits it (96 % of the width, 90 % of the page height); a push under 1.12
       // reads as a wobble, so there the shot is the dim alone (the phone's full-width cards)
-      const fitOf = (b) => Math.min((VW * 0.96) / b.w, ((ph ? FOOT : VH) * 0.9) / b.h);
+      const fitOf = (b) => Math.min((VW * (q.fitW || 0.96)) / b.w, ((ph ? FOOT : VH) * 0.9) / b.h);
       const fit = Math.min(fitOf(q.box), q.box2 ? fitOf(q.box2) : 9), s = Math.min(SMAX, q.s, fit);
-      return { ...q, s: s < 1.12 ? 1 : s };   // (s 1: the shot is the dim alone)
+      return { ...q, s: s < (q.minS || 1.12) ? 1 : s };   // (s 1: the shot is the dim alone)
     });
     // Railway's timing (railway.com 2026-12-06: a 424 ms push that decelerates, a held beat of ~1.1 s, a ~500 ms return), without its overshoot
     function camAt(t) {
