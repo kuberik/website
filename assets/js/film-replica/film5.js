@@ -18,6 +18,16 @@
                         camera keeps a gentle drift
      exit         43.1  the map pulls back 0.1 further (0.75 -> 0.65) while it fades out (0.4 s, Railway's Evolve exit); one empty beat; 43.6 the
                         path fades in at rest (the next loop's pre-roll, story clock -0.3)
+   Camera iteration (owner 2026-12-06, after railway.com: "zoom in and out on some actions", "effects from a movie"): one world camera
+   (CAMERA: SHOTS) pushes in on the beat a chapter is about (~450 ms, decelerating), holds while it changes with the rest dimmed, and pulls
+   back (~500 ms) to show what it caused; at most 1.45x, the subject kept whole (phone: a full-width subject gets the dim only). Shots and
+   effects, one at a time: 5.45-7.05 prod's gate holds 4.46.0; 9.95-12.25 the approval (ripple 11.15, a green light across the row 11.25,
+   the last wire 11.6); 12.1-12.9 the wave to prod (a front of light runs dev -> staging -> prod; wave 1 starts deploying as it arrives;
+   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 26.2-27.75 HighErrorRate's
+   sparkline climbs through 1 % and the check fails; 27.95-29.2 the rewind (an amber light crosses the frame right to left, a light runs
+   the pipeline backwards, the version rolls back down at 28.7); 38.0-41.5 a new service (ledger-core) assembles in its slot as a staged
+   card (tint, NEW), its dotted wire runs out from payments-svc, its first release lays the solid wire and passes payments-svc's gate
+   (39.85), then checkout-api's gate unlocks with a light across its pill (40.4).
    The map's look lives in one place (depMap(): LAYOUT, node(), edge(), gate()), so the dashboard's chosen map option can restyle it.
    Nothing reflows: every box is placed once at build; render(t) only sets transforms, opacities, path data and a few text nodes. */
 /* the product's icons (flowbite-svelte-icons outline, 24 box, stroke 2) and the logo (src/lib/assets/logo-rotate-*.svg, 800 x 980) */
@@ -98,10 +108,64 @@ FR.def('film5', {
     const stag = (n, age, dy = 8) => { op(n, E.out(clamp(age / 0.2))); tr(n, n.__x || 0, (n.__y || 0) + dy * (1 - spring(clamp(age / 0.4)))); };
     const flashA = (age) => (age >= 0 && age < 1 ? 0.7 * Math.sin(Math.PI * clamp(age / 0.9)) : 0);
     const okFlash = (n, s) => op(n, s.cur === 'ok' ? flashA(s.age) : 0);
+    // ---- effects kit (camera iteration, owner 2026-12-06: "effects from a movie", each an anticipation, a hit and a settle, 0.6-1.5 s)
+    // a light band in a state's own hue: a horizontal gradient (0 -> peak -> 0), objectBoundingBox, one per hue
+    const lightGrad = (id, cls, peak) => {
+      const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+      [[0, 0], [0.42, peak * 0.35], [0.5, peak], [0.58, peak * 0.35], [1, 0]].forEach(([o, a]) => el('stop', { offset: o, class: cls, 'stop-opacity': a }, lg));
+      return `url(#${id})`;
+    };
+    const GR = { ok: lightGrad('f5-lg-ok', 'f5-st-ok', 0.55), act: lightGrad('f5-lg-act', 'f5-st-act', 0.6), warn: lightGrad('f5-lg-warn', 'f5-st-warn', 0.2) };
+    // sweep(): a slanted light band crossing box b inside its own rounded clip, left to right (dir 1) or right to left (-1); render(q), q 0..1
+    function sweep(p, b, rx, hue = 'ok', dir = 1, bwMin = 48) {
+      const c = clipOf(); setR(c.r, b, rx);
+      const cg = el('g', { 'clip-path': c.url }, p);
+      const bw = Math.max(bwMin, b.h * 1.4), k = Math.tan((18 * Math.PI) / 180), my = b.y + b.h / 2;
+      const band = el('rect', { x: -bw / 2, y: b.y - 4, width: bw, height: b.h + 8, fill: GR[hue] }, cg); op(band, 0);
+      return (q) => {
+        if (q <= 0 || q >= 1) { op(band, 0); return; }
+        const x = dir > 0 ? lerp(b.x - bw, b.x + b.w + bw, q) : lerp(b.x + b.w + bw, b.x - bw, q);
+        attr(band, 'transform', `translate(${(x + k * my).toFixed(1)} 0) skewX(-18)`); op(band, Math.sin(Math.PI * q) ** 0.5);
+      };
+    }
+    // ripple(): one ring that leaves a point and fades (the approver lands); render(age)
+    function ripple(p, cx, cy, r0, r1, cls = 'f5-ripple') {
+      const c = el('circle', { cx: 0, cy: 0, r: 1, class: cls, 'vector-effect': 'non-scaling-stroke' }, p); op(c, 0);
+      return (a) => { const q = clamp(a / 0.6); if (a <= 0 || q >= 1) { op(c, 0); return; } const r = lerp(r0, r1, E.out(q)); attr(c, 'transform', `translate(${cx} ${cy}) scale(${r.toFixed(2)})`); op(c, 0.7 * (1 - E.out(q))); };
+    }
+    // odometer(): a version printed one character per column; at each event a column that changes rolls to its new digit (up when the
+    // number grows, down when it goes back), columns staggered 70 ms right to left; evs [[t, string], ...]; render(t)
+    function odometer(p, x, y, evs, o) {
+      const g0 = el('g', {}, p), chars = evs[0][1].length, fs = o.fs, cw = o.cw || fs * 0.6, rowH = fs * 1.25;
+      const c = clipOf(); setR(c.r, { x: x - 2, y: y - fs * 1.05, w: cw * chars + 4, h: fs * 1.45 }, 0); attr(g0, 'clip-path', c.url);
+      const cols = [];
+      for (let i = 0; i < chars; i++) {
+        const cg = el('g', {}, g0), glyphs = {};
+        for (const [, sv] of evs) if (!glyphs[sv[i]]) glyphs[sv[i]] = T(el('g', {}, cg), x + i * cw, y, sv[i], { fs, fw: o.fw, mono: true, cls: o.cls || 'fg' }).parentNode;
+        cols.push(glyphs);
+      }
+      const PE = pre(evs);
+      return (t) => {
+        const { cur, prev, age } = K.at(PE, t);
+        cols.forEach((glyphs, i) => {
+          const a = cur[i], b = prev[i], up = cur > prev ? 1 : -1, d = age - 0.07 * (chars - 1 - i);
+          for (const ch in glyphs) {
+            const n = glyphs[ch];
+            if (a === b || d >= 0.5) { op(n, ch === a ? 1 : 0); attr(n, 'transform', 'translate(0 0)'); continue; }
+            const q = spring(clamp(d / 0.5));
+            if (ch === a) { op(n, d <= 0 ? 0 : 1); attr(n, 'transform', `translate(0 ${(up * rowH * (1 - q)).toFixed(2)})`); }
+            else if (ch === b) { op(n, 1); attr(n, 'transform', `translate(0 ${(d <= 0 ? 0 : -up * rowH * q).toFixed(2)})`); }
+            else op(n, 0);
+          }
+        });
+      };
+    }
 
     // ---- ground
     rect(svg, 0, 0, VW, VH, 'ground');
-    const pagesL = el('g', {}, svg);
+    // the film camera (camera iteration): everything but the ground sits in one group that render(t) moves (transform only)
+    const world = el('g', { 'data-cam': '1' }, svg);
+    const pagesL = el('g', {}, world);
 
     // =============================================================================================================== CHROME
     // tabs row + title row of a page. kind 'app' (Overview | Progress) or 'ro' (Overview | History | Gates | Logs)
@@ -140,7 +204,12 @@ FR.def('film5', {
         // the App page: prod runs 4.45.0 throughout the opener
         verSw = swap(vs, [[0, 1]], 8);
         if (!ph) { const bd = [tag(g, bx, TY - 10, 'DEPLOYED', 'ok')]; bdgSw = swap(bd, [[0, 0]], 5); }
-      } else verSw = swap(vs, [[0, 1], [12.6, 0], [A2, 1]], 8);
+      } else {
+        // the rollout page's version is an odometer (camera iteration): 4.45.0 -> 4.46.0 rolls up as the build moves (12.6); the rollback
+        // rolls it back down (A2) at the end of the rewind
+        const vw = width(vs[0].firstChild), ox = ph ? X1 - vw : x2; vs.forEach((n) => n.remove());
+        verSw = odometer(g, ox, TY + (ph ? 5 : 7.5), [[0, '4.45.0'], [12.6, '4.46.0'], [A2, '4.45.0']], { fs: ph ? 14 : 20, fw: 500, cw: vw / 6 });
+      }
       if (!ph && kind === 'ro') {
         const bd = [['DEPLOYED', 'ok'], ['DEPLOYING', 'act'], ['CHECKING', 'prog'], ['FAILED', 'bad']].map(([s, k]) => tag(g, bx, TY - 10, s, k));
         bdgSw = swap(bd, [[0, 0], [12.6, 1], [D1, 2], [F + 0.15, 3], [A2, 1], [D2, 2], [OK + 0.05, 0]], 5);
@@ -287,6 +356,11 @@ FR.def('film5', {
       const av = el('g', {}, g); tr(av, gx + gw - 44 - 11, ay);
       el('circle', { r: 11, class: 'f4-av' }, av); T(av, 0, 3.5, 'OB', { fs: 9, fw: 600, cls: 'f4-av-t', anchor: 'middle' });
       g.btn = [bcx, ay];
+      g.apprBox = { x: gx, y: gy0, w: gw, h: gh };
+      // the unlock (camera iteration): the approver lands with a ripple (11.15), a green light crosses the approval row (11.25 .. 11.75), and
+      // only then does its wire light toward the target (11.6)
+      const rip = ripple(g, gx + gw - 44 - 11, ay, 11, 30);
+      const unlock = sweep(g, { x: gx, y: gy0, w: gw, h: gh }, 8, 'ok');
       // the target
       const ty0 = tyc - th / 2;
       el('rect', { x: tx + 0.5, y: ty0 + 0.5, width: tw - 1, height: th - 1, rx: 10, class: 'card', 'stroke-width': 1 }, g);
@@ -301,7 +375,8 @@ FR.def('film5', {
       g.render = (t) => {
         cnt(t); tvSw(t);
         rows.forEach((r) => { const s = at(r.ev, t); r.m(s.cur, s.age, s.prev, { t }); });
-        for (const [n, tp] of wires) attr(n, 'stroke-dashoffset', (1 - w(t, tp + 0.05, tp + 0.45, 'out')).toFixed(3));
+        for (const [n, tp] of wires) { const t0 = tp === 11.15 ? 11.6 : tp + 0.05; attr(n, 'stroke-dashoffset', (1 - w(t, t0, t0 + 0.4, 'out')).toFixed(3)); }
+        rip(t - 11.15); unlock(clamp((t - 11.25) / 0.5));
         const s = at(TEV, t); tm(s.cur, s.age, s.prev, { t });
         const press = t >= 10.95 && t < 11.15 ? 1 - 0.04 * Math.sin(Math.PI * clamp((t - 10.95) / 0.16)) : 1;
         op(btn, t < 11.1 ? 1 : 1 - E.out(clamp((t - 11.1) / 0.15))); tr(btn, bcx, ay, press);
@@ -332,6 +407,9 @@ FR.def('film5', {
       const SEGT = [15.6, 17.4, 19.0, 20.8, 22.0];
       const ACT = [[0, 1], [17.4, 2], [19.0, 3], [20.8, 4], [22.0, 5]];
       const pie = (t) => (t >= D2 ? bar2(t) : bar1(t));
+      // (the rewind's light on the pipeline rail: a short amber capsule with a soft tail, above the marks)
+      const rewG = el('linearGradient', { id: 'f5-rew', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      [[0, 1], [0.35, 0.8], [1, 0]].forEach(([o, a]) => el('stop', { offset: o, class: 'f5-st-warn', 'stop-opacity': a }, rewG));
       let steps, selR, accents, segs, PX, PW, py0;
       const RH = 48, LW = 400;
       if (!ph) {
@@ -366,6 +444,7 @@ FR.def('film5', {
         line(cardG, X0 + 1, y0 + 68.5, PX1 - 1, y0 + 68.5);
         PX = X0 + 14; PW = CW - 28; py0 = y0 + 68;
       }
+      const rew = el('rect', { x: -2, y: -4, width: 4, height: ph ? 30 : 44, rx: 2, fill: 'url(#f5-rew)' }, cardG); op(rew, 0);
       // the right pane (desktop) / the pane under the stepper (phone): the active step's detail
       let titleSw = null;
       if (!ph) {
@@ -382,6 +461,13 @@ FR.def('film5', {
         rect(stageP, PX, ty + 12, PW, 6, 'track', 3);
         const c = clipOf(); setR(c.r, { x: PX, y: ty + 12, w: PW, h: 6 }, 3);
         stageP.bf = rect(el('g', { 'clip-path': c.url }, stageP), PX, ty + 12, PW, 6, 'fill-act');
+        // requests (camera iteration): dots ride the track left to right; the ones inside the new build's share run in its fill
+        const pts = el('g', { 'clip-path': c.url }, stageP), NPT = ph ? 14 : 26;
+        stageP.pt = Array.from({ length: NPT }, (_, i) => ({ n: el('circle', { cx: 0, cy: ty + 15, r: 1.5, class: 'f5-pt' }, pts), ph: (i + 0.37 * Math.sin(i * 7.1)) / NPT }));
+        stageP.ptR = (t, share) => {
+          const v = 0.42;   // track lengths per second
+          for (const p_ of stageP.pt) { const q = (((p_.ph + t * v) % 1) + 1) % 1, x = PX + q * PW; attr(p_.n, 'cx', x.toFixed(1)); attr(p_.n, 'class', x < PX + PW * share ? 'f5-pt-on' : 'f5-pt'); }
+        };
         {
           const sy = ty + (ph ? 46 : 52);
           T(stageP, PX, sy, 'smoke-test', { fs: 13, cls: 'mu' });
@@ -401,6 +487,35 @@ FR.def('film5', {
       rect(checkP, BX, bby, BW, 4, 'track', 2);
       const bc = clipOf(); setR(bc.r, { x: BX, y: bby, w: BW, h: 4 }, 2);
       const fills = ['fill-prog', 'fill-bad', 'fill-ok'].map((c) => rect(el('g', { 'clip-path': bc.url }, checkP), BX, bby, BW, 4, c));
+      // the error-rate sparkline (camera iteration): HighErrorRate's own series, live while the check runs (a sample every 125 ms scrolls in
+      // at the right); 4.46.0's errors climb through the 1 % threshold (26.15 .. 26.7, the part above it in the danger hue) and the check
+      // fails; after the rollback (A2) the rate falls back
+      const SPY = ph ? bby + 12 : bby + 40, SPH = ph ? 28 : 56, SPN = ph ? 36 : 56, DTS = 0.125, VMAX = 4, THR = 1;
+      if (!ph) { T(checkP, BX, bby + 26, 'Error rate', { fs: 12, fw: 500, cls: 'mu' }); }
+      const yOf = (v) => SPY + SPH - (SPH * Math.min(v, VMAX)) / VMAX, thrY = yOf(THR);
+      el('path', { d: `M${BX} ${thrY}H${BX + BW}`, class: 'f5-thr', 'stroke-dasharray': '3 3' }, checkP);
+      T(checkP, BX + BW, thrY - 4, '1%', { fs: ph ? 9 : 11, fw: 500, cls: 'sb', anchor: 'end', mono: true });
+      const spark = el('path', { class: 'f5-spark', fill: 'none' }, checkP);
+      const sc_ = clipOf(); setR(sc_.r, { x: BX - 2, y: SPY - 4, w: BW + 4, h: thrY - SPY + 4 }, 0);
+      const sparkHot = el('path', { class: 'f5-spark-bad', fill: 'none', 'clip-path': sc_.url }, checkP);
+      const noise = (k) => { const x = Math.sin(k * 12.9898) * 43758.5453; return x - Math.floor(x); };
+      const errAt = (tau) => {
+        const k = Math.round(tau / DTS), base = 0.22 + 0.12 * noise(k);
+        const up = tau < 26.15 ? 0 : 2.9 * (1 - Math.exp(-((tau - 26.15) / 0.22)));
+        const down = tau < A2 ? 1 : Math.exp(-(tau - A2) / 0.25);
+        return base + up * down + (up > 0.5 && tau < A2 ? 0.25 * noise(k + 7) : 0);
+      };
+      const sparkD = (t) => {
+        if (t < D1) return 'M0 0';
+        const step = BW / (SPN - 1), last = Math.floor(t / DTS), frac = (t - last * DTS) / DTS;
+        let d = '';
+        for (let i = 0; i < SPN + 1; i++) {
+          const tau = (last - i) * DTS; if (tau < D1) break;
+          const x = BX + BW - (i + frac - 1) * step - step; if (x < BX - 0.5) break;
+          d += `${d ? 'L' : 'M'}${Math.max(BX, x).toFixed(1)} ${yOf(errAt(tau)).toFixed(1)}`;
+        }
+        return d || 'M0 0';
+      };
       // the Health checks card (always on screen; the rows describe the running build)
       const CH = [['checkout-api', 'Kustomization', [[0, 'pend'], [H1[0], 'ok'], [A2 + 0.1, 'pend'], [H2[0], 'ok']]],
         ['HighLatency', 'Prometheus alert', [[0, 'pend'], [H1[1], 'ok'], [A2 + 0.16, 'pend'], [H2[1], 'ok']]],
@@ -419,6 +534,7 @@ FR.def('film5', {
         const clip = rowsBox(cardG, bx, by0, bw, 3, ROWH);
         hrows = CH.map(([name, kind, ev], i) => {
           const y0 = by0 + ROWH * i, cy = y0 + ROWH / 2;
+          if (i === 2) g.failBox = { x: PX - 16, y: py0 + 40, w: X1 - PX + 16, h: by0 + 3 * ROWH + 12 - py0 - 40 };
           const fl = rect(clip, bx, y0, bw, ROWH, 'row-ok'); op(fl, 0);
           const red = rect(clip, bx, y0, bw, ROWH, 'row-bad'); op(red, 0);
           const m = mark(svg, cardG, bx + 22, cy);
@@ -440,6 +556,7 @@ FR.def('film5', {
           const red = el('rect', { x: x + 1, y: py_ + 1, width: pw - 2, height: ph_ - 2, rx: ph_ / 2 - 1, class: 'row-bad' }, gq); op(red, 0);
           gq.insertBefore(fl, nn); gq.insertBefore(red, nn);
           const m = mark(svg, gq, x + 13, py_ + ph_ / 2, { r: 6 });
+          if (name === 'HighErrorRate') g.failBox = { x: X0, y: hy0, w: CW, h: HH + 50 };
           x += pw + 4;
           return { fl, red, m, ev, sw: () => {} };
         });
@@ -537,7 +654,7 @@ FR.def('film5', {
         if (inCheck) { op(checkP, E.out(clamp((sa - 0.12) / 0.24))); tr(checkP, 0, 10 * (1 - spring(clamp((sa - 0.12) / 0.45)))); op(stageP, sa < 0.18 ? 1 - E.in(sa / 0.18) : 0); tr(stageP, 0, -8 * E.in(clamp(sa / 0.18))); }
         else { op(checkP, 0); op(stageP, 1); tr(stageP, 0, 0); }
         stageP.pcSw(t); if (stageP.smSw) stageP.smSw(t);
-        attr(stageP.bf, 'width', (PW * traffic(t)).toFixed(2));
+        attr(stageP.bf, 'width', (PW * traffic(t)).toFixed(2)); if (t >= 15.0 && t < 24.5) stageP.ptR(t, traffic(t));
         // the check pane (the rollback clip)
         const cs = at(SEV[5], t);
         chkMark(cs.cur === 'wait' ? 'pend' : cs.cur, cs.age, cs.prev, { pie: bp, t });
@@ -545,6 +662,9 @@ FR.def('film5', {
         const secs = t < D1 ? 0 : t >= OK ? BAKE : fi === 1 && t < A2 + 0.05 ? Math.round(bar1(F) * BAKE) : t >= A2 + 0.05 && t < D2 ? 0 : Math.round(bp * BAKE);
         txt(timer, `${Math.floor(secs / 60)}m ${secs % 60}s`);
         cardG.hcSw(t);
+        if (t >= 21.9) { const d = sparkD(t); attr(spark, 'd', d); attr(sparkHot, 'd', d); }
+        // the rewind: a light runs the pipeline backwards, Check -> Started (28.05 .. 28.6)
+        { const q = clamp((t - 28.05) / 0.55); if (q > 0 && q < 1) { const e = E.io(q), [x, y] = ph ? [lerp(steps[5].cx, steps[0].cx, e), steps[0].cy || (PY + HD + 26)] : [X0 + 32, lerp(steps[5].cy, steps[0].cy, e)]; op(rew, Math.sin(Math.PI * q) ** 0.5); attr(rew, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})${ph ? ' rotate(-90)' : ''}`); } else op(rew, 0); }
         hrows.forEach((r, i) => {
           const s = at(r.ev, t); r.m(s.cur, s.age, s.prev, { t }); r.sw(t); okFlash(r.fl, s);
           const redIn = i === 2 && t >= F && t < A2 + 0.2 ? E.out(clamp((t - F) / 0.25)) : i === 2 && t >= A2 + 0.2 && t < A2 + 0.6 ? 1 - E.io((t - A2 - 0.2) / 0.4) : 0;
@@ -657,6 +777,7 @@ FR.def('film5', {
       // prod's gate: the held mark on the connector into wave 1
       const [[ga, gb_], [gc, gd]] = seg(1), gcx = ph ? ga : (ga + gc) / 2, gcy = ph ? tileR[2].y - 10 : gb_;
       const gate = el('g', {}, g); tr(gate, gcx, gcy);
+      g.holdBox = ph ? { x: tileR[1].x, y: tileR[1].y, w: tileR[1].w, h: tileR[2].y + RH - tileR[1].y } : { x: tileR[1].x, y: tileR[1].y, w: tileR[2].x + tileR[2].w - tileR[1].x, h: RH };
       { const r = ph ? 11 : 18; g.gateBox = { x: gcx - r - 4, y: gcy - r - 4, w: 2 * r + 8, h: 2 * r + 8, hot: [gcx + 2, gcy + 3] }; }
       el('circle', { r: ph ? 11 : 18, class: 'card', 'stroke-width': 1 }, gate);
       const shield = icon(gate, 'chGates', ph ? -7 : -11, ph ? -7 : -11, ph ? 14 : 22, 'f4-ic-mu');
@@ -764,6 +885,7 @@ FR.def('film5', {
       // graph units: desktop x = column, y = row; phone x = row, y = column
       const pos = (c, r, id) => (ph ? [PH_POS[id][0] * PX_, PH_POS[id][1] * PY_] : [c * PX_, r * PY_]);
       const nodes = {};
+      const NEW_ID = 'lc';   // ledger-core: the service that joins the estate in this take
       const edgesL = el('g', {}, cam), leadL = el('g', {}, cam), gatesL = el('g', {}, cam), nodesL = el('g', {}, cam), flowL = el('g', {}, cam);
       const ns = { 'vector-effect': 'non-scaling-stroke' };
       // ---- node(): a service card (Railway's node card in the product's tokens: glyph + name; a hairline; the state mark, build, one word)
@@ -783,7 +905,20 @@ FR.def('film5', {
         const vers = (id === 'ps' ? ['5.9.2', '6.0.0'] : [VER[id]]).map((s) => T(el('g', {}, ng), vx, vy, s, { fs: ph ? 11 : 13, fw: 500, mono: true }).parentNode);
         let words = null;
         if (!ph) words = ['Deployed', 'Held', 'Deploying'].map((s, j) => T(el('g', {}, ng), x + NW - 14, vy, s, { fs: 13, fw: j ? 500 : 400, cls: ['mu', 'f5-heldf', 'actf'][j], anchor: 'end' }).parentNode);
-        return { g: ng, glow, m, held, vers, words, x, y, cx: x + NW / 2, cy: y + NH / 2 };
+        const n = { g: ng, glow, m, held, vers, words, x, y, cx: x + NW / 2, cy: y + NH / 2 };
+        if (id === NEW_ID) {
+          // the new service (camera iteration; the idea of Railway's staged card, drawn in kuberik's own parts): a success tint over the card,
+          // the film's NEW chip in its header, an outline that draws itself as the card assembles, a light pass; "Waiting" until its first
+          // release passes the gate of the service that depends on it
+          const body = el('g', {}, ng); [...ng.children].filter((c) => c !== glow && c !== body).forEach((c) => body.appendChild(c)); n.body = body;
+          n.tint = el('rect', { x: x + 1, y: y + 1, width: NW - 2, height: NH - 2, rx: 7.5, class: 'f5-new-tint' }, body); body.insertBefore(n.tint, body.children[1]);
+          n.outline = el('rect', { x: x + 0.5, y: y + 0.5, width: NW - 1, height: NH - 1, rx: 8, class: 'f5-new-line', fill: 'none', pathLength: 1, 'stroke-dasharray': 1, ...ns }, ng);
+          n.chip = el('g', {}, ng); const tg = tag(n.chip, 0, 0, 'NEW', 'ok'), cs = ph ? 0.72 : 1;
+          n.chipXY = [x + NW - (ph ? 8 : 12) - tg.__w * cs, ph ? my - 10 * cs : y + 11]; n.chipS = cs; n.chipC = [tg.__w / 2, 10];   // (phone: on the build row, the name needs the header's width)
+          n.pass = sweep(ng, { x, y, w: NW, h: NH }, 8, 'ok');
+          if (words) n.words.push(T(el('g', {}, body), x + NW - 14, vy, 'Waiting', { fs: 13, fw: 400, cls: 'sb', anchor: 'end' }).parentNode);
+        }
+        return n;
       }
       for (const [id, name, gl, c, r] of N) { const [x, y] = pos(c, r, id); nodes[id] = node(id, name, gl, x, y); nodes[id].id = id; }
       // ports: incoming edges spread along the target's near side, outgoing along the source's far side, ordered by the other end
@@ -894,6 +1029,8 @@ FR.def('film5', {
       const born = {}; FIRST.forEach((id) => { born[id] = -100; });
       let prevB = -100;
       ORDER.forEach((id, i) => { prevB = born[id] = Math.max(DT.sp0 + ((DT.sp1 - DT.sp0) * i) / (ORDER.length - 1), tIn[id], prevB + 0.14); });
+      // the new service lands once the camera is in on its slot (camera iteration: the world camera pushes in 38.0 .. 38.45)
+      if (nodes[NEW_ID]) born[NEW_ID] = C.dep + 5.1;
       // a wire draws once the later of its two cards has settled (0.22 s)
       edges.forEach((e) => { e.born = Math.max(born[e.a], born[e.b]) + (born[e.a] < 0 && born[e.b] < 0 ? 0 : 0.22); });
       // ---- the flow: payments-svc's 6.0.0 leaves it and reaches checkout-api's held gate; the gate checks and opens (the contract ^6.0.0 is
@@ -910,7 +1047,7 @@ FR.def('film5', {
       g.pk = [[DT.pk1[0], DT.open + 0.1, null, null, (t) => ptAt(flowAt(t), t)]];
       // more releases flow at once, at other gates (Railway's busy estate, in kuberik's terms): ledger-core's passes payments-svc's gate,
       // shipping-svc's reaches orders-api's held gate and waits there (the gate pulses amber, it stays held), cart-service's reaches recommender
-      const FL = [['ps', 'lc', C.dep + 5.4, C.dep + 6.2, 'pass'], ['oa', 'ss', C.dep + 6.0, C.dep + 6.5, 'hold'], ['rc', 'cs', C.dep + 7.3, C.dep + 8.0, 'pass']].filter(([a, b]) => edges.some((x) => x.a === a && x.b === b)).map(([a, b, t0, t1, mode]) => {
+      const FL = [['ps', 'lc', C.dep + 5.9, C.dep + 6.45, 'pass'], ['oa', 'ss', C.dep + 6.0, C.dep + 6.5, 'hold'], ['rc', 'cs', C.dep + 7.3, C.dep + 8.0, 'pass']].filter(([a, b]) => edges.some((x) => x.a === a && x.b === b)).map(([a, b, t0, t1, mode]) => {
         const e = edges.find((x) => x.a === a && x.b === b);
         const bp = el('path', { d: dOf([...e.pts].reverse()), fill: 'none', stroke: 'none' }, flowL), len = bp.getTotalLength();
         const qEnd = mode === 'hold' ? (len - e.cin - (ph ? 9 : e.gate.wd / 2) - 7) / len : 1;
@@ -922,6 +1059,24 @@ FR.def('film5', {
         ps: { m: [[0, 'ok'], [DT.psDep, 'dep'], [DT.psOk, 'ok']], w: [[0, 0], [DT.psDep, 2], [DT.psOk, 0]], v: [[0, 0], [DT.psDep, 1]] },
         oa: { m: [[-100, 'held']], w: [[-100, 1]] }
       };
+      const fNew = FL.find((f) => f.e.b === NEW_ID), eNew = fNew && fNew.e, tRes = fNew ? fNew.t1 : 0;
+      if (fNew) ST[NEW_ID] = { m: [[-100, 'wait'], [tRes, 'ok']], w: [[-100, 3], [tRes, 0]] };
+      // checkout-api's gate unlocks with a light across its pill as it opens; the world camera frames the new service, payments-svc and
+      // checkout-api (its box in root coordinates, taken where the map's own camera is at the hop)
+      { const h = ph ? 18 : 22; eF.gate.sw = sweep(eF.gate.g, { x: -eF.gate.wd / 2, y: -h / 2, w: eF.gate.wd, h }, h / 2, 'ok', 1, 30); }
+      if (eNew) {
+        const len = eNew.wire.getTotalLength();
+        eNew.dots = el('path', { d: eNew.d, class: 'f5-dotwire', fill: 'none', 'stroke-dasharray': '2 5' }, edgesL);
+        const mk = el('mask', { id: 'f5-newmask', maskUnits: 'userSpaceOnUse', x: -3000, y: -3000, width: 6000, height: 6000 }, defs);
+        eNew.mp = el('path', { d: eNew.d, stroke: '#fff', 'stroke-width': 8, fill: 'none', pathLength: 1, 'stroke-dasharray': 1 }, mk);
+        attr(eNew.dots, 'mask', 'url(#f5-newmask)'); eNew.len = len;
+      }
+      {
+        const c = camAt(fNew ? tRes : DT.open), ids = [NEW_ID, 'ps', 'ca'].filter((id) => nodes[id]);
+        const ps_ = ids.flatMap((id) => [toRoot(c, nodes[id].x, nodes[id].y), toRoot(c, nodes[id].x + NW, nodes[id].y + NH)]);
+        const x0 = Math.min(...ps_.map((q) => q[0])), x1 = Math.max(...ps_.map((q) => q[0])), y0 = Math.min(...ps_.map((q) => q[1])), y1 = Math.max(...ps_.map((q) => q[1]));
+        g.growBox = { x: x0 - 6, y: y0 - 6, w: x1 - x0 + 12, h: y1 - y0 + 12 };
+      }
       for (const id in nodes) {
         const n = nodes[id], st = ST[id] || { m: [[-100, 'ok']], w: [[-100, 0]] };
         n.mS = st.m; n.wSw = n.words ? swap(n.words, st.w, 6) : null; n.vSw = n.vers.length > 1 ? swap(n.vers, st.v, 7) : null;
@@ -939,10 +1094,22 @@ FR.def('film5', {
           const n = nodes[id], b = born[id];
           if (b < 0) { op(n.g, 1); tr(n.g, 0, 0); }
           else {
-            // a service lands (grow-c: a quiet place-in): it fades in over 150 ms and settles from 0.94 to its size over 270 ms, no glow;
-            // its wires draw in after it has settled. It eases in and stops at its size: the ~1 % spring overshoot it had moved the card's
-            // edges ~1 px back against their motion as it landed (iPhone 2026-12-07, the jitter as each service arrives)
-            const a = tt - b; op(n.g, E.out(clamp(a / 0.15))); const k = 0.94 + 0.06 * E.out(clamp(a / 0.27)); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k);
+            // a service lands (grow-c: a quiet place-in): it fades in over 150 ms and settles from 0.94 with a ~1 % spring overshoot over
+            // ~270 ms, no glow; its wires draw in after it has settled
+            const a = tt - b;
+            if (n.tint) {
+              // the new service assembles: its outline draws (0 .. 0.35 s), the card fills in behind it (0.2 .. 0.45), a light passes
+              // (0.4 .. 0.85), the NEW chip lands (0.55); after its first release passes (tRes) the tint and the chip leave (0.45 s)
+              op(n.g, a < 0 ? 0 : 1); tr(n.g, 0, 0);
+              const fillA = E.out(clamp((a - 0.2) / 0.25)), r = clamp((tt - tRes) / 0.45);
+              op(n.body, fillA);
+              attr(n.outline, 'stroke-dashoffset', (1 - E.io(clamp(a / 0.35))).toFixed(3)); op(n.outline, 1 - E.out(r));
+              op(n.tint, (1 - E.io(r)) * E.out(clamp((a - 0.2) / 0.3)));
+              n.pass(clamp((a - 0.4) / 0.45));
+              const ca = a - 0.55, cs = n.chipS * (ca <= 0 ? 0.6 : 0.6 + 0.4 * pop(clamp(ca / 0.4)));
+              op(n.chip, (ca <= 0 ? 0 : E.out(clamp(ca / 0.12))) * (1 - E.io(r)));
+              tr(n.chip, n.chipXY[0] + n.chipC[0] * (n.chipS - cs), n.chipXY[1] + n.chipC[1] * (n.chipS - cs), cs);
+            } else { op(n.g, E.out(clamp(a / 0.15))); const k = 0.94 + 0.06 * popS(a / 0.3); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k); }
             op(n.glow, 0);
           }
           const s = at(n.mS, tt);
@@ -952,15 +1119,28 @@ FR.def('film5', {
         }
         for (const e of edges) {
           const a = tt - e.born, q = e.born < 0 ? 1 : E.io(clamp(a / 0.35));
+          if (e === eNew) {
+            // connecting: the dotted wire runs out from payments-svc to the new card (0.6 s) with its dots streaming toward it, then rests;
+            // the release then lays the solid wire behind itself, lc -> ps
+            const cq = E.io(clamp(a / 0.6));
+            const fq = E.io(clamp((tt - fNew.t0) / (fNew.t1 - fNew.t0))), m0 = Math.max(1 - cq, fq);
+            // the mask shows the dotted wire on [m0, 1] (pathLength units): it runs out from payments-svc, and the solid wire replaces it
+            attr(e.mp, 'stroke-dasharray', `${Math.max(0, 1 - m0).toFixed(4)} 3`); attr(e.mp, 'stroke-dashoffset', (-m0).toFixed(4)); op(e.dots, a < 0 || m0 >= 0.999 ? 0 : 1);
+            attr(e.dots, 'stroke-dashoffset', a > 0 && a < 1.0 ? (a * 26).toFixed(1) : '0');
+            attr(e.wire, 'stroke-dashoffset', (1 - fq).toFixed(3));
+            op(e.lead, 0);
+          } else {
           attr(e.wire, 'stroke-dashoffset', (1 - q).toFixed(3));
           if (q > 0 && q < 1) { op(e.lead, 1); attr(e.lead, 'stroke-dashoffset', (0.1 - q).toFixed(3)); } else op(e.lead, 0);
+          }
           if (e.gate) {
             const ga = tt - e.born - 0.2, gq = e.born < 0 ? 1 : clamp(ga / 0.3);
             op(e.gate.g, E.out(gq)); tr(e.gate.g, e.gate.x, e.gate.y, 0.85 + 0.15 * pop(clamp(ga / 0.45)));
             const open = !e.held || (e === eF && tt >= DT.open);
             op(e.gate.bgs[0], open ? (e === eF ? 1 - E.out(clamp((tt - DT.open) / 0.25)) : 0) : 1); op(e.gate.bgs[1], open ? (e === eF ? E.out(clamp((tt - DT.open) / 0.25)) : 1) : 0);
             // checkout-api's gate: held; the release reaches it and the gate checks (its pie fills, 0.7 s); it opens
-            if (open) { const oa = e === eF ? tt - DT.open : 100; e.gate.m('ok', oa, e === eF ? 'chk' : 'none', { t: tt }); e.gate.hm(0, 9); }
+            if (e === eNew && tt < tRes) { e.gate.m('pend', ga, 'none', { t: tt }); e.gate.hm(0, 9); }
+            else if (open) { const oa = e === eF ? tt - DT.open : e === eNew ? tt - tRes : 100; e.gate.m('ok', oa, e === eF ? 'chk' : e === eNew ? 'pend' : 'none', { t: tt }); e.gate.hm(0, 9); }
             else if (e === eF && tt >= DT.chk) { const ca = tt - DT.chk; e.gate.m('chk', ca, 'none', { t: tt, pie: clamp(ca / (DT.open - DT.chk)) }); e.gate.hm(0, ca); }
             else { e.gate.m('none', 9, 'none', {}); e.gate.hm(1, 100); }
             e.gate.rings.forEach((r, i) => { const hf = FL.find((f) => f.e === e && f.mode === 'hold'); const q = hf ? clamp((tt - hf.t1 - i * 0.35) / 0.7) : 1;
@@ -968,6 +1148,7 @@ FR.def('film5', {
           }
         }
         attr(okLine, 'stroke-dashoffset', (1 - greenAt(tt)).toFixed(4));
+        eF.gate.sw(clamp((tt - DT.open - 0.02) / 0.5));
         for (const f of FL) {
           const end = f.mode === 'hold' ? f.t1 + 0.9 : f.t1 + 0.1;
           if (tt < f.t0 - 0.05 || tt > end) { op(f.pg, 0); continue; }
@@ -1029,7 +1210,7 @@ FR.def('film5', {
     const VIEWS = [vAppO, vEnv, vGates, vOver, vDeps];
 
     // =============================================================================================================== ENV STRIP (shared, over the pages)
-    const stripG = el('g', {}, svg);
+    const stripG = el('g', {}, world);
     // the env pills are links (the product's 28 px pill, radius 6); an env without the newest build says "1 build behind" (behind.ts: a
     // build that failed is not counted, so it is 1 in the Fix chapter too); on a rollout page the prod pill is "here": neutral (surface,
     // line-strong), state hue only; the tier hue lives in the breadcrumb's PROD chip
@@ -1070,13 +1251,18 @@ FR.def('film5', {
     const pDev = pill('dev', [DEV]); wire();
     const pStg = pill('staging', [STG]); wire();
     const pProd = pill('prod', [W1, W2, W3], true);
+    // the wave to prod (camera iteration): once the last gate opens, a front of light runs the path dev -> staging -> prod (12.0 .. 12.85);
+    // each pill lights as the front passes it, and prod's wave-1 dot starts deploying (12.6) as the front reaches it
+    const FRONT = { t0: 12.1, tw: 12.6, t1: 12.9, xs: pDev.x0 - 60, xw: pProd.marks[0].cx, xe: pProd.x1 + 60 };
+    const frontB = el('rect', { x: -45, y: py - 10, width: 90, height: PH_ + 20, fill: GR.act }, stripG); op(frontB, 0);
+    const frontX = (t) => (t < FRONT.tw ? lerp(FRONT.xs, FRONT.xw, E.in(clamp((t - FRONT.t0) / (FRONT.tw - FRONT.t0)))) : lerp(FRONT.xw, FRONT.xe, E.out(clamp((t - FRONT.tw) / (FRONT.t1 - FRONT.tw)))));
     if (!ph) {
       const ae = T(stripG, X1 - 14, scy + 4, 'All environments', { fs: 12, fw: 500, anchor: 'end' });
       icon(stripG, 'angle', X1 - 12, scy - 6, 12, 'f4-ic-fg');
     }
 
     // =============================================================================================================== SHELL
-    const shell = el('g', {}, svg);
+    const shell = el('g', {}, world);
     const NAV = ['home', 'grid', 'pr', 'layers', 'rocket', 'clock'];
     let selY = null, tabOn = null;
     const logo = (p, x, y, s) => {
@@ -1130,7 +1316,9 @@ FR.def('film5', {
     }
 
     // =============================================================================================================== FX: press tint, the growing sheet's edge, packets, cursor
-    const fx = el('g', {}, svg);
+    // the focus dim (camera shots): the frame minus a rounded hole round the shot's subject, ground-coloured, under the cursor
+    const dimL = el('path', { class: 'f5-dim', 'fill-rule': 'evenodd' }, world); op(dimL, 0);
+    const fx = el('g', {}, world);
     const press = rect(fx, 0, 0, 10, 10, 'f4-press', 6);
     const sheet = el('rect', { class: 'f4-sheet', 'stroke-width': 1, fill: 'none' }, fx);
     const pkG = el('g', {}, fx);
@@ -1169,7 +1357,51 @@ FR.def('film5', {
 
     // packets (root coordinates)
     const along = (a, b) => (p) => [lerp(a.x1, b.x0, p), scy];
-    const PK = [...vEnv.panel.pk, [12.05, 12.6, along(pStg, pProd), pProd], ...vDeps.panel.pk];
+    const PK = [...vEnv.panel.pk, ...vDeps.panel.pk];   // (staging -> prod is the wave front now)
+
+    // =============================================================================================================== CAMERA (camera iteration)
+    // A shot pushes in on the one thing a beat is about, holds while it changes, and pulls back out to show what it caused (owner 2026-12-06,
+    // after Railway's canvas: "zoom in and out on some actions"). in = [t0, t1] push, out = [t2, t3] pull; the subject box is framed at
+    // scale s (never above 1.5, the film's ceiling), its centre eased toward the frame's centre and clamped so the frame never shows past
+    // its own edge (on the phone the subject stays whole in the frame). The surroundings dim a little while the camera is in (dim).
+    // Only the world group's transform moves: nothing is laid out again, text stays vector-crisp.
+    const SMAX = 1.5;
+    const SHOTS = [
+      // Environments: 4.46.0 runs the connector out of staging and prod's gate holds it (pk 5.6 .. 6.1, held 6.1)
+      { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
+      // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
+      { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
+      // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
+      { box: vOver.panel.failBox, in: [26.2, 26.65], out: [27.25, 27.75], s: ph ? 1.25 : 1.45, dim: 0.6 },
+      // Grow: the estate is whole; in on the new service (ledger-core), payments-svc and checkout-api: ledger-core's first release lays its
+      // wire and passes payments-svc's gate (39.75), then payments-svc 6.0.0 unlocks checkout-api's gate (40.4); out to the estate's hold
+      { box: vDeps.panel.growBox, in: [38.0, 38.45], out: [41.0, 41.5], s: ph ? 1.3 : 1.45, dim: 0.45 }
+    ].map((q) => {
+      // the subject stays whole: the scale never exceeds what fits it (96 % of the width, 90 % of the page height); a push under 1.12
+      // reads as a wobble, so there the shot is the dim alone (the phone's full-width cards)
+      const fit = Math.min((VW * 0.96) / q.box.w, ((ph ? FOOT : VH) * 0.9) / q.box.h), s = Math.min(SMAX, q.s, fit);
+      return { ...q, s: s < 1.12 ? 1 : s };
+    });
+    // Railway's timing (railway.com 2026-12-06: a 424 ms push that decelerates, a held beat of ~1.1 s, a ~500 ms return), without its overshoot
+    function camAt(t) {
+      for (const q of SHOTS) {
+        if (t < q.in[0] || t >= q.out[1]) continue;
+        const p = E.out(clamp((t - q.in[0]) / (q.in[1] - q.in[0]))) * (1 - E.io(clamp((t - q.out[0]) / (q.out[1] - q.out[0]))));
+        const s = 1 + (q.s - 1) * p, b = q.box, fx_ = b.x + b.w / 2, fy_ = b.y + b.h / 2;
+        // the subject's centre goes toward the frame's centre as the camera comes in; then the frame is clamped to the world
+        const cx = lerp(fx_, VW / 2, p), cy = lerp(fy_, (ph ? FOOT : VH) / 2, p);
+        const tx = clamp(cx - s * fx_, VW - s * VW, 0), ty = clamp(cy - s * fy_, VH - s * VH, 0);
+        return { s, tx, ty, p, q };
+      }
+      return null;
+    }
+    const holeD = (b, pad = 10, r = 12) => {
+      const x = b.x - pad, y = b.y - pad, w_ = b.w + 2 * pad, h = b.h + 2 * pad;
+      return `M-10 -10H${VW + 10}V${VH + 10}H-10Z M${x + r} ${y}H${x + w_ - r}A${r} ${r} 0 0 1 ${x + w_} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w_ - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+    };
+    SHOTS.forEach((q) => { q.d = holeD(q.box); });
+    // the rewind's amber wash: one wide band crosses the whole frame right to left (27.95 .. 28.7), the direction of going back
+    const wash = sweep(world, { x: 0, y: 0, w: VW, h: VH }, 0, 'warn', -1, VW * 0.7);
 
     // =============================================================================================================== render(t)
     return function render(rt) {
@@ -1236,8 +1468,14 @@ FR.def('film5', {
       for (const p of [pDev, pStg, pProd]) {
         let h = 0;
         for (const [, t1, , to] of PK) if (to === p && t >= t1 - 0.05 && t < t1 + 0.6) h = Math.max(h, Math.sin(Math.PI * clamp((t - t1 + 0.05) / 0.65)));
+        if (t >= FRONT.t0 && t < FRONT.t1 + 0.6) {
+          // the pill lights as the front's centre crosses its first mark (dev and staging: their dot; prod: wave 1)
+          let tc = FRONT.t0; const mx = p.marks[0].cx; while (tc < FRONT.t1 && frontX(tc) < mx) tc += 1 / 120;
+          if (t >= tc - 0.05 && t < tc + 0.55) h = Math.max(h, Math.sin(Math.PI * clamp((t - tc + 0.05) / 0.6)));
+        }
         op(p.hit, 0.9 * h);
       }
+      if (t >= FRONT.t0 && t < FRONT.t1) { op(frontB, Math.sin(Math.PI * clamp((t - FRONT.t0) / (FRONT.t1 - FRONT.t0))) ** 0.4); attr(frontB, 'transform', `translate(${frontX(t).toFixed(1)} 0)`); } else op(frontB, 0);
       // the cursor: a view change (in, press at +0.4, away) or the approval (10.15 .. 11.8)
       let cxy = null, co = 0, cs = 1;
       if (tw) {
@@ -1254,6 +1492,11 @@ FR.def('film5', {
         co = w(t, 10.15, 10.3) * (1 - w(t, 11.5, 11.75));
       }
       if (cxy) { tr(curG, cxy[0], cxy[1], cs * CUR_S); op(curG, co); } else op(curG, 0);
+      wash(clamp((t - 27.95) / 0.75));
+      // the camera
+      const cm = camAt(t);
+      if (cm) { tr(world, cm.tx, cm.ty, cm.s); attr(dimL, 'd', cm.q.d); op(dimL, cm.q.dim * cm.p); }
+      else { tr(world, 0, 0, 1); op(dimL, 0); }
     };
   }
 });
