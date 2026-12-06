@@ -23,7 +23,8 @@
    back (~500 ms) to show what it caused; at most 1.45x, the subject kept whole (phone: a full-width subject gets the dim only). Shots and
    effects, one at a time: 5.45-7.05 prod's gate holds 4.46.0; 9.95-12.25 the approval (ripple 11.15, a green light across the row 11.25,
    the last wire 11.6); 12.1-12.9 the wave to prod (a front of light runs dev -> staging -> prod; wave 1 starts deploying as it arrives;
-   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 26.2-27.75 in on Health checks:
+   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 17.0-19.8 in on the
+   smoke test: it runs (17.4, the running-test mark, Running) and passes (19.0), then out as traffic steps up to 50 %; 26.2-27.75 in on Health checks:
    the HighErrorRate row turns Failing and hangs its reason under itself, as the dashboard's HealthChecksCard does; 27.95-29.2 the rewind (an amber light crosses the frame right to left, a light runs
    the pipeline backwards, the version rolls back down at 28.7); Grow is left as Railway's last scene plays it
    (re-watched 2026-12-06): the one steady pull-back while services fade in, no dim, no push, no staged card.
@@ -405,14 +406,17 @@ FR.def('film5', {
       // the header's icon is the pipeline's state mark (the product draws a spinner there)
       const hm = mark(svg, cardG, X0 + 24, PY + HD / 2, { r: 7 });
       cardG.querySelectorAll('path.f4-ic-mu').forEach((n) => n.remove());
-      const cnt = count(cardG, PY, HD, ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'], 'steps', [[0, 0], [17.0, 1], [18.6, 2], [20.4, 3], [22.0, 4], [OK, 5]], true, PX1);
+      const cnt = count(cardG, PY, HD, ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'], 'steps', [[0, 0], [17.0, 1], [19.0, 2], [20.8, 3], [22.0, 4], [OK, 5]], true, PX1);
       const HEV = [[0, 'dep'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']];
       const ch = ph ? 47 + 68 + 92 : 348; attr(card, 'height', ch - 1);
       const S = [['Started', ''], ['Stage 1', '10%'], ['Test', 'smoke-test'], ['Stage 2', '50%'], ['Stage 3', '100%'], ['Check', '']];
-      const SEV = [[[-100, 'ok']], [[0, 'wait'], [15.6, 'dep'], [17.0, 'ok']], [[0, 'wait'], [17.4, 'dep'], [18.6, 'ok']], [[0, 'wait'], [19.0, 'dep'], [20.4, 'ok']], [[0, 'wait'], [20.8, 'dep'], [22.0, 'ok']],
+      const SEV = [[[-100, 'ok']], [[0, 'wait'], [15.6, 'dep'], [17.0, 'ok']], [[0, 'wait'], [17.4, 'pend'], [19.0, 'ok']], [[0, 'wait'], [19.4, 'dep'], [20.8, 'ok']], [[0, 'wait'], [21.2, 'dep'], [22.0, 'ok']],
         [[0, 'wait'], [22.0, 'pend'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']]];
-      const SEGT = [15.6, 17.4, 19.0, 20.8, 22.0];
-      const ACT = [[0, 1], [17.4, 2], [19.0, 3], [20.8, 4], [22.0, 5]];
+      // the smoke test is its own beat (Luka 2026-12-06: "i can barely notice that there was a test that ran"): it runs 17.4 .. 19.0 with the
+      // test step's mark in the dashboard's running-test state (StatusMark checking: the clock hand) and its pane showing only the test row
+      // (DeploymentPipelineCard's testList: name, state word); stages 2 and 3 start 0.4 s later, stage 3 takes the time from its hold
+      const SEGT = [15.6, 17.4, 19.4, 21.2, 22.0];
+      const ACT = [[0, 1], [17.4, 2], [19.4, 3], [21.2, 4], [22.0, 5]];
       const pie = (t) => (t >= D2 ? bar2(t) : bar1(t));
       // (the rewind's light on the pipeline rail: a short amber capsule with a soft tail, above the marks)
       const rewG = el('linearGradient', { id: 'f5-rew', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
@@ -458,13 +462,13 @@ FR.def('film5', {
         const tn = ['Stage 1 · 10%', 'Test · smoke-test', 'Stage 2 · 50%', 'Stage 3 · 100%', 'Final check'].map((s) => T(el('g', {}, cardG), PX, py0 + 40, s, { fs: 16, fw: 600 }).parentNode);
         titleSw = swap(tn, ACT.map(([t, i]) => [t, i - 1]), 7);
       }
-      const stageP = el('g', {}, cardG), checkP = el('g', {}, cardG);
+      const stageP = el('g', {}, cardG), testP = el('g', {}, cardG), checkP = el('g', {}, cardG);
       // stage pane: the traffic on the new build
       {
         const ty = py0 + (ph ? 30 : 82);
         T(stageP, PX, ty, 'Traffic on 4.46.0', { fs: 13, cls: 'mu' });
         const pc = ['0%', '10%', '50%', '100%'].map((s) => T(el('g', {}, stageP), PX + PW, ty, s, { fs: 14, fw: 600, anchor: 'end' }).parentNode);
-        stageP.pcSw = swap(pc, [[0, 0], [15.9, 1], [19.4, 2], [21.2, 3]], 6);
+        stageP.pcSw = swap(pc, [[0, 0], [15.9, 1], [19.8, 2], [21.6, 3]], 6);
         rect(stageP, PX, ty + 12, PW, 6, 'track', 3);
         const c = clipOf(); setR(c.r, { x: PX, y: ty + 12, w: PW, h: 6 }, 3);
         stageP.bf = rect(el('g', { 'clip-path': c.url }, stageP), PX, ty + 12, PW, 6, 'fill-act');
@@ -476,13 +480,20 @@ FR.def('film5', {
           for (const p_ of stageP.pt) { const q = (((p_.ph + t * v) % 1) + 1) % 1, x = PX + q * PW; attr(p_.n, 'cx', x.toFixed(1)); attr(p_.n, 'class', x < PX + PW * share ? 'f5-pt-on' : 'f5-pt'); }
         };
         {
-          const sy = ty + (ph ? 46 : 52);
-          T(stageP, PX, sy, 'smoke-test', { fs: 13, cls: 'mu' });
-          const sw = ['Waiting', 'Running', 'Passed'].map((s, j) => T(el('g', {}, stageP), PX + PW, sy, s, { fs: 13, fw: 500, cls: ['sb', 'actf', 'okf'][j], anchor: 'end' }).parentNode);
-          stageP.smSw = swap(sw, [[0, 0], [17.4, 1], [18.6, 2]], 6);
+          // the tests that let traffic reach a stage hang under that stage (the dashboard draws smoke-test under Stage 2, from Stage 2 on)
+          const sy = ty + (ph ? 46 : 52), smG = el('g', {}, stageP); stageP.smG = smG;
+          T(smG, PX, sy, 'smoke-test', { fs: 13, cls: 'mu' });
+          T(smG, PX + PW, sy, 'Passed', { fs: 13, fw: 500, cls: 'okf', anchor: 'end' });
         }
+        // the Test step's own pane: the test list alone (smoke-test, its state word: Pending, Running, Passed)
+        {
+          T(testP, PX, ty, 'smoke-test', { fs: 13, cls: 'mu' });
+          const sw = ['Pending', 'Running', 'Passed'].map((s, j) => T(el('g', {}, testP), PX + PW, ty, s, { fs: 13, fw: 500, cls: ['progf', 'actf', 'okf'][j], anchor: 'end' }).parentNode);
+          testP.sw = swap(sw, [[0, 0], [17.4, 1], [19.0, 2]], 6);
+        }
+        g.testBox = ph ? { x: X0, y: PY, w: CW, h: HD + 68 + 40 } : { x: X0, y: PY, w: PX1 - X0, h: HD + 3 * RH };
       }
-      const traffic = (t) => (t < 15.6 ? 0 : t < 19.0 ? 0.1 * E.out(clamp((t - 15.6) / 0.6)) : t < 20.8 ? 0.1 + 0.4 * E.out(clamp((t - 19.0) / 0.8)) : 0.5 + 0.5 * E.out(clamp((t - 20.8) / 0.8)));
+      const traffic = (t) => (t < 15.6 ? 0 : t < 19.4 ? 0.1 * E.out(clamp((t - 15.6) / 0.6)) : t < 21.2 ? 0.1 + 0.4 * E.out(clamp((t - 19.4) / 0.8)) : 0.5 + 0.5 * E.out(clamp((t - 21.2) / 0.8)));
       // check pane: Check timer (mark + timer) and its bar, then Health checks
       const ROW = ph ? 40 : 48;
       const cky = py0 + (ph ? 22 : 74);
@@ -639,11 +650,16 @@ FR.def('film5', {
           accents.forEach((n, j) => { tr(n, 0, yy); op(n, j === ci ? 1 : 0); });
           titleSw(t);
         } else tr(selR, lerp(steps[a.prev].cx, steps[a.cur].cx, sp) - 26, 0);
-        // the panes swap when Check becomes the active step
-        const inCheck = a.cur === 5, sa = a.cur === 5 ? a.age : 9;
-        if (inCheck) { op(checkP, E.out(clamp((sa - 0.12) / 0.24))); tr(checkP, 0, 10 * (1 - spring(clamp((sa - 0.12) / 0.45)))); op(stageP, sa < 0.18 ? 1 - E.in(sa / 0.18) : 0); tr(stageP, 0, -8 * E.in(clamp(sa / 0.18))); }
-        else { op(checkP, 0); op(stageP, 1); tr(stageP, 0, 0); }
-        stageP.pcSw(t); if (stageP.smSw) stageP.smSw(t);
+        // the panes swap when the active step changes kind (stage, test, check): the old one leaves up (0.18 s), the new one rises in
+        const paneOf = (i) => (i === 5 ? checkP : i === 2 ? testP : stageP), pNew = paneOf(a.cur), pOld = paneOf(a.prev), sa = a.age;
+        for (const pn of [stageP, testP, checkP]) {
+          if (pn === pNew && (pOld === pNew || sa >= 0.6)) { op(pn, 1); tr(pn, 0, 0); }
+          else if (pn === pNew) { op(pn, E.out(clamp((sa - 0.12) / 0.24))); tr(pn, 0, 10 * (1 - spring(clamp((sa - 0.12) / 0.45)))); }
+          else if (pn === pOld && sa < 0.18) { op(pn, 1 - E.in(sa / 0.18)); tr(pn, 0, -8 * E.in(clamp(sa / 0.18))); }
+          else op(pn, 0);
+        }
+        op(stageP.smG, a.cur >= 3 ? 1 : 0);
+        stageP.pcSw(t); testP.sw(t);
         attr(stageP.bf, 'width', (PW * traffic(t)).toFixed(2)); if (t >= 15.0 && t < 24.5) stageP.ptR(t, traffic(t));
         // the check pane (the rollback clip)
         const cs = at(SEV[5], t);
@@ -1307,6 +1323,8 @@ FR.def('film5', {
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
       // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
+      // Canary: in on the smoke test as it starts (17.4); it runs, passes (19.0, the mark lands); out as traffic steps up to 50 % (19.4)
+      { box: vOver.panel.testBox, in: [17.0, 17.4], out: [19.35, 19.8], s: 1.4, dim: 0.6 },
       { box: vOver.panel.failBox, in: [26.2, 26.65], out: [27.25, 27.75], s: ph ? 1.25 : 1.45, dim: 0.6 }
     ].map((q) => {
       // the subject stays whole: the scale never exceeds what fits it (96 % of the width, 90 % of the page height); a push under 1.12
