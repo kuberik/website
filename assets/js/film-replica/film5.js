@@ -63,6 +63,14 @@ FR.def('film5', {
     const clipOf = () => { const id = `f4c${cid++}`; const r = el('rect', {}, el('clipPath', { id }, defs)); return { url: `url(#${id})`, r }; };
     const setR = (r, b, rx = 0) => { attr(r, 'x', b.x.toFixed(2)); attr(r, 'y', b.y.toFixed(2)); attr(r, 'width', Math.max(0, b.w).toFixed(2)); attr(r, 'height', Math.max(0, b.h).toFixed(2)); attr(r, 'rx', rx.toFixed(2)); };
     const lerpR = (a, b, p) => ({ x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), w: lerp(a.w, b.w, p), h: lerp(a.h, b.h, p) });
+    // a page grows from its source to its box on a spring, but its edges stop at the box: past it, the spring's ~3 % overshoot pushed the
+    // page's edge over the top bar's hairline and the frame's edge and pulled it back ("everything moves a bit and springs back", Luka
+    // 2026-12-06, seen on the phone as Grow starts)
+    const growR = (a, b, p) => {
+      const e = (u, v) => { const q = lerp(u, v, p); return v >= u ? Math.min(q, v) : Math.max(q, v); };   // each edge stops where it is going
+      const x0 = e(a.x, b.x), y0 = e(a.y, b.y), x1 = e(a.x + a.w, b.x + b.w), y1 = e(a.y + a.h, b.y + b.h);
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    };
     const pat = el('pattern', { id: 'f4-dots', width: 16, height: 16, patternUnits: 'userSpaceOnUse' }, defs);
     el('circle', { cx: 2, cy: 2, r: 0.9, class: 'dot' }, pat);
     const icon = (p, k, x, y, s = 16, cls = 'f4-ic') => el('path', { d: F5I[k], class: cls, transform: `translate(${x} ${y}) scale(${(s / 24).toFixed(4)})` }, p);
@@ -1145,6 +1153,10 @@ FR.def('film5', {
     ];
     const VEV = [[-100, TR.length - 1], ...TR.map((r, i) => [r.tc + 0.5, i])];
     const GROW = 0.34;
+    // the grow's progress: the spring up to the moment it first reaches 1, then 1 (its overshoot and the dip after it made the page's edges
+    // move back against their motion as a page arrived; growR also stops each edge at its box)
+    const G1 = (() => { let x = 0; while (x < 1 && spring(x) < 1) x += 1 / 2000; return x; })();
+    const growP = (age) => { const x = clamp(age / GROW); return x >= G1 ? 1 : spring(x); };
     const navY = (i) => 112 + i * 38;
 
     // packets (root coordinates)
@@ -1155,7 +1167,7 @@ FR.def('film5', {
     return function render(rt) {
       const t = rt > L - WRAP ? rt - L : rt;   // the story clock (film4's times; the last WRAP seconds are the next loop's pre-roll)
       const s = at(VEV, t), cur = TR[s.cur], prv = TR[s.prev], age = s.age;
-      const gp = spring(clamp(age / GROW));
+      const gp = growP(age);
       for (const v of VIEWS) {
         if (v === cur.v) {
           // a tab switch (the panel grows from the pressed tab to the panel under the tab row): the new view's tab row shows from the first
@@ -1163,15 +1175,15 @@ FR.def('film5', {
           // tab, so the new underline showed, then its top moved below the tab row and the old underline came back, then the clip snapped to
           // the page and the new one returned: Overview -> Progress -> Overview -> Progress in 0.35 s
           const tab = cur.to === PANELR && age < GROW + 0.02 && !cur.fade;
-          if (tab) { const b = lerpR(cur.src, cur.to(), gp), y = Math.min(b.y, PANEL.y); setR(v.c.r, { x: b.x, y, w: b.w, h: b.y + b.h - y }, lerp(8, 0, clamp(gp))); setR(v.c.r2, { x: PAGE.x, y: PAGE.y, w: PAGE.w, h: PANEL.y - PAGE.y }, 0); }
-          else { setR(v.c.r2, { x: 0, y: 0, w: 0, h: 0 }, 0); if (age < GROW + 0.02 && !cur.fade) setR(v.c.r, lerpR(cur.src, cur.to(), gp), lerp(8, 0, clamp(gp))); else setR(v.c.r, PAGE, 0); }
+          if (tab) { const b = growR(cur.src, cur.to(), gp), y = Math.min(b.y, PANEL.y); setR(v.c.r, { x: b.x, y, w: b.w, h: b.y + b.h - y }, lerp(8, 0, clamp(gp))); setR(v.c.r2, { x: PAGE.x, y: PAGE.y, w: PAGE.w, h: PANEL.y - PAGE.y }, 0); }
+          else { setR(v.c.r2, { x: 0, y: 0, w: 0, h: 0 }, 0); if (age < GROW + 0.02 && !cur.fade) setR(v.c.r, growR(cur.src, cur.to(), gp), lerp(8, 0, clamp(gp))); else setR(v.c.r, PAGE, 0); }
           op(v.g, cur.fade ? E.out(clamp(age / WRAP)) : 1); if (pagesL.lastChild !== v.g) pagesL.appendChild(v.g);
           v.ch.render(t); v.panel.render(t);
         } else if (v === prv.v && age < GROW + 0.02 && !cur.fade) { setR(v.c.r, PAGE, 0); op(v.g, 1); v.ch.render(t); v.panel.render(t); }
         else op(v.g, 0);
       }
       // the sheet's edge and the press tint
-      if (age >= 0 && age < GROW + 0.1 && !cur.fade) { const b = lerpR(cur.src, cur.to(), gp); setR(sheet, b, lerp(8, 0, clamp(gp))); op(sheet, 0.9 * (1 - clamp(age / (GROW + 0.1)))); } else op(sheet, 0);
+      if (age >= 0 && age < GROW + 0.1 && !cur.fade) { const b = growR(cur.src, cur.to(), gp); setR(sheet, b, lerp(8, 0, clamp(gp))); op(sheet, 0.9 * (1 - clamp(age / (GROW + 0.1)))); } else op(sheet, 0);
       const tw = TR.find((r) => !r.np && t >= r.tc && t < r.tc + 1.15);
       if (tw) {
         const a = t - tw.tc, b = tw.src;
