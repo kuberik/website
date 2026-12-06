@@ -996,6 +996,8 @@ FR.def('film5', {
     // kind: 'app' | 'ro' (film4's pages, with their tabs and title row) | 'env' | 'dep' (whole pages, no tabs). Only app and ro show the strip.
     function view(kind, active, panelFn) {
       const c = clipOf(); const g = el('g', { 'clip-path': c.url }, pagesL);
+      // (a second rect in the same clip: the tab row, shown from the press on when a tab switch grows the panel under it; see render)
+      c.r2 = el('rect', { width: 0, height: 0 }, c.r.parentNode);
       rect(g, PAGE.x, PAGE.y, PAGE.w, PAGE.h, 'ground');
       const ch = kind === 'ro' || kind === 'app' ? chrome(g, kind, active) : kind === 'env' ? chrome(g, 'app', 1) : { render: () => {} };
       const panel = panelFn(g);
@@ -1150,8 +1152,13 @@ FR.def('film5', {
       const gp = spring(clamp(age / GROW));
       for (const v of VIEWS) {
         if (v === cur.v) {
-          if (age < GROW + 0.02 && !cur.fade) setR(v.c.r, lerpR(cur.src, cur.to(), gp), lerp(8, 0, clamp(gp)));
-          else setR(v.c.r, PAGE, 0);
+          // a tab switch (the panel grows from the pressed tab to the panel under the tab row): the new view's tab row shows from the first
+          // frame of the grow, and the growing rect never uncovers the band between them. Before (bug, live 2026-12-06): the rect started on the
+          // tab, so the new underline showed, then its top moved below the tab row and the old underline came back, then the clip snapped to
+          // the page and the new one returned: Overview -> Progress -> Overview -> Progress in 0.35 s
+          const tab = cur.to === PANELR && age < GROW + 0.02 && !cur.fade;
+          if (tab) { const b = lerpR(cur.src, cur.to(), gp), y = Math.min(b.y, PANEL.y); setR(v.c.r, { x: b.x, y, w: b.w, h: b.y + b.h - y }, lerp(8, 0, clamp(gp))); setR(v.c.r2, { x: PAGE.x, y: PAGE.y, w: PAGE.w, h: PANEL.y - PAGE.y }, 0); }
+          else { setR(v.c.r2, { x: 0, y: 0, w: 0, h: 0 }, 0); if (age < GROW + 0.02 && !cur.fade) setR(v.c.r, lerpR(cur.src, cur.to(), gp), lerp(8, 0, clamp(gp))); else setR(v.c.r, PAGE, 0); }
           op(v.g, cur.fade ? E.out(clamp(age / WRAP)) : 1); if (pagesL.lastChild !== v.g) pagesL.appendChild(v.g);
           v.ch.render(t); v.panel.render(t);
         } else if (v === prv.v && age < GROW + 0.02 && !cur.fade) { setR(v.c.r, PAGE, 0); op(v.g, 1); v.ch.render(t); v.panel.render(t); }
