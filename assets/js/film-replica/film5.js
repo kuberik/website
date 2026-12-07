@@ -23,8 +23,8 @@
    back (~500 ms) to show what it caused; at most 1.45x, the subject kept whole (phone: a full-width subject gets the dim only). Shots and
    effects, one at a time: 5.45-7.05 prod's gate holds 4.46.0; 9.95-12.25 the approval (ripple 11.15, a green light across the row 11.25,
    the last wire 11.6); 12.1-12.9 the wave to prod (a front of light runs dev -> staging -> prod; wave 1 starts deploying as it arrives;
-   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 17.0-19.85 a gentle
-   push-in (1.1, no dim) on the canary stage: the smoke test runs (17.4, the running-test mark, Running) and passes (19.0), out as
+   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 17.0-19.85 a push-in
+   (1.4; phone: the card's full width, 1.09; no dim) on the canary stage, the pipeline card's Stage 1 and its Test step: the smoke test runs (17.4, the running-test mark, Running) and passes (19.0), out as
    traffic steps up to 50 %; 26.2-27.75 in on Health checks:
    the HighErrorRate row turns Failing and hangs its reason under itself, as the dashboard's HealthChecksCard does; 27.95-29.2 the rewind (an amber light crosses the frame right to left, a light runs
    the pipeline backwards, the version rolls back down at 28.7); Grow is left as Railway's last scene plays it
@@ -1394,9 +1394,11 @@ FR.def('film5', {
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
       // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
-      // Canary: one gentle push-in on the canary stage as a unit (the pipeline with Stage 1 · 10 % and the smoke test, and Health checks;
-      // Luka 2026-12-06: "zoom to smoke test only is a bit weird"), no dim; it holds while the test runs and passes, out as traffic steps to 50 %
-      { box: vOver.panel.canaryBox, in: [17.0, 17.45], out: [19.35, 19.85], s: ph ? 1.06 : 1.1, minS: 1.04, fitW: 0.995, dim: 0 },
+      // Canary: a push-in on the canary stage, the pipeline card's head, Stage 1 · 10 % and its Test step with the step's pane (smoke-test:
+      // Running, Passed), no dim; it holds while the test runs and passes, out as traffic steps to 50 %. Luka 2026-12-07: "zoom to canary is
+      // weird. it barely zooms in at all" (it was 1.1 on the pipeline and Health checks together): the same strength as the other moments
+      // (1.4). The phone's card already spans the frame bar its gutters, so there it fills the frame's width (1.09) and stays whole
+      { box: vOver.panel.testBox, in: [17.0, 17.45], out: [19.35, 19.85], s: ph ? 1.5 : 1.4, minS: 1.05, fitW: ph ? 0.995 : 0.96, dim: 0 },
       { box: vOver.panel.failBox, in: [26.2, 26.65], out: [27.25, 27.75], s: ph ? 1.25 : 1.45, dim: 0.6 }
     ].map((q) => {
       // the subject stays whole: the scale never exceeds what fits it (96 % of the width, 90 % of the page height); a push under 1.12
