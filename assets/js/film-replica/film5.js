@@ -868,8 +868,10 @@ FR.def('film5', {
         const x = clamp((t - DT.z0) / (ZE - DT.z0)), q = x * x * (3 - 2 * x);
         const drift = 1 - 0.04 * clamp((t - ZE) / (DT.out0 - ZE)), exit = lerp(1, (S1 - 0.1) / S1, E.in(clamp((t - DT.out0) / (DT.out1 - DT.out0))));
         // the centre glides from the opening group's to the map's, but never so far that the opening group leaves the frame (the phone
-        // pans across while it is still close in; unclamped, cart-service slid out at the left edge)
-        const sc = lerp(S0, S1, q), hw = (B.w / 2 - 14) / sc, hh = (B.h / 2 - 14) / sc, cl = (v, a, b) => (a <= b ? Math.min(Math.max(v, a), b) : v);
+        // pans across while it is still close in; unclamped, cart-service slid out at the left edge). While the group is wider (taller)
+        // than the frame the window is empty and the centre holds the group's middle: before (bug, iPhone 2026-12-07) it followed the glide
+        // there, and the moment the window opened it snapped to the window's edge, so the whole map jumped 2.6 px at 390 as the pull-back began
+        const sc = lerp(S0, S1, q), hw = (B.w / 2 - 14) / sc, hh = (B.h / 2 - 14) / sc, cl = (v, a, b) => (a <= b ? Math.min(Math.max(v, a), b) : (a + b) / 2);
         const f = [cl(lerp(F0[0], F1[0], q), fb.x1 - hw, fb.x0 + hw), cl(lerp(F0[1], F1[1], q), fb.y1 - hh, fb.y0 + hh)];
         return { s: sc * (t > ZE ? drift * exit : 1), f };
       };
@@ -919,7 +921,6 @@ FR.def('film5', {
         n.mS = st.m; n.wSw = n.words ? swap(n.words, st.w, 6) : null; n.vSw = n.vers.length > 1 ? swap(n.vers, st.v, 7) : null;
         if (!n.vSw) op(n.vers[0], 1);
       }
-      const popS = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-5 * p) * Math.cos(9 * p));
       const settledOk = (s) => (s.cur === 'ok' && s.prev === 'ok' ? 100 : s.age);
       g.render = (t) => {
         // the chapter's own clock: before it (the loop's other chapters) the map holds its end state
@@ -932,9 +933,10 @@ FR.def('film5', {
           const n = nodes[id], b = born[id];
           if (b < 0) { op(n.g, 1); tr(n.g, 0, 0); }
           else {
-            // a service lands (grow-c: a quiet place-in): it fades in over 150 ms and settles from 0.94 with a ~1 % spring overshoot over
-            // ~270 ms, no glow; its wires draw in after it has settled
-            const a = tt - b; op(n.g, E.out(clamp(a / 0.15))); const k = 0.94 + 0.06 * popS(a / 0.3); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k);
+            // a service lands (grow-c: a quiet place-in): it fades in over 150 ms and settles from 0.94 to its size over 270 ms, no glow;
+            // its wires draw in after it has settled. It eases in and stops at its size: the ~1 % spring overshoot it had moved the card's
+            // edges ~1 px back against their motion as it landed (iPhone 2026-12-07, the jitter as each service arrives)
+            const a = tt - b; op(n.g, E.out(clamp(a / 0.15))); const k = 0.94 + 0.06 * E.out(clamp(a / 0.27)); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k);
             op(n.glow, 0);
           }
           const s = at(n.mS, tt);
