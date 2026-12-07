@@ -23,9 +23,10 @@
    back (~500 ms) to show what it caused; at most 1.45x, the subject kept whole (phone: a full-width subject gets the dim only). Shots and
    effects, one at a time: 5.45-7.05 prod's gate holds 4.46.0; 9.95-12.25 the approval (ripple 11.15, a green light across the row 11.25,
    the last wire 11.6); 12.1-12.9 the wave to prod (a front of light runs dev -> staging -> prod; wave 1 starts deploying as it arrives;
-   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; 17.0-19.85 a push-in
-   (1.5, framed to the pipeline card; phone: none; no dim) on the canary stage, the pipeline card's Stage 1 and its Test step: the smoke test runs (17.4, the running-test mark, Running) and passes (19.0), out as
-   traffic steps up to 50 %; 26.2-27.75 in on Health checks:
+   the page version rolls 4.45.0 -> 4.46.0, an odometer); 15-24 requests ride the canary's traffic bar; the page lands and holds
+   at 1x (15.84 .. 16.35); 16.35-20.55 a push-in (1.5, framed to the pipeline card; phone: none, same beats; no dim) that starts as traffic
+   shifts to 10 % and lands with it (17.55), holds on 10 %, then the Test step: the smoke test runs (18.05, the running-test mark, Running)
+   and passes (19.65); out as traffic steps up to 50 % (20.05); 26.2-27.75 in on Health checks:
    the HighErrorRate row turns Failing and hangs its reason under itself, as the dashboard's HealthChecksCard does; 27.95-29.2 the rewind (an amber light crosses the frame right to left, a light runs
    the pipeline backwards, the version rolls back down at 28.7); Grow is left as Railway's last scene plays it
    (re-watched 2026-12-06): the one steady pull-back while services fade in, no dim, no push, no staged card.
@@ -63,9 +64,9 @@ FR.def('film5', {
     const bar1 = (t) => clamp((t - D1) / 5.0), bar2 = (t) => clamp((t - D2) / (OK - D2));
     // Environments: 4.46.0 lands on Builds (0.8); the Progress tab is pressed (2.0, grows 2.1); the release drops into dev, deploys (2.85)
     // and goes healthy (3.75); on to staging (4.5, 5.4); on to prod's gate (5.6 .. 6.1), which holds; the gate is pressed at 7.4
-    // (?open=new: the Progress tab and the path run 0.5 s later, so the NEW beat holds ~0.65 s at the push's peak before the pull-back;
-    // ?open=pr: 0.8 s later, the extra 0.3 s taken from the quiet hold at prod's gate before it is pressed, 0.8 -> 0.5 s)
-    const OD = OPEN_PR ? 0.8 : OPEN_NEW ? 0.5 : 0, REL = OPEN_PR ? 1.45 : 0.8, PROG = 1.6 + OD, ENV_T = { dev: [2.85 + OD, 3.75 + OD], stg: [4.5 + OD, 5.4 + OD], pk: [[2.45 + OD, 2.85 + OD], [3.95 + OD, 4.5 + OD], [5.6 + OD, 6.1 + OD]] };
+    // (?open=new and ?open=pr: the Progress tab and the path run 0.8 s later, so the release push holds ~0.8 s at full zoom before the
+    // pull-back; the extra 0.3 s is taken from the quiet hold at prod's gate before it is pressed, 0.8 -> 0.5 s)
+    const OD = OPEN_NEW ? 0.8 : 0, REL = OPEN_PR ? 1.45 : 0.8, PROG = 1.6 + OD, ENV_T = { dev: [2.85 + OD, 3.75 + OD], stg: [4.5 + OD, 5.4 + OD], pk: [[2.45 + OD, 2.85 + OD], [3.95 + OD, 4.5 + OD], [5.6 + OD, 6.1 + OD]] };
 
     // ---- geometry (units = real CSS px of the app)
     const [VW, VH] = ph ? [358, 790] : [1440, 880];   // phone 790: the shipping Banner (150 tall at 390) must fit above the tab bar
@@ -421,17 +422,22 @@ FR.def('film5', {
       // the header's icon is the pipeline's state mark (the product draws a spinner there)
       const hm = mark(svg, cardG, X0 + 24, PY + HD / 2, { r: 7 });
       cardG.querySelectorAll('path.f4-ic-mu').forEach((n) => n.remove());
-      const cnt = count(cardG, PY, HD, ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'], 'steps', [[0, 0], [17.0, 1], [19.0, 2], [20.8, 3], [22.0, 4], [OK, 5]], true, PX1);
+      const cnt = count(cardG, PY, HD, ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'], 'steps', [[0, 0], [17.65, 1], [19.65, 2], [21.25, 3], [22.35, 4], [OK, 5]], true, PX1);
       const HEV = [[0, 'dep'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']];
       const ch = ph ? 47 + 68 + 92 : 348; attr(card, 'height', ch - 1);
       const S = [['Started', ''], ['Stage 1', '10%'], ['Test', 'smoke-test'], ['Stage 2', '50%'], ['Stage 3', '100%'], ['Check', '']];
-      const SEV = [[[-100, 'ok']], [[0, 'wait'], [15.6, 'dep'], [17.0, 'ok']], [[0, 'wait'], [17.4, 'pend'], [19.0, 'ok']], [[0, 'wait'], [19.4, 'dep'], [20.8, 'ok']], [[0, 'wait'], [21.2, 'dep'], [22.0, 'ok']],
-        [[0, 'wait'], [22.0, 'pend'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']]];
-      // the smoke test is its own beat (Luka 2026-12-06: "i can barely notice that there was a test that ran"): it runs 17.4 .. 19.0 with the
+      const SEV = [[[-100, 'ok']], [[0, 'wait'], [16.35, 'dep'], [17.65, 'ok']], [[0, 'wait'], [18.05, 'pend'], [19.65, 'ok']], [[0, 'wait'], [20.05, 'dep'], [21.25, 'ok']], [[0, 'wait'], [21.55, 'dep'], [22.35, 'ok']],
+        [[0, 'wait'], [22.35, 'pend'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']]];
+      // the smoke test is its own beat (Luka 2026-12-06: "i can barely notice that there was a test that ran"): it runs 18.05 .. 19.65 with the
       // test step's mark in the dashboard's running-test state (StatusMark checking: the clock hand) and its pane showing only the test row
       // (DeploymentPipelineCard's testList: name, state word); stages 2 and 3 start 0.4 s later, stage 3 takes the time from its hold
-      const SEGT = [15.6, 17.4, 19.4, 21.2, 22.0];
-      const ACT = [[0, 1], [17.4, 2], [19.4, 3], [21.2, 4], [22.0, 5]];
+      // the canary's beats (Luka 2026-12-07: "on zoom, we're at 10% canary and then it changes immediately to test"), each camera move tied to
+      // the event that motivates it: the page lands (15.84) and holds at 1x 0.5 s; traffic starts shifting to 10 % (16.35) as the push-in
+      // starts, a 1.2 s dolly that reaches full zoom as 10 % lands (17.55); 10 % holds at full zoom (Stage 1 done 17.65); the Test step
+      // starts (18.05): smoke-test Running, Passed 19.65 (1.6 s, as before); traffic steps to 50 % (20.05) as the pull-back starts. The
+      // 0.65 s this adds comes from Check's quiet wait before its timer (22.0 -> 22.35) and Stage 2's 1.4 s run (now 1.2 s)
+      const SEGT = [16.35, 18.05, 20.05, 21.55, 22.35];
+      const ACT = [[0, 1], [18.05, 2], [20.05, 3], [21.55, 4], [22.35, 5]];
       const pie = (t) => (t >= D2 ? bar2(t) : bar1(t));
       // (the rewind's light on the pipeline rail: a short amber capsule with a soft tail, above the marks)
       const rewG = el('linearGradient', { id: 'f5-rew', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
@@ -483,7 +489,7 @@ FR.def('film5', {
         const ty = py0 + (ph ? 30 : 82);
         T(stageP, PX, ty, 'Traffic on 4.46.0', { fs: 13, cls: 'mu' });
         const pc = ['0%', '10%', '50%', '100%'].map((s) => T(el('g', {}, stageP), PX + PW, ty, s, { fs: 14, fw: 600, anchor: 'end' }).parentNode);
-        stageP.pcSw = swap(pc, [[0, 0], [15.9, 1], [19.8, 2], [21.6, 3]], 6);
+        stageP.pcSw = swap(pc, [[0, 0], [17.3, 1], [20.45, 2], [21.95, 3]], 6);
         rect(stageP, PX, ty + 12, PW, 6, 'track', 3);
         const c = clipOf(); setR(c.r, { x: PX, y: ty + 12, w: PW, h: 6 }, 3);
         stageP.bf = rect(el('g', { 'clip-path': c.url }, stageP), PX, ty + 12, PW, 6, 'fill-act');
@@ -504,11 +510,11 @@ FR.def('film5', {
         {
           T(testP, PX, ty, 'smoke-test', { fs: 13, cls: 'mu' });
           const sw = ['Pending', 'Running', 'Passed'].map((s, j) => T(el('g', {}, testP), PX + PW, ty, s, { fs: 13, fw: 500, cls: ['progf', 'actf', 'okf'][j], anchor: 'end' }).parentNode);
-          testP.sw = swap(sw, [[0, 0], [17.4, 1], [19.0, 2]], 6);
+          testP.sw = swap(sw, [[0, 0], [18.05, 1], [19.65, 2]], 6);
         }
         g.testBox = ph ? { x: X0, y: PY, w: CW, h: HD + 68 + 40 } : { x: X0, y: PY, w: PX1 - X0, h: HD + 3 * RH };
       }
-      const traffic = (t) => (t < 15.6 ? 0 : t < 19.4 ? 0.1 * E.out(clamp((t - 15.6) / 0.6)) : t < 21.2 ? 0.1 + 0.4 * E.out(clamp((t - 19.4) / 0.8)) : 0.5 + 0.5 * E.out(clamp((t - 21.2) / 0.8)));
+      const traffic = (t) => (t < 16.35 ? 0 : t < 20.05 ? 0.1 * E.io(clamp((t - 16.35) / 1.2)) : t < 21.55 ? 0.1 + 0.4 * E.out(clamp((t - 20.05) / 0.8)) : 0.5 + 0.5 * E.out(clamp((t - 21.55) / 0.8)));
       // check pane: Check timer (mark + timer) and its bar, then Health checks
       const ROW = ph ? 40 : 48;
       const cky = py0 + (ph ? 22 : 74);
@@ -1385,13 +1391,28 @@ FR.def('film5', {
     // and the path run 0.5 s later in this variant, see OD). Its gate
     // push-in (5.45) is dropped there: the Gates chapter pushes in on that same gate's approval 4 s later, and two push-ins on one gate
     // read as a repeat; the hold still shows at 1x (held mark, amber rings, "Held by a rule")
+    // the release frame (world top-left x, y at full zoom, scale s). Desktop 1.4: the frame is 1029 x 629 of the page from the sidebar's
+    // edge (56) and the gutter under the tab row (104): the whole page title, the env strip and the Builds card top to foot (232 .. 605,
+    // with 4.46.0) with its left edge and a 24 px gutter; the card spans 80 .. 1416, so at any push above 1.04 its right side leaves the
+    // frame: the cut (x 1085) runs through the card's empty right half, past every row's last word (NEW ends ~900) and short of its count.
+    // Phone 1.08: the landing window shows the phone frame to y 747 (the tab bar's foot), so the frame is 331.5 x 692 of the page: from
+    // the top bar's foot (53: the top bar leaves whole) to 744.7 (the tab bar stays whole, its labels end at 737; the cut runs in its
+    // bottom padding), x 14.9 .. 346.4 (the Builds card's own edges, 16 and 342, 1-2 px inside; the Changes label ends at 345.3). The
+    // full-width card caps it: at 1.098 the cuts sit exactly on the card's edges but then cut the tab bar's labels and the Changes label;
+    // above that they cut the card's sides. 1.08 is the phone's real zoom (minS lets it through the wobble floor)
+    const REL_FR = ph ? { x: 14.9, y: 53, s: 1.08, minS: 1.05 } : { x: SBW, y: 104, s: 1.4 };
     const SHOTS = [
       // Environments: 4.46.0 runs the connector out of staging and prod's gate holds it (pk 5.6 .. 6.1, held 6.1)
       // ?open=pr: in on the merged change's row (0.05 .. 0.45); as the App page grows out of it (0.75) the camera hands over to Builds
       // (0.75 .. 1.15, same scale) where the change lands as 4.46.0 with NEW (story 1.45, 1.6); in screen time (this shot runs on the screen clock, see prS): push 0.05 .. 0.45, merge 0.35, hold,
       // the page grows 1.4 and the camera follows it to Builds 1.4 .. 2.0, 4.46.0 lands 2.0, NEW 2.15, hold, out 3.0 .. 3.7 (cursor 3.8)
-      OPEN_PR ? { screen: true, box: vChg.panel.rowBox, box2: vAppO.panel.newBox, in: [0.05, 0.45], pan: [1.4, 2.0], out: [3.0, 3.7], s: 1.45, dim: 0.6 } :
-      OPEN_NEW ? { box: vAppO.panel.newBox, in: [0.2, 0.65], out: [1.65, 2.07], s: 1.45, dim: 0.6 } : { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
+      // ?open=pr / ?open=new (Luka 2026-12-07: "no zoom on new release?", "highlighting just a part of the div looks weird. it cuts things
+      // off"): one real push-in on the Builds card as 4.46.0 slides in at its top, ~0.8 s held at full zoom, then the pull-back; no dim
+      // and no highlight (the row sliding in and its NEW chip carry it), the frame's cuts only on component edges and gutters (REL_FR).
+      // ?open=pr runs on the screen clock: the page grows out of the merged change's row at 1x (1.4), push 1.95 .. 2.4 (4.46.0 lands 2.0,
+      // NEW 2.15), hold, out 3.2 .. 3.7, cursor 3.75. ?open=new (story clock): push 0.75 .. 1.2 (lands 0.8, NEW 1.0), out 1.95 .. 2.4
+      OPEN_PR ? { screen: true, fr: REL_FR, in: [1.95, 2.4], out: [3.2, 3.7], s: REL_FR.s, dim: 0 } :
+      OPEN_NEW ? { fr: REL_FR, in: [0.75, 1.2], out: [1.95, 2.4], s: REL_FR.s, dim: 0 } : { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
       // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
@@ -1402,13 +1423,16 @@ FR.def('film5', {
       // wholly out of frame; at 1.4 a slice of it peeked in, and framing both cards whole is a 1.03 push). The frame's box: the stage's rows
       // high, its right edge 4 px into that gutter. The phone has no push (its card spans the frame, so the most it could take is 1.09, the
       // barely-there zoom): the beat is the test's Running -> Passed flip, held as long as on desktop
-      ph ? { box: vOver.panel.testBox, in: [17.0, 17.45], out: [19.35, 19.85], s: 1, dim: 0 } :
-      { box: (({ x, y, w: bw, h }) => ({ x: x + bw + 4 - VW / SMAX, y, w: VW / SMAX, h }))(vOver.panel.testBox), in: [17.0, 17.45], out: [19.35, 19.85], s: SMAX, fitW: 1, dim: 0 },
+      // (2026-12-07 sequence, see SEGT: in 16.35 .. 17.55 as traffic shifts to 10 %, a slow dolly that eases in and lands with 10 %; held
+      // through 10 % and the smoke test; out 20.05 .. 20.55 as traffic steps to 50 %. The phone keeps the same beats at 1x)
+      ph ? { box: vOver.panel.testBox, in: [16.35, 17.55], out: [20.05, 20.55], s: 1, dim: 0 } :
+      { box: (({ x, y, w: bw, h }) => ({ x: x + bw + 4 - VW / SMAX, y, w: VW / SMAX, h }))(vOver.panel.testBox), in: [16.35, 17.55], out: [20.05, 20.55], s: SMAX, fitW: 1, dim: 0, ein: E.io },
       { box: vOver.panel.failBox, in: [26.2, 26.65], out: [27.25, 27.75], s: ph ? 1.25 : 1.45, dim: 0.6 }
     ].map((q) => {
       // the subject stays whole: the scale never exceeds what fits it (96 % of the width, 90 % of the page height); a push under 1.12
       // reads as a wobble, so there the shot is the dim alone (the phone's full-width cards)
       const fitOf = (b) => Math.min((VW * (q.fitW || 0.96)) / b.w, ((ph ? FOOT : VH) * 0.9) / b.h);
+      if (q.fr) return { ...q, s: q.s < (q.fr.minS || 1.12) ? 1 : Math.min(SMAX, q.s) };
       const fit = Math.min(fitOf(q.box), q.box2 ? fitOf(q.box2) : 9), s = Math.min(SMAX, q.s, fit);
       return { ...q, s: s < (q.minS || 1.12) ? 1 : s };   // (s 1: the shot is the dim alone)
     });
@@ -1417,8 +1441,9 @@ FR.def('film5', {
       for (const q of SHOTS) {
         const t = q.screen ? u : ts;
         if (t < q.in[0] || t >= q.out[1]) continue;
-        const p = E.out(clamp((t - q.in[0]) / (q.in[1] - q.in[0]))) * (1 - E.io(clamp((t - q.out[0]) / (q.out[1] - q.out[0]))));
+        const p = (q.ein || E.out)(clamp((t - q.in[0]) / (q.in[1] - q.in[0]))) * (1 - E.io(clamp((t - q.out[0]) / (q.out[1] - q.out[0]))));
         const b = q.box2 && t >= q.pan[0] ? lerpR(q.box, q.box2, E.io(clamp((t - q.pan[0]) / (q.pan[1] - q.pan[0])))) : q.box;
+        if (q.fr) { const s = 1 + (q.s - 1) * p, k = q.s / (q.s - 1); return { s, tx: k * q.fr.x * (1 - s), ty: k * q.fr.y * (1 - s), p, q, d: '' }; }
         const s = 1 + (q.s - 1) * p, fx_ = b.x + b.w / 2, fy_ = b.y + b.h / 2;
         // the subject's centre goes toward the frame's centre as the camera comes in; then the frame is clamped to the world
         const cx = lerp(fx_, VW / 2, p), cy = lerp(fy_, (ph ? FOOT : VH) / 2, p);
@@ -1431,7 +1456,7 @@ FR.def('film5', {
       const x = b.x - pad, y = b.y - pad, w_ = b.w + 2 * pad, h = b.h + 2 * pad;
       return `M-10 -10H${VW + 10}V${VH + 10}H-10Z M${x + r} ${y}H${x + w_ - r}A${r} ${r} 0 0 1 ${x + w_} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w_ - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
     };
-    SHOTS.forEach((q) => { q.d = holeD(q.box); });
+    SHOTS.forEach((q) => { q.d = q.box ? holeD(q.box) : ''; });
     // the rewind's amber wash: one wide band crosses the whole frame right to left (27.95 .. 28.7), the direction of going back
     const wash = sweep(world, { x: 0, y: 0, w: VW, h: VH }, 0, 'warn', -1, VW * 0.7);
 
