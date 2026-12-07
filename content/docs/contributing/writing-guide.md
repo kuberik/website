@@ -56,7 +56,7 @@ weight: 40
 aliases: ["/docs/guides/service-dependencies/"]
 ```
 
-The one-sentence `description` appears on cards, in search and in link previews. A page without `images` previews with `static/images/og/kuberik.png`; a blog post needs its own 1200 by 630 image:
+The one-sentence `description` appears on cards, in search and in link previews. A page without `images` previews with `static/images/og/kuberik-2026-12-a2.png`; a blog post needs its own 1200 by 630 image:
 
 ```yaml {filename="content/blog/v0.9.0.md"}
 images:
