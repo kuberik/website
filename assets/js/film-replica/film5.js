@@ -864,16 +864,22 @@ FR.def('film5', {
       // the pull-back runs z0 .. ZE (3 s, smoothstep), so the last slots are in view before the last arrival (sp1); after it the camera
       // keeps a gentle drift (4 % over the hold), then the exit takes it to 0.1 below the end scale
       const ZE = DT.z0 + 0.75 * (DT.z1 - DT.z0);
+      // ONE path (Luka on the iPhone 2026-12-07: "it still moves a bit to one side and then starts moving to the other"): the camera's
+      // translation is an affine function of its scale, from the opening framing (S0 on the opening group's centre) to the map's (S1 on its
+      // centre), and the scale only ever falls (smoothstep to ZE, the 4 % drift over the hold, the exit). So every point on the map moves
+      // in one direction per axis from the first frame of the pull-back to the last, and the drift and the exit carry on along the same
+      // line instead of turning to zoom about the map's centre. (Before: the centre glided from one focus to the other while the scale
+      // fell, with a clamp that kept the opening group in frame; a card's screen x is then quadratic in the progress, so the map drifted
+      // one way and turned back, and the clamp first snapped by 2.6 px.) The opening group stays in frame on its own: its edges are affine
+      // in the scale too, and it is in frame at both ends
+      const CX = B.x + B.w / 2, CY = B.y + B.h / 2;
+      const T0 = [CX - S0 * F0[0], CY - S0 * F0[1]], T1 = [CX - S1 * F1[0], CY - S1 * F1[1]];
       const camAt = (t) => {
         const x = clamp((t - DT.z0) / (ZE - DT.z0)), q = x * x * (3 - 2 * x);
         const drift = 1 - 0.04 * clamp((t - ZE) / (DT.out0 - ZE)), exit = lerp(1, (S1 - 0.1) / S1, E.in(clamp((t - DT.out0) / (DT.out1 - DT.out0))));
-        // the centre glides from the opening group's to the map's, but never so far that the opening group leaves the frame (the phone
-        // pans across while it is still close in; unclamped, cart-service slid out at the left edge). While the group is wider (taller)
-        // than the frame the window is empty and the centre holds the group's middle: before (bug, iPhone 2026-12-07) it followed the glide
-        // there, and the moment the window opened it snapped to the window's edge, so the whole map jumped 2.6 px at 390 as the pull-back began
-        const sc = lerp(S0, S1, q), hw = (B.w / 2 - 14) / sc, hh = (B.h / 2 - 14) / sc, cl = (v, a, b) => (a <= b ? Math.min(Math.max(v, a), b) : (a + b) / 2);
-        const f = [cl(lerp(F0[0], F1[0], q), fb.x1 - hw, fb.x0 + hw), cl(lerp(F0[1], F1[1], q), fb.y1 - hh, fb.y0 + hh)];
-        return { s: sc * (t > ZE ? drift * exit : 1), f };
+        const sc = lerp(S0, S1, q) * (t > ZE ? drift * exit : 1), u = S0 === S1 ? q : (sc - S0) / (S1 - S0);
+        const tx = lerp(T0[0], T1[0], u), ty = lerp(T0[1], T1[1], u);
+        return { s: sc, f: [(CX - tx) / sc, (CY - ty) / sc] };
       };
       const toRoot = (c, x, y) => [B.x + B.w / 2 + c.s * (x - c.f[0]), B.y + B.h / 2 + c.s * (y - c.f[1])];
       // ---- the arrivals: the first four are there when the page grows; the rest land one at a time, each in its slot beside a service
