@@ -455,7 +455,7 @@ FR.def('film5', {
       const cnt = count(cardG, PY, HD, ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'], 'steps', [[0, 0], [17.65, 1], [19.65, 2], [21.25, 3], [22.35, 4], [OK, 5]], true, PX1);
       const ch = ph ? 47 + 68 + 92 : 348; attr(card, 'height', ch - 1);
       const S = [['Started', ''], ['Stage 1', '10%'], ['Test', 'smoke-test'], ['Stage 2', '50%'], ['Stage 3', '100%'], ['Check', '']];
-      const SEV = [[[-100, 'ok']], [[0, 'wait'], [16.35, 'dep'], [17.65, 'ok']], [[0, 'wait'], [18.05, 'chk'], [19.65, 'ok']], [[0, 'wait'], [20.05, 'dep'], [21.25, 'ok']], [[0, 'wait'], [21.55, 'dep'], [22.35, 'ok']],
+      const SEV = [[[-100, 'ok']], [[0, 'wait'], [16.35, 'dep'], [17.65, 'ok']], [[0, 'wait'], [18.05, 'dep'], [19.65, 'ok']], [[0, 'wait'], [20.05, 'dep'], [21.25, 'ok']], [[0, 'wait'], [21.55, 'dep'], [22.35, 'ok']],
         [[0, 'wait'], [22.35, 'pend'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']]];
       // the smoke test is its own beat (Luka 2026-12-06: "i can barely notice that there was a test that ran"): it runs 18.05 .. 19.65 with the
       // test step's mark in the dashboard's running-test state (StatusMark checking: the clock hand) and its pane showing only the test row
@@ -468,9 +468,8 @@ FR.def('film5', {
       const SEGT = [16.35, 18.05, 20.05, 21.55, 22.35];
       const ACT = [[0, 1], [18.05, 2], [20.05, 3], [21.55, 4], [22.35, 5]];
       const pie = (t) => (t >= D2 ? bar2(t) : bar1(t));
-      // the running test's pie (feat/running-check-motion: a Test step with a deadline draws StatusMark's pie, elapsed / expected),
-      // filling over the test's run 18.05 .. 19.65 (the film's clock is compressed, so it fills smoothly), then the done mark
-      const testPie = (t) => clamp((t - 18.05) / 1.6);
+      // a running test is blue (Luka 2026-12-07, on feat/running-check-motion): the Test step's mark is StatusMark `deploying`, the
+      // turning arc in the active tone (1.2 s a turn), from 18.05 until it passes (19.65, the done mark); the yellow pie is the bake's only
       // (the rewind's light on the pipeline rail: a short amber capsule with a soft tail, above the marks)
       const rewG = el('linearGradient', { id: 'f5-rew', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
       [[0, 1], [0.35, 0.8], [1, 0]].forEach(([o, a]) => el('stop', { offset: o, class: 'f5-st-warn', 'stop-opacity': a }, rewG));
@@ -542,8 +541,8 @@ FR.def('film5', {
         }
         // the Test step's own pane: the test list alone (smoke-test, its state word: Pending, Running, Passed)
         {
-          // the test row's own 16px mark (feat/running-check-motion): Pending the hollow ring, Running the pie in step with the
-          // step's, Passed the done mark; the name and the word stay as they were
+          // the test row's own 16px mark (feat/running-check-motion): Pending the hollow ring, Running the turning arc in the active
+          // tone in step with the step's, Passed the done mark; the name and the word stay as they were
           testP.m = mark(svg, testP, PX + 8, ty - 4.5);
           T(testP, PX + 28, ty, 'smoke-test', { fs: 13, cls: 'mu' });
           const sw = ['Pending', 'Running', 'Passed'].map((s, j) => T(el('g', {}, testP), PX + PW, ty, s, { fs: 13, fw: 500, cls: ['progf', 'actf', 'okf'][j], anchor: 'end' }).parentNode);
@@ -696,7 +695,7 @@ FR.def('film5', {
         if (t >= OK) { bp = 1; fi = 2; } else if (t >= D2) { bp = bar2(t); fi = 0; }
         else if (t >= A2 + 0.05) { bp = bar1(F) * (1 - E.io(clamp((t - A2 - 0.05) / 0.3))); fi = 1; }
         else if (t >= F) { bp = bar1(F); fi = 1; } else { bp = bar1(t); fi = 0; }
-        steps.forEach((st, i) => { const s = at(st.ev, t); st.m(s.cur, s.age, s.prev, { t, pie: i === 2 ? testPie(t) : bp }); });
+        steps.forEach((st, i) => { const s = at(st.ev, t); st.m(s.cur, s.age, s.prev, { t, pie: bp }); });
         segs.forEach((n, i) => {
           const q = E.out(clamp((t - SEGT[i]) / 0.35));
           if (!ph) attr(n, 'height', Math.max(0, (RH - 20) * q).toFixed(2));
@@ -719,7 +718,7 @@ FR.def('film5', {
         }
         op(stageP.smG, a.cur >= 3 ? 1 : 0);
         stageP.pcSw(t); testP.sw(t);
-        { const s = at(SEV[2], t); testP.m(s.cur, s.age, s.prev, { t, pie: testPie(t) }); stageP.smM('ok', 9, 'ok', { t }); }
+        { const s = at(SEV[2], t); testP.m(s.cur, s.age, s.prev, { t }); stageP.smM('ok', 9, 'ok', { t }); }
         attr(stageP.bf, 'width', (PW * traffic(t)).toFixed(2)); if (t >= 15.0 && t < 24.5) stageP.ptR(t, traffic(t));
         // the check pane (the rollback clip)
         const cs = at(SEV[5], t);
