@@ -144,6 +144,23 @@ FR.def('film5', {
         attr(band, 'transform', `translate(${(x + k * my).toFixed(1)} 0) skewX(-18)`); op(band, Math.sin(Math.PI * q) ** 0.5);
       };
     }
+    // arrive(): the dashboard's live-arrival light (rollout-dashboard app.css .arrive-clip / .arrive-band, feat/running-check-motion):
+    // one band, 120 px wide (64 under 640), skewX(-20deg), transparent -> the active solid at A -> transparent, crossing the row's own
+    // box from left -160 to right + 30 (phone -96 .. + 16) in 650 ms, cubic-bezier(.4, 0, .2, 1), never dimming anything. A: the
+    // product's 26 % raised to 40 % for the film, which is drawn at ~0.78x (1440) and plays once in under a second; render(q), q 0..1
+    function arrive(p, b, A = 0.4) {
+      const id = 'f5-lg-arrive';
+      if (!defs.querySelector('#' + id)) { const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 0 }, defs); [[0, 0], [0.5, A], [1, 0]].forEach(([o, a]) => el('stop', { offset: o, class: 'f5-st-act', 'stop-opacity': a }, lg)); }
+      const c = clipOf(); setR(c.r, b, 0);
+      const cg = el('g', { 'clip-path': c.url }, p);
+      const bw = ph ? 64 : 120, m0 = ph ? -96 : -160, m1 = ph ? 16 : 30, k = Math.tan((20 * Math.PI) / 180), my = b.y + b.h / 2;
+      const band = el('rect', { x: 0, y: b.y - 2, width: bw, height: b.h + 4, fill: `url(#${id})` }, cg); op(band, 0);
+      return (q) => {
+        if (q <= 0 || q >= 1) { op(band, 0); return; }
+        const x = lerp(b.x + m0, b.x + b.w + m1, E.io(q));
+        attr(band, 'transform', `translate(${(x + k * my).toFixed(1)} 0) skewX(-20)`); op(band, 1);
+      };
+    }
     // ripple(): one ring that leaves a point and fades (the approver lands); render(age)
     function ripple(p, cx, cy, r0, r1, cls = 'f5-ripple') {
       const c = el('circle', { cx: 0, cy: 0, r: 1, class: cls, 'vector-effect': 'non-scaling-stroke' }, p); op(c, 0);
@@ -309,12 +326,12 @@ FR.def('film5', {
       };
       const BL = [[0, [['b45', all]], 1], [REL, [['b46', []], ['b45', all]]]].map(([t, s, snap]) => [t, { L: lay(s), snap: !!snap }]);
       // the new build's light (Luka 2026-12-07: "animate some effect that entire new row ... to make it more obvious that there's a new
-      // build"): one pass of the film's light band (sweep(), the gate unlock's) across the WHOLE 4.46.0 row, the card's inner edge to
+      // build"): one pass of the dashboard's live-arrival light (arrive(), app.css .arrive-*) across the WHOLE 4.46.0 row, the card's inner edge to
       // edge, nothing dimmed. Active blue, not success green: the build is new and about to travel, nothing has passed yet (green is
       // kept for passed and healthy; the NEW chip is the product's own). It plays once the row has landed and NEW is on, inside the
-      // push-in's hold: ?open=pr 2.45 .. 3.15 on the screen clock (the story freezes there), ?open=new 1.25 .. 1.9, the default 0.95 .. 1.6
-      const NEWLT = OPEN_PR ? [2.45, 3.15] : OPEN_NEW ? [1.25, 1.9] : [0.95, 1.6];
-      const newLight = sweep(items.b46.r, { x: X0 + 1, y: 0, w: CW - 2, h: BR }, 0, 'act', 1, ph ? 64 : 120);
+      // push-in's hold: ?open=pr 2.5 .. 3.15 on the screen clock (the story freezes there), ?open=new 1.25 .. 1.9, the default 0.95 .. 1.6
+      const NEWLT = OPEN_PR ? [2.5, 3.15] : OPEN_NEW ? [1.25, 1.9] : [0.95, 1.6];   // (650 ms, as the product's)
+      const newLight = arrive(items.b46.r, { x: X0 + 1, y: 0, w: CW - 2, h: BR });
       g.from = [X0 + (ph ? 18 : 24), top + BR / 2];  // the newest build's mark (a packet leaves it)
       // ?open=new: the shot's subject, the card's head and the newest build's row as far as its NEW chip (where 4.46.0 lands, REL)
       g.newBox = { x: X0, y: PY, w: items.b46.nwX + items.b46.nw.__w + 16 - X0, h: top + BR - PY };
@@ -433,14 +450,12 @@ FR.def('film5', {
       // (desktop, 440 wide) or under it (phone, one row of mark pills so the pushed stack still ends above the tab bar)
       const HCW = 440, PX1 = ph ? X1 : X1 - 16 - HCW;
       const { c: card, HD } = cardHead(cardG, PY, 'Deployment pipeline', 'clock', X0, PX1);
-      // the header's icon is the pipeline's state mark (the product draws a spinner there)
-      const hm = mark(svg, cardG, X0 + 24, PY + HD / 2, { r: 7 });
-      cardG.querySelectorAll('path.f4-ic-mu').forEach((n) => n.remove());
+      // the header's icon is the product's: a static 16 px clock outline (DeploymentPipelineCard: "State lives in the rollup + step
+      // marks"; the film drew a live state mark there until 2026-12-07)
       const cnt = count(cardG, PY, HD, ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6'], 'steps', [[0, 0], [17.65, 1], [19.65, 2], [21.25, 3], [22.35, 4], [OK, 5]], true, PX1);
-      const HEV = [[0, 'dep'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']];
       const ch = ph ? 47 + 68 + 92 : 348; attr(card, 'height', ch - 1);
       const S = [['Started', ''], ['Stage 1', '10%'], ['Test', 'smoke-test'], ['Stage 2', '50%'], ['Stage 3', '100%'], ['Check', '']];
-      const SEV = [[[-100, 'ok']], [[0, 'wait'], [16.35, 'dep'], [17.65, 'ok']], [[0, 'wait'], [18.05, 'pend'], [19.65, 'ok']], [[0, 'wait'], [20.05, 'dep'], [21.25, 'ok']], [[0, 'wait'], [21.55, 'dep'], [22.35, 'ok']],
+      const SEV = [[[-100, 'ok']], [[0, 'wait'], [16.35, 'dep'], [17.65, 'ok']], [[0, 'wait'], [18.05, 'chk'], [19.65, 'ok']], [[0, 'wait'], [20.05, 'dep'], [21.25, 'ok']], [[0, 'wait'], [21.55, 'dep'], [22.35, 'ok']],
         [[0, 'wait'], [22.35, 'pend'], [D1, 'chk'], [F + 0.08, 'bad'], [A2 + 0.05, 'dep'], [D2, 'chk'], [OK, 'ok']]];
       // the smoke test is its own beat (Luka 2026-12-06: "i can barely notice that there was a test that ran"): it runs 18.05 .. 19.65 with the
       // test step's mark in the dashboard's running-test state (StatusMark checking: the clock hand) and its pane showing only the test row
@@ -453,6 +468,9 @@ FR.def('film5', {
       const SEGT = [16.35, 18.05, 20.05, 21.55, 22.35];
       const ACT = [[0, 1], [18.05, 2], [20.05, 3], [21.55, 4], [22.35, 5]];
       const pie = (t) => (t >= D2 ? bar2(t) : bar1(t));
+      // the running test's pie (feat/running-check-motion: a Test step with a deadline draws StatusMark's pie, elapsed / expected),
+      // filling over the test's run 18.05 .. 19.65 (the film's clock is compressed, so it fills smoothly), then the done mark
+      const testPie = (t) => clamp((t - 18.05) / 1.6);
       // (the rewind's light on the pipeline rail: a short amber capsule with a soft tail, above the marks)
       const rewG = el('linearGradient', { id: 'f5-rew', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
       [[0, 1], [0.35, 0.8], [1, 0]].forEach(([o, a]) => el('stop', { offset: o, class: 'f5-st-warn', 'stop-opacity': a }, rewG));
@@ -517,12 +535,17 @@ FR.def('film5', {
         {
           // the tests that let traffic reach a stage hang under that stage (the dashboard draws smoke-test under Stage 2, from Stage 2 on)
           const sy = ty + (ph ? 46 : 52), smG = el('g', {}, stageP); stageP.smG = smG;
-          T(smG, PX, sy, 'smoke-test', { fs: 13, cls: 'mu' });
+          // (the product's testList row: the test's 16px mark, 12 px, the name; a passed test is the done mark)
+          stageP.smM = mark(svg, smG, PX + 8, sy - 4.5);
+          T(smG, PX + 28, sy, 'smoke-test', { fs: 13, cls: 'mu' });
           T(smG, PX + PW, sy, 'Passed', { fs: 13, fw: 500, cls: 'okf', anchor: 'end' });
         }
         // the Test step's own pane: the test list alone (smoke-test, its state word: Pending, Running, Passed)
         {
-          T(testP, PX, ty, 'smoke-test', { fs: 13, cls: 'mu' });
+          // the test row's own 16px mark (feat/running-check-motion): Pending the hollow ring, Running the pie in step with the
+          // step's, Passed the done mark; the name and the word stay as they were
+          testP.m = mark(svg, testP, PX + 8, ty - 4.5);
+          T(testP, PX + 28, ty, 'smoke-test', { fs: 13, cls: 'mu' });
           const sw = ['Pending', 'Running', 'Passed'].map((s, j) => T(el('g', {}, testP), PX + PW, ty, s, { fs: 13, fw: 500, cls: ['progf', 'actf', 'okf'][j], anchor: 'end' }).parentNode);
           testP.sw = swap(sw, [[0, 0], [18.05, 1], [19.65, 2]], 6);
         }
@@ -673,8 +696,7 @@ FR.def('film5', {
         if (t >= OK) { bp = 1; fi = 2; } else if (t >= D2) { bp = bar2(t); fi = 0; }
         else if (t >= A2 + 0.05) { bp = bar1(F) * (1 - E.io(clamp((t - A2 - 0.05) / 0.3))); fi = 1; }
         else if (t >= F) { bp = bar1(F); fi = 1; } else { bp = bar1(t); fi = 0; }
-        { const s = at(HEV, t); hm(s.cur, s.age, s.prev, { t, pie: bp }); }
-        steps.forEach((st, i) => { const s = at(st.ev, t); st.m(s.cur, s.age, s.prev, { t, pie: bp }); });
+        steps.forEach((st, i) => { const s = at(st.ev, t); st.m(s.cur, s.age, s.prev, { t, pie: i === 2 ? testPie(t) : bp }); });
         segs.forEach((n, i) => {
           const q = E.out(clamp((t - SEGT[i]) / 0.35));
           if (!ph) attr(n, 'height', Math.max(0, (RH - 20) * q).toFixed(2));
@@ -697,6 +719,7 @@ FR.def('film5', {
         }
         op(stageP.smG, a.cur >= 3 ? 1 : 0);
         stageP.pcSw(t); testP.sw(t);
+        { const s = at(SEV[2], t); testP.m(s.cur, s.age, s.prev, { t, pie: testPie(t) }); stageP.smM('ok', 9, 'ok', { t }); }
         attr(stageP.bf, 'width', (PW * traffic(t)).toFixed(2)); if (t >= 15.0 && t < 24.5) stageP.ptR(t, traffic(t));
         // the check pane (the rollback clip)
         const cs = at(SEV[5], t);
