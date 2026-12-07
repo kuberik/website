@@ -53,6 +53,7 @@ FR.def('film5', {
     const at = (evs, t) => K.at(pre(evs), t);
     const swap = (nodes, evs, dy) => K.swap(nodes, pre(evs), dy);
     const { el, E, w } = VG;
+    let SCR = 0;   // the screen clock of the frame being drawn (?open=pr's story freezes twice; a light that must keep moving reads this)
     // a row's slide that settles without coming back: the spring up to the moment it first reaches its place, then still
     const S1 = (() => { let x = 0; while (x < 1 && spring(x) < 1) x += 1 / 2000; return x; })();
     const noBack = (x) => { x = clamp(x); return x >= S1 ? 1 : spring(x); };
@@ -307,6 +308,13 @@ FR.def('film5', {
         return { ys, h: y + 8 - PY };
       };
       const BL = [[0, [['b45', all]], 1], [REL, [['b46', []], ['b45', all]]]].map(([t, s, snap]) => [t, { L: lay(s), snap: !!snap }]);
+      // the new build's light (Luka 2026-12-07: "animate some effect that entire new row ... to make it more obvious that there's a new
+      // build"): one pass of the film's light band (sweep(), the gate unlock's) across the WHOLE 4.46.0 row, the card's inner edge to
+      // edge, nothing dimmed. Active blue, not success green: the build is new and about to travel, nothing has passed yet (green is
+      // kept for passed and healthy; the NEW chip is the product's own). It plays once the row has landed and NEW is on, inside the
+      // push-in's hold: ?open=pr 2.45 .. 3.15 on the screen clock (the story freezes there), ?open=new 1.25 .. 1.9, the default 0.95 .. 1.6
+      const NEWLT = OPEN_PR ? [2.45, 3.15] : OPEN_NEW ? [1.25, 1.9] : [0.95, 1.6];
+      const newLight = sweep(items.b46.r, { x: X0 + 1, y: 0, w: CW - 2, h: BR }, 0, 'act', 1, ph ? 64 : 120);
       g.from = [X0 + (ph ? 18 : 24), top + BR / 2];  // the newest build's mark (a packet leaves it)
       // ?open=new: the shot's subject, the card's head and the newest build's row as far as its NEW chip (where 4.46.0 lands, REL)
       g.newBox = { x: X0, y: PY, w: items.b46.nwX + items.b46.nw.__w + 16 - X0, h: top + BR - PY };
@@ -329,7 +337,8 @@ FR.def('film5', {
             op(it.nw, at(NEWON[id], t).cur);
             // ?open=new / ?open=pr: the NEW chip appears just after its row lands (a 150 ms fade, no pop): the beat's last arrival
             if (OPEN_NEW && id === 'b46') { const a = t - REL - (OPEN_PR ? 0.15 : 0.2); op(it.nw, a <= 0 ? 0 : E.out(clamp(a / 0.15))); }
-            op(it.fl, 0);   // (no highlight on a new build's row: it slides in at the top and the product's NEW chip says it)
+            op(it.fl, 0);   // (no fill on a new build's row: it slides in at the top, the product's NEW chip says it, one light crosses it)
+            if (id === 'b46') newLight(((OPEN_PR ? SCR : t) - NEWLT[0]) / (NEWLT[1] - NEWLT[0]));
           } else {
             const s = at(it.ev, t); it.m(s.cur, s.age, s.prev, { t }); it.sw(t);
             op(it.fl, s.cur === 'dot' && s.prev === 'dep' ? flashA(s.age) : 0);
@@ -1472,6 +1481,7 @@ FR.def('film5', {
       const u = rt, LN = L + PR_EXT;
       const prS = (x) => (x <= 0.8 ? x : x <= 1.35 ? 0.8 : x <= 2.5 ? x - 0.55 : x <= 3.3 ? 1.95 : x - 1.35);
       const t = u > LN - WRAP ? u - LN : PR_EXT ? prS(u) : u;
+      SCR = u > LN - WRAP ? u - LN : u;
       const s = at(VEV, t), cur = TR[s.cur], prv = TR[s.prev], age = s.age;
       const gp = growP(age);
       for (const v of VIEWS) {
