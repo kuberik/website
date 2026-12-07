@@ -259,12 +259,12 @@ FR.def('film5', {
       line(p, x0 + 1, y + HD + 0.5, x1 - 1, y + HD + 0.5);
       return { c, HD };
     }
-    // the Card's right-aligned rollup (t-ui-sm 12/500, one tone): "<n> <suffix>", the number rolls; neutral ink while counting,
-    // the product's state green once it is complete (okLast)
+    // the Card's right-aligned rollup (t-ui-sm 12/500, one tone): "<n> <suffix>", the number rolls; neutral ink throughout (the
+    // product colours no word: state-tone.ts HUE_INK, 2026-12-07)
     function count(p, y, HD, nums, suffix, ev, okLast = false, x1 = X1) {
       const by = y + HD / 2 + 4, rx = x1 - 16, last = nums.length - 1;
-      const sufs = ['mu', 'okf'].map((c) => T(el('g', {}, p), rx, by, suffix, { fs: 12, fw: 500, cls: c, anchor: 'end' }));
-      const ns = nums.map((s, i) => T(el('g', {}, p), rx - width(sufs[0]) - 4, by, s, { fs: 12, fw: 500, cls: okLast && i === last ? 'okf' : 'mu', anchor: 'end' }).parentNode);
+      const sufs = ['mu', 'mu'].map((c) => T(el('g', {}, p), rx, by, suffix, { fs: 12, fw: 500, cls: c, anchor: 'end' }));
+      const ns = nums.map((s, i) => T(el('g', {}, p), rx - width(sufs[0]) - 4, by, s, { fs: 12, fw: 500, cls: 'mu', anchor: 'end' }).parentNode);
       const sw = swap(ns, ev, 6);
       return (t) => { sw(t); const done = okLast && at(ev, t).cur === last; op(sufs[0].parentNode, done ? 0 : 1); op(sufs[1].parentNode, done ? 1 : 0); };
     }
@@ -314,7 +314,7 @@ FR.def('film5', {
         const m = mark(svg, r, X0 + (ph ? 40 : 52), ER / 2, { r: 6 });
         if (k) tag(r, X0 + (ph ? 54 : 68), ER / 2 - 10, a, k); else place(r, X0 + (ph ? 54 : 68), ER / 2 - 10, a);
         const wx = ph ? X1 - 14 : X0 + 360;
-        const ws = ['Healthy', 'Deploying'].map((s, j) => T(el('g', {}, r), wx, ER / 2 + 4.5, s, { fs: 13, fw: j ? 500 : 400, cls: j ? 'actf' : 'fg', anchor: ph ? 'end' : 'start' }).parentNode);
+        const ws = ['Healthy', 'Deploying'].map((s, j) => T(el('g', {}, r), wx, ER / 2 + 4.5, s, { fs: 13, fw: j ? 500 : 400, cls: j ? 'mu' : 'fg', anchor: ph ? 'end' : 'start' }).parentNode);
         const ev = WEV[id] || [[-100, 0]];
         items[id] = { r, fl, m, sw: swap(ws, ev, 6), ev: ev.map(([t, s]) => [t, s ? 'dep' : 'dot']), h: ER, kind: 'e' };
       }
@@ -488,7 +488,7 @@ FR.def('film5', {
           return rect(cardG, mx - 0.75, y0 + RH * i + RH / 2 + 10, 1.5, 0, 'fill-ok');
         });
         steps = S.map(([n, sub], i) => {
-          const cy = y0 + RH * i + RH / 2, m = mark(svg, cardG, mx, cy);
+          const cy = y0 + RH * i + RH / 2, m = mark(svg, cardG, mx, cy, { pipe: true });
           const nn = T(cardG, mx + 22, cy + 5, n, { fs: 14, fw: 500 });
           if (sub) T(cardG, mx + 22 + width(nn) + 6, cy + 4.5, `· ${sub}`, { fs: 13, cls: 'mu' });
           return { m, ev: SEV[i], cy };
@@ -502,7 +502,7 @@ FR.def('film5', {
           return rect(cardG, xs[i] + 11, my - 0.25, 0, 1.5, 'fill-ok');
         });
         steps = S.map(([n, sub], i) => {
-          const m = mark(svg, cardG, xs[i], my);
+          const m = mark(svg, cardG, xs[i], my, { pipe: true });
           T(cardG, xs[i], my + 26, i === 0 || i === 5 ? n : i === 2 ? 'Test' : sub, { fs: 11, fw: 500, cls: 'mu', anchor: 'middle' });
           return { m, ev: SEV[i], cx: xs[i] };
         });
@@ -537,17 +537,17 @@ FR.def('film5', {
           // the tests that let traffic reach a stage hang under that stage (the dashboard draws smoke-test under Stage 2, from Stage 2 on)
           const sy = ty + (ph ? 46 : 52), smG = el('g', {}, stageP); stageP.smG = smG;
           // (the product's testList row: the test's 16px mark, 12 px, the name; a passed test is the done mark)
-          stageP.smM = mark(svg, smG, PX + 8, sy - 4.5);
+          stageP.smM = mark(svg, smG, PX + 8, sy - 4.5, { pipe: true });
           T(smG, PX + 28, sy, 'smoke-test', { fs: 13, cls: 'mu' });
-          T(smG, PX + PW, sy, 'Passed', { fs: 13, fw: 500, cls: 'okf', anchor: 'end' });
+          T(smG, PX + PW, sy, 'Passed', { fs: 13, fw: 500, cls: 'mu', anchor: 'end' });
         }
         // the Test step's own pane: the test list alone (smoke-test, its state word: Pending, Running, Passed)
         {
           // the test row's own 16px mark (feat/running-check-motion): Pending the hollow ring, Running the turning arc in the active
           // tone in step with the step's, Passed the done mark; the name and the word stay as they were
-          testP.m = mark(svg, testP, PX + 8, ty - 4.5);
+          testP.m = mark(svg, testP, PX + 8, ty - 4.5, { pipe: true });
           T(testP, PX + 28, ty, 'smoke-test', { fs: 13, cls: 'mu' });
-          const sw = ['Pending', 'Running', 'Passed'].map((s, j) => T(el('g', {}, testP), PX + PW, ty, s, { fs: 13, fw: 500, cls: ['progf', 'actf', 'okf'][j], anchor: 'end' }).parentNode);
+          const sw = ['Pending', 'Running', 'Passed'].map((s, j) => T(el('g', {}, testP), PX + PW, ty, s, { fs: 13, fw: 500, cls: 'mu', anchor: 'end' }).parentNode);
           testP.sw = swap(sw, [[0, 0], [18.05, 1], [19.65, 2]], 6);
         }
         g.testBox = ph ? { x: X0, y: PY, w: CW, h: HD + 68 + 40 } : { x: X0, y: PY, w: PX1 - X0, h: HD + 3 * RH };
@@ -556,7 +556,7 @@ FR.def('film5', {
       // check pane: Check timer (mark + timer) and its bar, then Health checks
       const ROW = ph ? 40 : 48;
       const cky = py0 + (ph ? 22 : 74);
-      const chkMark = mark(svg, checkP, PX + 8, cky);
+      const chkMark = mark(svg, checkP, PX + 8, cky, { pipe: true });
       T(checkP, PX + 26, cky + 5, 'Check timer', { fs: 14, fw: 600 });
       const ofT = T(checkP, PX + PW, cky + 5, '/ 5m', { fs: 13, cls: 'sb', anchor: 'end', mono: true });
       const timer = T(checkP, PX + PW - width(ofT) - 7, cky + 5, '0m 0s', { fs: 13, fw: 500, anchor: 'end', mono: true });
@@ -574,7 +574,7 @@ FR.def('film5', {
       {
         // (HealthChecksCard's rollup: "<n> failing" in ink, the rest muted, joined by " · ")
         const rs = ['3 pending', '1 healthy', '2 healthy', '1 failing · 2 healthy', '3 healthy'].map((s, j) => {
-          const n = T(el('g', {}, cardG), X1 - 16, hy0 + HH / 2 + 4, j === 3 ? '' : s, { fs: 12, fw: 500, cls: ['mu', 'mu', 'mu', 'mu', 'okf'][j], anchor: 'end' });
+          const n = T(el('g', {}, cardG), X1 - 16, hy0 + HH / 2 + 4, j === 3 ? '' : s, { fs: 12, fw: 500, cls: 'mu', anchor: 'end' });
           if (j === 3) [['1 failing', 'fg'], [' · 2 healthy', 'mu']].forEach(([x, c]) => { const ts = el('tspan', { class: c }, n); ts.textContent = x; });
           return n.parentNode;
         });
@@ -594,10 +594,10 @@ FR.def('film5', {
           const fl = rect(clip, bx, y0, bw, ROWH, 'row-ok'); op(fl, 0);
           const red = rect(clip, bx, y0, bw, ROWH + (i === 2 ? RSN : 0), 'row-bad'); op(red, 0);
           const rsn = i === 2 ? T(el('g', {}, cardG), bx + 44, y0 + ROWH + 4, REASON, { fs: 13, cls: 'mu' }).parentNode : null;
-          const m = mark(svg, cardG, bx + 22, cy);
+          const m = mark(svg, cardG, bx + 22, cy, { pipe: true });
           T(cardG, bx + 42, cy + 5, name, { fs: 14, fw: 500 });
           T(cardG, bx + 176, cy + 4.5, kind, { fs: 13, cls: 'mu' });
-          const ws = ['Pending', 'Healthy', 'Failing'].map((s, j) => T(el('g', {}, cardG), bx + bw - 16, cy + 4.5, s, { fs: 13, fw: 500, cls: ['progf', 'okf', 'badf'][j], anchor: 'end' }).parentNode);
+          const ws = ['Pending', 'Healthy', 'Failing'].map((s, j) => T(el('g', {}, cardG), bx + bw - 16, cy + 4.5, s, { fs: 13, fw: 500, cls: ['mu', 'mu', 'fg'][j], anchor: 'end' }).parentNode);
           return { fl, red, m, ev, rsn, sw: swap(ws, ev.map(([t, s]) => [t, RIX[s]]), 6) };
         });
         // the failing row hangs its reason under itself: the row, the list's frame and the card grow by one line while it fails
@@ -615,7 +615,7 @@ FR.def('film5', {
           const fl = el('rect', { x: x + 1, y: py_ + 1, width: pw - 2, height: ph_ - 2, rx: ph_ / 2 - 1, class: 'row-ok' }, gq); op(fl, 0);
           const red = el('rect', { x: x + 1, y: py_ + 1, width: pw - 2, height: ph_ - 2, rx: ph_ / 2 - 1, class: 'row-bad' }, gq); op(red, 0);
           gq.insertBefore(fl, nn); gq.insertBefore(red, nn);
-          const m = mark(svg, gq, x + 13, py_ + ph_ / 2, { r: 6 });
+          const m = mark(svg, gq, x + 13, py_ + ph_ / 2, { r: 6, pipe: true });
           if (name === 'HighErrorRate') g.failBox = { x: X0, y: hy0, w: CW, h: HH + 50 + RSN };
           const rsn = name === 'HighErrorRate' ? T(el('g', {}, cardG), X0 + 12, py_ + ph_ + 14, REASON, { fs: 11, cls: 'mu' }).parentNode : null;
           x += pw + 4;
@@ -759,7 +759,7 @@ FR.def('film5', {
       const HOLD = ENV_T.pk[2][1];
       {
         const rx = X1 - 16, by = cy0 + HD / 2 + 4;
-        const held = T(el('g', {}, g), rx, by, '· 1 held', { fs: 12, fw: 500, cls: 'f5-heldf', anchor: 'end' }).parentNode;
+        const held = T(el('g', {}, g), rx, by, '· 1 held', { fs: 12, fw: 500, cls: 'fg', anchor: 'end' }).parentNode;
         const hw = width(held.firstChild) + 4;
         const lay = [0, 1].map(() => el('g', {}, g));
         const sufs = [0, 1].map((k) => T(el('g', {}, lay[k]), rx - k * hw, by, ph ? 'of 7 on 4.46.0' : 'of 7 places on 4.46.0', { fs: 12, fw: 500, cls: 'mu', anchor: 'end' }).parentNode);
@@ -805,7 +805,7 @@ FR.def('film5', {
         tiles = COLS.map((c, i) => ({ x: X0 + PADX, y: pos[i], w: TW, c }));
       }
       // the rows: [word, class]; marks: wait (not reached), dep, ok, held
-      const WORDS = [['Not reached', 'sb'], ['Deploying 4.46.0', 'actf'], ['Healthy on 4.46.0', 'okf'], ['Held by a rule', 'f5-heldf']];
+      const WORDS = [['Not reached', 'sb'], ['Deploying 4.46.0', 'mu'], ['Healthy on 4.46.0', 'mu'], ['Held by a rule', 'fg']];
       const MST = ['wait', 'dep', 'ok', 'held'];
       const PEV = [[[0, 0], [ENV_T.dev[0], 1], [ENV_T.dev[1], 2]], [[0, 0], [ENV_T.stg[0], 1], [ENV_T.stg[1], 2]], [[0, 0], [HOLD, 3]]];
       const FS = ph ? 14 : 21, FS2 = ph ? 11 : 16, MR = ph ? 7 : 11, MX = ph ? 20 : 30, TX = ph ? 38 : 54;
@@ -971,7 +971,7 @@ FR.def('film5', {
         const vx = x + (ph ? 27 : 38), vy = my + (ph ? 4 : 4.5);
         const vers = (id === 'ps' ? ['5.9.2', '6.0.0'] : [VER[id]]).map((s) => T(el('g', {}, ng), vx, vy, s, { fs: ph ? 11 : 13, fw: 500, mono: true }).parentNode);
         let words = null;
-        if (!ph) words = ['Deployed', 'Held', 'Deploying'].map((s, j) => T(el('g', {}, ng), x + NW - 14, vy, s, { fs: 13, fw: j ? 500 : 400, cls: ['mu', 'f5-heldf', 'actf'][j], anchor: 'end' }).parentNode);
+        if (!ph) words = ['Deployed', 'Held', 'Deploying'].map((s, j) => T(el('g', {}, ng), x + NW - 14, vy, s, { fs: 13, fw: j ? 500 : 400, cls: ['mu', 'fg', 'mu'][j], anchor: 'end' }).parentNode);
         return { g: ng, glow, m, held, vers, words, x, y, cx: x + NW / 2, cy: y + NH / 2 };
       }
       for (const [id, name, gl, c, r] of N) { const [x, y] = pos(c, r, id); nodes[id] = node(id, name, gl, x, y); nodes[id].id = id; }
@@ -1271,8 +1271,8 @@ FR.def('film5', {
     // build that failed is not counted, so it is 1 in the Fix chapter too); on a rollout page the prod pill is "here": neutral (surface,
     // line-strong), state hue only; the tier hue lives in the breadcrumb's PROD chip
     const PH_ = 28, py = scy - PH_ / 2, GAP = ph ? 18 : 40;
-    const SW = ['Deployed', 'Deploying', '1 build behind'], SWC = ['mu', 'actf', 'sb'], SIX = { dot: 0, dep: 1, wait: 2 };
-    const PW_ = ['Deployed', '1 build behind', 'Deploying', 'Checking', 'Failed'], PWC = ['okf', 'sb', 'actf', 'progf', 'badf'];
+    const SW = ['Deployed', 'Deploying', '1 build behind'], SWC = ['mu', 'mu', 'sb'], SIX = { dot: 0, dep: 1, wait: 2 };
+    const PW_ = ['Deployed', '1 build behind', 'Deploying', 'Checking', 'Failed'], PWC = ['mu', 'sb', 'mu', 'mu', 'fg'];
     const PWEV = [[0, 0], [REL, 1], [12.6, 2], [D1, 3], [F + 0.15, 4], [A2, 2], [D2, 3], [OK + 0.05, 0]];
     let sx = X0;
     const hitF = blur(svg, 2.5);

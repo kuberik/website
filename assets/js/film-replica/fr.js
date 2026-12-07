@@ -64,7 +64,7 @@
       entrance: wait = hollow ring; dep = active disc, spinning arc, a soft active glow (the product's --k-glow-active); chk = progress
       disc and its pie; pend = progress disc and the clock (a check waiting to run); ok = success disc: the ring draws (360 ms), the tick strokes in (240 ms), a green bloom; bad = danger disc, the
       "!" pops (420 ms, 4 %), two red pulses; dot = the done dot (6 px) with a small bloom. */
-  function mark(svg, p, cx, cy, { r = 8 } = {}) {
+  function mark(svg, p, cx, cy, { r = 8, pipe = false } = {}) {
     const g = el('g', {}, p); tr(g, cx, cy);
     const k = r / 8;
     const bloomF = blur(svg, 4 * k);
@@ -86,8 +86,13 @@
     L.dot = layer(); el('circle', { r: 3 * k, class: 'mk-dot' }, L.dot);
     L.pend = layer(); el('circle', { r: 7.5 * k, class: 'mk-chk' }, L.pend);
     el('path', { d: 'M12 7v5l3 2', class: 'mk-pend-g', transform: `scale(${(k * 16) / 24}) translate(-12 -12)` }, L.pend);
-    const states = ['wait', 'dep', 'chk', 'ok', 'bad', 'dot', 'pend'];
+    // pipe: the dashboard's PipeMark (pipeline steps, test rows, the check timer, Health checks rows): done is a FILLED success disc
+    // (16 px) with a white check (10 px, stroke 3.2 on a 24 box), popping in 260 ms from 0.6 / 0.4 opacity, no bloom
+    L.done = layer(); el('circle', { r: 8 * k, class: 'mk-done' }, L.done);
+    el('path', { d: 'M5.5 12.5l4.5 4.5 8.5-9.5', class: 'mk-done-g', transform: `scale(${(k * 10) / 24}) translate(-12 -12)` }, L.done);
+    const states = ['wait', 'dep', 'chk', 'ok', 'bad', 'dot', 'pend', 'done'];
     return function render(state, age, prev, { pie = 0, t = 0 } = {}) {
+      if (pipe) { if (state === 'ok') state = 'done'; if (prev === 'ok') prev = 'done'; }
       const fadeOut = clamp(age / 0.14);
       for (const s of states) {
         const n = L[s];
@@ -99,7 +104,8 @@
             op(L.okDisc, w(age, 0.14, 0.34));
             attr(L.tick, 'stroke-dashoffset', (1 - w(age, 0.22, 0.46, 'out')).toFixed(3));
             sc = 0.84 + 0.16 * pop(age / 0.55);
-          } else if (s === 'bad') { sc = 0.55 + 0.45 * pop(age / 0.42); o = E.out(clamp(age / 0.1)); }
+          } else if (s === 'done') { const q = E.out(clamp(age / 0.26)); sc = 0.6 + 0.4 * q; o = 0.4 + 0.6 * q; }
+          else if (s === 'bad') { sc = 0.55 + 0.45 * pop(age / 0.42); o = E.out(clamp(age / 0.1)); }
           else if (s === 'dot') { sc = 0.4 + 0.6 * pop(age / 0.4); o = E.out(clamp(age / 0.1)); }
           else { sc = 0.78 + 0.22 * pop(age / 0.36); o = E.out(clamp(age / 0.14)); }
           op(n, o); tr(n, 0, 0, sc);

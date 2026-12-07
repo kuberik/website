@@ -54,6 +54,7 @@ html.dark .fr{
 html.dark .fr .mk-chk-pie{fill:var(--f-prog)}
 .fr .mk-ok{fill:var(--f-ok-tint);stroke:none}
 .fr .mk-ok-ring{fill:none;stroke:var(--f-ok);stroke-width:1.25}
+.fr .mk-done{fill:var(--f-ok)}.fr .mk-done-g{fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 .fr .mk-ok-g{fill:none;stroke:var(--f-ok-fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .fr .mk-bad{fill:var(--f-bad-tint);stroke:var(--f-bad-line)}
 .fr .mk-bad-g{fill:none;stroke:var(--f-bad-fg);stroke-width:1.6;stroke-linecap:round}
