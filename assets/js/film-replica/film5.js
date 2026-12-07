@@ -329,8 +329,10 @@ FR.def('film5', {
       // build"): one pass of the dashboard's live-arrival light (arrive(), app.css .arrive-*) across the WHOLE 4.46.0 row, the card's inner edge to
       // edge, nothing dimmed. Active blue, not success green: the build is new and about to travel, nothing has passed yet (green is
       // kept for passed and healthy; the NEW chip is the product's own). It plays once the row has landed and NEW is on, inside the
-      // push-in's hold: ?open=pr 2.5 .. 3.15 on the screen clock (the story freezes there), ?open=new 1.25 .. 1.9, the default 0.95 .. 1.6
-      const NEWLT = OPEN_PR ? [2.5, 3.15] : OPEN_NEW ? [1.25, 1.9] : [0.95, 1.6];   // (650 ms, as the product's)
+      // moment the row starts to appear, riding in with its slide (Luka 2026-12-07: "weird that there's a delay between new build
+      // appearing and the sweep"), and ends inside the push-in's hold: ?open=pr 2.0 .. 2.65 on the screen clock (the story freezes
+      // after it), ?open=new and the default 0.8 .. 1.45
+      const NEWLT = OPEN_PR ? [2.0, 2.65] : [REL, REL + 0.65];   // (650 ms, as the product's; from the frame the row starts to appear)
       const newLight = arrive(items.b46.r, { x: X0 + 1, y: 0, w: CW - 2, h: BR });
       g.from = [X0 + (ph ? 18 : 24), top + BR / 2];  // the newest build's mark (a packet leaves it)
       // ?open=new: the shot's subject, the card's head and the newest build's row as far as its NEW chip (where 4.46.0 lands, REL)
@@ -1445,10 +1447,12 @@ FR.def('film5', {
       // ?open=pr / ?open=new (Luka 2026-12-07: "no zoom on new release?", "highlighting just a part of the div looks weird. it cuts things
       // off"): one real push-in on the Builds card as 4.46.0 slides in at its top, ~0.8 s held at full zoom, then the pull-back; no dim
       // and no highlight (the row sliding in and its NEW chip carry it), the frame's cuts only on component edges and gutters (REL_FR).
-      // ?open=pr runs on the screen clock: the page grows out of the merged change's row at 1x (1.4), push 1.95 .. 2.4 (4.46.0 lands 2.0,
-      // NEW 2.15), hold, out 3.2 .. 3.7, cursor 3.75. ?open=new (story clock): push 0.75 .. 1.2 (lands 0.8, NEW 1.0), out 1.95 .. 2.4
-      OPEN_PR ? { screen: true, fr: REL_FR, in: [1.95, 2.4], out: [3.2, 3.7], s: REL_FR.s, dim: 0 } :
-      OPEN_NEW ? { fr: REL_FR, in: [0.75, 1.2], out: [1.95, 2.4], s: REL_FR.s, dim: 0 } : { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
+      // The push is at full zoom as the row lands, so the arrival light crosses it zoomed; hold 0.8 s. ?open=pr runs on the screen
+      // clock: the page grows out of the merged change's row at 1x (1.4 .. 1.74), push 1.75 .. 2.2 (4.46.0 starts to appear 2.0 with
+      // the light 2.0 .. 2.65, NEW 2.15), hold, out 3.0 .. 3.5, cursor 3.75. ?open=new (story clock): push 0.55 .. 1.0 (the row and
+      // its light 0.8, NEW 1.0), hold, out 1.8 .. 2.25, cursor 2.4
+      OPEN_PR ? { screen: true, fr: REL_FR, in: [1.75, 2.2], out: [3.0, 3.5], s: REL_FR.s, dim: 0 } :
+      OPEN_NEW ? { fr: REL_FR, in: [0.55, 1.0], out: [1.8, 2.25], s: REL_FR.s, dim: 0 } : { box: vEnv.panel.holdBox, in: [5.45, 5.9], out: [6.6, 7.05], s: ph ? 1.3 : 1.4, dim: 0.6 },
       // Gates: the three automatic gates have passed; the person approves (press 10.95); the last wire lights and the build moves (12.6)
       { box: vGates.panel.apprBox, in: [9.95, 10.4], out: [11.75, 12.25], s: ph ? 1.3 : 1.45, dim: 0.6 },
       // Rollback: HighErrorRate fails (26.7); pulling back shows the system's answer, the banner (27.5)
