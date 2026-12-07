@@ -1084,9 +1084,10 @@ FR.def('film5', {
           const n = nodes[id], b = born[id];
           if (b < 0) { op(n.g, 1); tr(n.g, 0, 0); }
           else {
-            // a service lands (grow-c: a quiet place-in): it fades in over 150 ms and settles from 0.94 with a ~1 % spring overshoot over
-            // ~270 ms, no glow; its wires draw in after it has settled
-            const a = tt - b; op(n.g, E.out(clamp(a / 0.15))); const k = 0.94 + 0.06 * popS(a / 0.3); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k);
+            // a service lands (grow-c: a quiet place-in): it fades in over 150 ms and settles from 0.94 to its size over 270 ms, no glow;
+            // its wires draw in after it has settled. It eases in and stops at its size: the ~1 % spring overshoot it had moved the card's
+            // edges ~1 px back against their motion as it landed (iPhone 2026-12-07, the jitter as each service arrives)
+            const a = tt - b; op(n.g, E.out(clamp(a / 0.15))); const k = 0.94 + 0.06 * E.out(clamp(a / 0.27)); tr(n.g, n.cx * (1 - k), n.cy * (1 - k), k);
             op(n.glow, 0);
           }
           const s = at(n.mS, tt);
