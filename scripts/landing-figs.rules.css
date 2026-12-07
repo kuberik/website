@@ -74,7 +74,6 @@ html.dark .fig6,html.dark .stair{
 .m6{transform-box:fill-box;transform-origin:center}
 .m6-rel-next,.m6-rel-g3,.m6-gate-pass,.m6-gate-next,.m6-hp1,.m6-st-pulse,.m6-stc-pulse{opacity:0}
 .m6-hp2{opacity:.4}
-.m6-st-t,.m6-stc-t{display:none}
 
 /* THE LOOP: one 12 s page clock (--clk, set by sections.js when the row comes on screen), fig n acts in
    [n x 2.4 s, +2.4 s). Only while the row is on screen (.is-live), never under reduced motion. */
@@ -103,18 +102,37 @@ html.dark .fig6,html.dark .stair{
 .stair{position:relative;width:100%}
 .stair .fig6{height:100%}
 .stair .fig-ring-rest .fig-pulse{opacity:1}
+/* the closing row: rest = finished (outlines and drop lines gone, paths lit); chips hang under each plate's front corner */
+.m6-st-ghost1,.m6-st-ghost2,.m6-st-line1,.m6-st-line2,.m6-stc-ghost1,.m6-stc-ghost2,.m6-stc-line1,.m6-stc-line2{opacity:0}
+.fig6 .fig-path.is-lit .fig-top{fill:var(--fig-teal-tint);stroke:var(--fig-teal)}
+.fig-chip.fig-chip-under{transform:translate(-50%,10px)}
 .fig-chip{position:absolute;left:var(--x);top:var(--y);transform:translate(calc(-100% - 10px),-50%);display:inline-flex;align-items:center;height:20px;padding:0 6px;border:1px solid var(--chip-dev-line);border-radius:4px;background:var(--chip-dev-bg);color:var(--chip-dev-ink);font:600 11px/16px var(--sans);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .fig-chip-staging{border-color:var(--chip-staging-line);background:var(--chip-staging-bg);color:var(--chip-staging-ink)}
 .fig-chip-prod{border-color:var(--chip-prod-line);background:var(--chip-prod-bg);color:var(--chip-prod-ink)}
 @media (prefers-reduced-motion:no-preference){
-  .stair.is-live .m6-st-t{display:block;animation:f6-st-t 3s linear both}
-  .stair.is-live .m6-st-s{animation:f6-st-s 3s linear both}
-  .stair.is-live .m6-st-p{animation:f6-st-p 3s linear both}
-  .stair.is-live .m6-st-lit{animation:f6-st-lit 3s linear both}
-  .stair.is-live .m6-st-pulse{animation:f6-st-pulse 3s cubic-bezier(.16,1,.3,1) both}
-  .stair.is-live .m6-stc-t{display:block;animation:f6-stc-t 3s linear both}
-  .stair.is-live .m6-stc-s{animation:f6-stc-s 3s linear both}
-  .stair.is-live .m6-stc-p{animation:f6-stc-p 3s linear both}
-  .stair.is-live .m6-stc-lit{animation:f6-stc-lit 3s linear both}
-  .stair.is-live .m6-stc-pulse{animation:f6-stc-pulse 3s cubic-bezier(.16,1,.3,1) both}
+  .stair.is-live .m6-st-path1{animation:f6-st-path1 3.6s linear both}
+  .stair.is-live .m6-st-line1{animation:f6-st-line1 3.6s linear both}
+  .stair.is-live .m6-st-ghost1{animation:f6-st-ghost1 3.6s linear both}
+  .stair.is-live .m6-st-b1{animation:f6-st-b1 3.6s linear both}
+  .stair.is-live .fig-env-1 .fig-flash{animation:f6-st-flash1 3.6s linear both}
+  .stair.is-live .m6-st-path2{animation:f6-st-path2 3.6s linear both}
+  .stair.is-live .m6-st-line2{animation:f6-st-line2 3.6s linear both}
+  .stair.is-live .m6-st-ghost2{animation:f6-st-ghost2 3.6s linear both}
+  .stair.is-live .m6-st-b2{animation:f6-st-b2 3.6s linear both}
+  .stair.is-live .fig-env-2 .fig-flash{animation:f6-st-flash2 3.6s linear both}
+  .stair.is-live .m6-st-lit{animation:f6-st-lit 3.6s linear both}
+  .stair.is-live .m6-st-pulse{animation:f6-st-pulse 3.6s cubic-bezier(.16,1,.3,1) both}
+  .stair.is-live .m6-stc-path1{animation:f6-stc-path1 3.6s linear both}
+  .stair.is-live .m6-stc-line1{animation:f6-stc-line1 3.6s linear both}
+  .stair.is-live .m6-stc-ghost1{animation:f6-stc-ghost1 3.6s linear both}
+  .stair.is-live .m6-stc-b1{animation:f6-stc-b1 3.6s linear both}
+  .stair.is-live .fig-env-1 .fig-flash{animation:f6-stc-flash1 3.6s linear both}
+  .stair.is-live .m6-stc-path2{animation:f6-stc-path2 3.6s linear both}
+  .stair.is-live .m6-stc-line2{animation:f6-stc-line2 3.6s linear both}
+  .stair.is-live .m6-stc-ghost2{animation:f6-stc-ghost2 3.6s linear both}
+  .stair.is-live .m6-stc-b2{animation:f6-stc-b2 3.6s linear both}
+  .stair.is-live .fig-env-2 .fig-flash{animation:f6-stc-flash2 3.6s linear both}
+  .stair.is-live .m6-stc-lit{animation:f6-stc-lit 3.6s linear both}
+  .stair.is-live .m6-stc-pulse{animation:f6-stc-pulse 3.6s cubic-bezier(.16,1,.3,1) both}
+}
 }

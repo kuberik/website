@@ -91,24 +91,24 @@ function fade(name, T0, pts) { KF.push(`@keyframes ${name}{${pts.map(([t, o]) =>
 
 // ---- primitives ----------------------------------------------------------------------------------
 // A plate (or a terrace block when t > U): a rounded square of side w at plan (px, py), top at z, t thick.
-function plate({ px, py, z = 0, w = W, t = T, r = R, cls = '', ring = true, tiles = true }) {
-	onLattice(px, py, z, w, t);
+function plate({ px, py, z = 0, w = W, h = w, t = T, r = R, cls = '', ring = true, tiles = true }) {
+	onLattice(px, py, z, w, h, t);
 	const [sx, sy] = P(px, py, z);
 	const k = 1 / Math.SQRT2;
 	// the silhouette's extreme screen-left / right points (corner arcs facing -X / +X)
-	const Lp = (zz) => P(px + r - r * k, py + w - r + r * k, zz), Rp = (zz) => P(px + w - r + r * k, py + r - r * k, zz);
-	for (const [a, b] of [[0, 0], [w, 0], [w, w], [0, w]]) { const q = P(px + a, py + b, z); grow(q[0], q[1] + t); }
+	const Lp = (zz) => P(px + r - r * k, py + h - r + r * k, zz), Rp = (zz) => P(px + w - r + r * k, py + r - r * k, zz);
+	for (const [a, b] of [[0, 0], [w, 0], [w, h], [0, h]]) { const q = P(px + a, py + b, z); grow(q[0], q[1] + t); }
 	const Lt = Lp(z), Lb = Lp(z - t), Rt = Rp(z), Rb = Rp(z - t);
 	const out = [`<g class="fig-plate ${cls}">`];
-	out.push(`<rect class="fig-side" ${NS} width="${w}" height="${w}" rx="${r}" transform="${iso(sx, sy + t)}"/>`);
+	out.push(`<rect class="fig-side" ${NS} width="${w}" height="${h}" rx="${r}" transform="${iso(sx, sy + t)}"/>`);
 	// the band between the top and the underside: a hull fill (no stroke) so a tall block is solid, then the two verticals
 	out.push(`<path class="fig-hull" d="M${Lt.join(' ')}L${Lb.join(' ')}L${Rb.join(' ')}L${Rt.join(' ')}Z"/>`);
 	out.push(`<path class="fig-line" ${NS} d="M${Lt[0]} ${Lt[1]}V${Lb[1]}M${Rt[0]} ${Rt[1]}V${Rb[1]}"/>`);
-	out.push(`<rect class="fig-top" ${NS} width="${w}" height="${w}" rx="${r}" transform="${iso(sx, sy)}"/>`);
+	out.push(`<rect class="fig-top" ${NS} width="${w}" height="${h}" rx="${r}" transform="${iso(sx, sy)}"/>`);
 	if (ring) out.push(`<circle class="fig-ring" ${NS} cx="${w / 2}" cy="${w / 2}" r="${2 * U}" transform="${iso(sx, sy)}"/>`);
 	// four corner tiles, 1U square, corners on the lattice
 	if (tiles) for (const [a, b] of [[1, 1], [8, 1], [8, 8], [1, 8]]) out.push(rect2({ x: px + a * U, y: py + b * U, z, w: U, h: U, rx: 3, cls: 'fig-tile' }));
-	out.push(`<rect class="fig-flash" ${NS} width="${w}" height="${w}" rx="${r}" transform="${iso(sx, sy)}"/>`);
+	out.push(`<rect class="fig-flash" ${NS} width="${w}" height="${h}" rx="${r}" transform="${iso(sx, sy)}"/>`);
 	out.push('</g>');
 	return out.join('');
 }
@@ -299,50 +299,66 @@ const FAR = -(W + G), GW = 4 * U, FARW = -(W + GW);
 	emit('health', svg('health', b).html);
 }
 
-// ---- the staircase: three environments, three equal 2U rises ---------------------------------------
-// Terrace blocks on one footprint, abutting along -y, each top 2U above the last; all stand on one ground.
-// The build climbs dev -> staging -> production: along the plate to the riser, up the 2U rise, on to the centre.
-// Environment names are HTML chips in the product's Chip style, placed left of each block's left corner (in
-// viewBox %, so they ride the drawing at any size). Plays ONCE (3 s); rest = the finished picture: the build in
-// every environment, production lit. `room` = viewBox units reserved left of the drawing for the chips: the
-// compact variant renders at about half scale, so it reserves more to keep the same px of chip.
-const RISE = 2 * U;
+// ---- the closing row: three environments, drawn exactly like the loop figs -------------------------------
+// Owner 2026-12-06/07: the old stone staircase and its cube "jumped" between stages and looked like a toy beside the
+// loop figs, which he likes. So the closing drawing is made ONLY of the loop figs' parts at the loop figs' weight:
+// three standard plates (10U, 1U thick) on one level, Fig 4's path slabs in the gaps, Fig 4's outline where a build
+// will go, Fig 1's drop for the arrival, Fig 1/4's rim answer, Fig 5's lit ring on production. Nothing travels
+// between environments: the path lights, then the build drops onto the next plate.
+// Plays once (3.6 s) when it comes on screen; rest = the finished picture (a build on every plate, paths lit, prod lit).
+// `room` = viewBox units kept below the drawing for the chips (they hang under each plate's front corner).
+const RISE = 2 * U; // the docs drawing still climbs
 function staircase(name, k, { room }) {
 	begin(); let b = '';
-	const env = [0, 1, 2].map((i) => ({ py: -i * W, z: i * RISE, tier: ['dev', 'staging', 'prod'][i], label: ['development', 'staging', 'production'][i] }));
+	const STEP = W + GW; // plate + Fig 3's wide gap, so each chip clears the plate in front of it
+	const env = [0, 1, 2].map((i) => ({ py: -i * STEP, tier: ['dev', 'staging', 'prod'][i], label: ['development', 'staging', 'production'][i] }));
+	const hz = 3 * U;
+	// back to front so nearer plates overlap farther ones
 	for (let i = 2; i >= 0; i--) {
 		const e = env[i];
-		b += plate({ px: 0, py: e.py, z: e.z, t: T + e.z, cls: i === 2 ? 'is-healthy' : '', ring: i !== 2 });
-		if (i === 2) {
-			b += ring({ px: CX, py: e.py + CX, z: e.z, r: 2.5 * U, cls: `fig-ring-rest m6 m6-${k}-lit` });
-			b += ring({ px: CX, py: e.py + CX, z: e.z, r: 3.5 * U, cls: `m6 m6-${k}-pulse` });
+		if (i < 2) {
+			b += plate({ px: 4 * U, py: e.py - GW, w: 2 * U, h: GW, r: 0, ring: false, tiles: false, cls: 'fig-path' });
+			b += `<g class="m6 m6-${k}-path${i + 1}">${plate({ px: 4 * U, py: e.py - GW, w: 2 * U, h: GW, r: 0, ring: false, tiles: false, cls: 'fig-path is-lit' })}</g>`;
 		}
+		b += plate({ px: 0, py: e.py, cls: `fig-env fig-env-${i}${i === 2 ? ' is-healthy' : ''}`, ring: i !== 2 });
+		if (i === 2) {
+			b += ring({ px: CX, py: e.py + CX, z: 0, r: 2.5 * U, cls: `fig-ring-rest m6 m6-${k}-lit` });
+			b += ring({ px: CX, py: e.py + CX, z: 0, r: 3.5 * U, cls: `m6 m6-${k}-pulse` });
+		}
+		if (i > 0) {
+			b += `<g class="m6 m6-${k}-ghost${i}">${ghost({ px: CX, py: e.py + CX })}</g>`;
+			b += `<path class="fig-drop m6 m6-${k}-line${i}" ${NS} d="M${P(CX, e.py + CX, 6).join(' ')}L${P(CX, e.py + CX, hz - 6).join(' ')}"/>`;
+			b += `<g class="m6 m6-${k}-b${i}">${cube({ px: CX, py: e.py + CX })}</g>`;
+			for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P(CX + dx * E / 2, e.py + CX + dy * E / 2, hz + E); // room for the hovering build
+		} else b += cube({ px: CX, py: e.py + CX });
 	}
-	b += `<g class="m6 m6-${k}-p">${cube({ px: CX, py: env[2].py + CX, z: env[2].z })}</g>`;
-	b += `<g class="m6 m6-${k}-s">${cube({ px: CX, py: env[1].py + CX, z: env[1].z })}</g>`;
-	b += cube({ px: CX, py: CX, z: 0 });
-	b += `<g class="m6 m6-${k}-t">${cube({ px: CX, py: CX, z: 0 })}</g>`;
-	// chip anchors: each block's top-left corner on screen (plan x 0, y = the block's near edge)
-	const anchors = env.map((e) => P(0, e.py + W - R, e.z));
-	grow(BB[0] - room, BB[1]);
-	const A = P(CX, CX, 0);
-	const leg = (i) => { const e = env[i]; return scr(A, [[CX, e.py + CX, e.z], [CX, e.py + E / 2, e.z], [CX, e.py + E / 2, e.z + RISE], [CX, e.py - W + CX, e.z + RISE]]); };
-	const T3 = 3000, s1 = leg(0)[3], s2 = leg(1)[3];
-	// 0-300 hold; 300-1100 to staging; 1100-1300 hold; 1300-2100 to production; 2100-2900 production lit, one pulse
-	track(`f6-${k}-t`, T3, [{ t: 0, o: 1 }, { t: 300, o: 1 }, { t: 300, dur: 800, pts: leg(0) }, { t: 1300, x: s1[0], y: s1[1] }, { t: 1300, dur: 800, pts: leg(1) }, { t: T3, x: s2[0], y: s2[1] }]);
-	fade(`f6-${k}-s`, T3, [[0, 0], [1099, 0], [1100, 1], [T3, 1]]);
-	fade(`f6-${k}-p`, T3, [[0, 0], [2099, 0], [2100, 1], [T3, 1]]);
-	fade(`f6-${k}-lit`, T3, [[0, 0], [2100, 0], [2300, 1], [T3, 1]]);
-	KF.push(`@keyframes f6-${k}-pulse{0%,${pct(2100, T3)}{transform:scale(.4);opacity:0}${pct(2260, T3)}{opacity:.9}${pct(2900, T3)},100%{transform:scale(1);opacity:0}}`);
+	const anchors = env.map((e) => P(W, e.py + W, -T));
+	grow(BB[0], BB[3] + room);
+	const fall = d(P(CX, CX, hz), P(CX, CX, 0));
+	const T3 = 3600;
+	// per promotion i (1 staging, 2 prod) starting at t0: path lights 0-250; the build appears hovering 200-350 with
+	// its drop line; falls 400-760 (Fig 1's gravity); the outline goes on impact; the plate rim answers 760-1400.
+	const t0s = [0, 300, 1500];
+	for (const i of [1, 2]) {
+		const t0 = t0s[i];
+		fade(`f6-${k}-path${i}`, T3, [[0, 0], [t0, 0], [t0 + 250, 1], [T3, 1]]);
+		fade(`f6-${k}-line${i}`, T3, [[0, 0], [t0 + 200, 0], [t0 + 350, 1], [t0 + 700, 1], [t0 + 760, 0], [T3, 0]]);
+		fade(`f6-${k}-ghost${i}`, T3, [[0, 1], [t0 + 740, 1], [t0 + 780, 0], [T3, 0]]);
+		const up = [-fall[0], -fall[1]]; // drawn on its plate (the rest pose); the play starts it hovering hz above
+		track(`f6-${k}-b${i}`, T3, [{ t: 0, x: up[0], y: up[1], o: 0 }, { t: t0 + 200, x: up[0], y: up[1], o: 0 }, { t: t0 + 350, x: up[0], y: up[1], o: 1 }, { t: t0 + 400, dur: 360, pts: [up, [0, 0]], ease: 'fall' }, { t: T3, o: 1 }]);
+		fade(`f6-${k}-flash${i}`, T3, [[0, 0], [t0 + 750, 0], [t0 + 770, 1], [t0 + 1400, 0], [T3, 0]]);
+	}
+	fade(`f6-${k}-lit`, T3, [[0, 0], [2260, 0], [2460, 1], [T3, 1]]);
+	KF.push(`@keyframes f6-${k}-pulse{0%,${pct(2260, T3)}{transform:scale(.4);opacity:0}${pct(2420, T3)}{opacity:.9}${pct(3500, T3)},100%{transform:scale(1);opacity:0}}`);
 	const { vb, html } = svg(name, b, { shelf: false, pad: 4 });
 	const chips = env.map((e, i) => {
 		const [x, y] = anchors[i];
-		return `<span class="fig-chip fig-chip-${e.tier}" style="--x:${f((x - vb[0]) / vb[2] * 100)}%;--y:${f((y - vb[1]) / vb[3] * 100)}%">${e.label}</span>`;
+		return `<span class="fig-chip fig-chip-${e.tier} fig-chip-under" style="--x:${f((x - vb[0]) / vb[2] * 100)}%;--y:${f((y - vb[1]) / vb[3] * 100)}%">${e.label}</span>`;
 	}).join('');
 	emit(name, `<div class="stair stair-${k}" style="aspect-ratio:${vb[2]}/${vb[3]}">${html}${chips}</div>`);
 }
-staircase('staircase-done', 'st', { room: 116 });
-staircase('staircase-done-compact', 'stc', { room: 240 }); // at 350 px wide (390) the chips get ~126 px; needs the wrapper at 100% (lane D, install.css)
+staircase('staircase-done', 'st', { room: 28 });
+staircase('staircase-done-compact', 'stc', { room: 40 });
 
 // ---- docs home: release -> gates -> environments (docs shell lane, 2026-11-14) -----------------------
 // The docs front door's one drawing: Fig 3's gate plate set in front of the install staircase, so the whole
