@@ -53,6 +53,9 @@ FR.def('film5', {
     const at = (evs, t) => K.at(pre(evs), t);
     const swap = (nodes, evs, dy) => K.swap(nodes, pre(evs), dy);
     const { el, E, w } = VG;
+    // a row's slide that settles without coming back: the spring up to the moment it first reaches its place, then still
+    const S1 = (() => { let x = 0; while (x < 1 && spring(x) < 1) x += 1 / 2000; return x; })();
+    const noBack = (x) => { x = clamp(x); return x >= S1 ? 1 : spring(x); };
     // ?open=new: the "new release" opener for review (default off: the current opening)
     const OPEN_Q = (() => { try { return new URLSearchParams(location.search).get('open') || ''; } catch (e) { return ''; } })();
     // ?open=pr builds on ?open=new: the film opens on the merged change (the Changes page), the App page grows out of its row, and the
@@ -310,13 +313,15 @@ FR.def('film5', {
       g.render = (t) => {
         cnt(t);
         const { cur, prev, age } = at(BL, t);
-        const p_ = cur.snap ? 1 : spring(clamp(age / 0.5)), pa = cur.snap ? 1 : clamp(age / 0.25);
+        // the rows settle without coming back: the spring up to the moment it first reaches its place, then still (its ~3 % overshoot moved
+        // every row ~1 px back against the camera's push as 4.46.0 landed: the 60 fps sweep's A-B-A on the env rows, 2026-12-07)
+        const p_ = cur.snap ? 1 : noBack(age / 0.5), pa = cur.snap ? 1 : clamp(age / 0.25);
         const h = cur.snap ? cur.L.h : lerp(prev.L.h, cur.L.h, p_);
         attr(card, 'height', (h - 1).toFixed(2)); setR(rc.r, { x: X0 + 1, y: PY + HD + 1, w: CW - 2, h: h - HD - 2 }, 0);
         for (const id of Object.keys(items)) {
           const it = items[id], yc = cur.L.ys[id], yp = prev.L.ys[id];
           if (yc != null && (yp != null || cur.snap)) { op(it.r, 1); tr(it.r, 0, cur.snap ? yc : lerp(yp, yc, p_)); }
-          else if (yc != null) { op(it.r, E.out(pa)); tr(it.r, 0, yc - 8 * (1 - spring(clamp(age / 0.45)))); }
+          else if (yc != null) { op(it.r, E.out(pa)); tr(it.r, 0, yc - 8 * (1 - noBack(age / 0.45))); }
           else if (yp != null && !cur.snap && age < 0.16) { op(it.r, 1 - E.in(clamp(age / 0.14))); tr(it.r, 0, yp); }
           else { op(it.r, 0); continue; }
           if (it.kind === 'b') {
@@ -1204,10 +1209,10 @@ FR.def('film5', {
       const L0 = lay(false), L1 = lay(true);
       g.rowBox = { x: X0, y: top, w: ph ? CW : Math.min(CW, 620), h: RH, hot: [X0 + 40, top + RH / 2] };
       g.render = (t) => {
-        const a = t - MERGE, q = a <= 0 ? 0 : spring(clamp(a / 0.5)), L = a <= 0 ? L0 : L1;
+        const a = t - MERGE, q = a <= 0 ? 0 : noBack(a / 0.5), L = a <= 0 ? L0 : L1;
         const h = lerp(L0.h, L1.h, q); attr(card, 'height', (h - 1).toFixed(2)); setR(rc.r, { x: X0 + 1, y: PY + HD + 1, w: CW - 2, h: h - HD - 2 }, 0);
         for (const it of items) {
-          if (it.id === 'new') { op(it.r, a <= 0 ? 0 : E.out(clamp(a / 0.25))); tr(it.r, 0, L1.ys.new - 8 * (1 - spring(clamp(a / 0.45)))); op(it.fl, 0); }
+          if (it.id === 'new') { op(it.r, a <= 0 ? 0 : E.out(clamp(a / 0.25))); tr(it.r, 0, L1.ys.new - 8 * (1 - noBack(a / 0.45))); op(it.fl, 0); }
           else { op(it.r, 1); tr(it.r, 0, lerp(L0.ys[it.id], L1.ys[it.id], q)); }
         }
       };
