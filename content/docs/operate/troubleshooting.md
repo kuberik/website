@@ -39,15 +39,15 @@ kubectl events -n hello-world --for rollout/hello-world
 
 ### Read the controller logs
 
-The controllers' logs hold the rest, such as "Retry annotation ignored". The Helm chart runs them in `kuberik-system`.
+The controllers' logs hold the rest, such as "Retry annotation ignored". Every controller runs in `kuberik-system` as a Deployment named after it, whether installed with Helm or kubectl.
 
 ```bash {filename="Terminal"}
 kubectl logs -n kuberik-system deployment/rollout-controller
 kubectl logs -n kuberik-system deployment/release-controller
-kubectl logs -n kuberik-system deployment/environment-controller-manager
+kubectl logs -n kuberik-system deployment/environment-controller
 ```
 
-The integrations log as `datadog-controller-controller-manager` and `openkruise-controller-manager`. [Installed with kubectl](/docs/installation/manual/), the first two are `rollout-controller` and `release-controller-controller-manager`, both in `kuberik-system`.
+The other integrations log as `datadog-controller` and `openkruise-controller`.
 
 ## A new release is blocked
 
@@ -179,7 +179,7 @@ kubectl get rollout hello-world -n hello-world -o jsonpath='{.status.gates[*].na
 The environment-controller calls GitHub with each Environment's token on every Rollout change and every `spec.requeueInterval` (default 1 minute). Once the token's hourly limit is spent, reconciles fail before the Environment's status and gate update. Staging shows the release baked, yet production still reads **production is waiting on promotion order** (`GatesPassing=False`, `NoAllowedVersions`): the gate keeps its last `allowedVersions`, the Environment its last `WaveReady`. Only the log names the error.
 
 ```bash {filename="Terminal"}
-kubectl logs -n kuberik-system deployment/environment-controller-manager --since=1h | grep "rate limit"
+kubectl logs -n kuberik-system deployment/environment-controller --since=1h | grep "rate limit"
 curl -s -H "Authorization: Bearer <your-token>" https://api.github.com/rate_limit
 ```
 

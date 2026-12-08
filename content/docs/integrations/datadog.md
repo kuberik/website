@@ -38,7 +38,7 @@ kubectl -n kuberik-system create secret generic datadog-credentials \
   --from-literal=api-key=<your-api-key> \
   --from-literal=app-key=<your-app-key> \
   --from-literal=site=datadoghq.eu
-kubectl -n kuberik-system rollout restart deployment datadog-controller-controller-manager
+kubectl -n kuberik-system rollout restart deployment datadog-controller
 ```
 
 The controller maps the keys to `DD_API_KEY`, `DD_APP_KEY` and `DD_SITE`. Leave out `site` if your account is on `datadoghq.com`. The chart reads the Secret named in `integrations.datadog.existingSecret` (default `datadog-credentials`). Without credentials, every `datadog` and `datadog-incidents` HealthCheck stays `Pending` with the message `datadog API credentials are not configured: set DD_API_KEY and DD_APP_KEY`.
@@ -173,7 +173,7 @@ The Rollout starts the bake once every selected HealthCheck is `Healthy`, and fa
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| No `datadog-check-*` HealthCheck appears, and the controller log says `DatadogMonitor CRD not installed` | The Datadog Operator was installed after the controller started | Run `kubectl -n kuberik-system rollout restart deployment datadog-controller-controller-manager` |
+| No `datadog-check-*` HealthCheck appears, and the controller log says `DatadogMonitor CRD not installed` | The Datadog Operator was installed after the controller started | Run `kubectl -n kuberik-system rollout restart deployment datadog-controller` |
 | HealthCheck `Pending`: `datadog API credentials are not configured` | No `datadog-credentials` Secret in the controller's namespace | Create the Secret, then restart the controller so it reads the new environment |
 | HealthCheck `Healthy`: `No Datadog monitors carry tags [...]` | No monitor has every listed tag | Tag the monitors in Datadog, or fix the annotation |
 | HealthCheck `Pending`: `get monitor <id>: ...` | The monitor ID does not exist, or the application key lacks `monitors_read` | Check the ID and the key's scopes |

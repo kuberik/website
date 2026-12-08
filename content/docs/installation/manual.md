@@ -22,7 +22,7 @@ The manifest creates the `kuberik-system` namespace, the CRDs and the `rollout-c
 
 ## Install the release-controller
 
-Rollouts read their releases from `ReleaseSource` objects, which the release-controller serves. Its manifest adds the `release-controller-controller-manager` Deployment to `kuberik-system`, so apply it after the rollout-controller.
+Rollouts read their releases from `ReleaseSource` objects, which the release-controller serves. Its manifest adds the `release-controller` Deployment to `kuberik-system`, so apply it after the rollout-controller.
 
 ```bash {filename="Terminal"}
 kubectl apply --server-side -f https://github.com/kuberik/release-controller/releases/latest/download/install.yaml
@@ -52,12 +52,12 @@ Wait for the controllers to become ready:
 
 ```bash {filename="Terminal"}
 kubectl -n kuberik-system rollout status deployment/rollout-controller
-kubectl -n kuberik-system rollout status deployment/release-controller-controller-manager
+kubectl -n kuberik-system rollout status deployment/release-controller
 ```
 
 ```text {filename="Output"}
 deployment "rollout-controller" successfully rolled out
-deployment "release-controller-controller-manager" successfully rolled out
+deployment "release-controller" successfully rolled out
 ```
 
 ## Next steps

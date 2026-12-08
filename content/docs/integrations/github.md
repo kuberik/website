@@ -138,7 +138,7 @@ The repository's **Environments** page in GitHub shows the same history. The das
 Errors from the GitHub side are in the environment-controller's log:
 
 ```bash {filename="Terminal"}
-kubectl logs -n kuberik-system deployment/environment-controller-manager
+kubectl logs -n kuberik-system deployment/environment-controller
 ```
 
 | Symptom | Cause | Fix |

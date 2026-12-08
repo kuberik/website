@@ -29,10 +29,10 @@ make docker-build docker-push IMG=ghcr.io/acme/prometheus-controller:main
 make deploy IMG=ghcr.io/acme/prometheus-controller:main
 ```
 
-Always pass `IMG` to `make deploy`. Without it, the Deployment points at `controller:latest`, which no registry serves. The controller runs as `prometheus-controller-controller-manager` in the `kuberik-system` namespace, with a ClusterRole that reads Secrets and updates HealthChecks in every namespace. Wait for it to start:
+Always pass `IMG` to `make deploy`. Without it, the Deployment points at `controller:latest`, which no registry serves. The controller runs as `prometheus-controller` in the `kuberik-system` namespace, with a ClusterRole that reads Secrets and updates HealthChecks in every namespace. Wait for it to start:
 
 ```bash {filename="Terminal"}
-kubectl -n kuberik-system rollout status deployment prometheus-controller-controller-manager
+kubectl -n kuberik-system rollout status deployment prometheus-controller
 ```
 
 ## Fail a deploy on a firing alert
