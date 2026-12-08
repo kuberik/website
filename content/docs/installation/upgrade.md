@@ -19,6 +19,7 @@ The chart and the controllers it installs upgrade together. If you installed wit
 | New CRDs: `ApprovalPolicy`, `ClusterApprovalPolicy`, `RolloutApproval`, `ReleaseSource`, `ReleaseSlice`, and new fields on `Rollout` and `HealthCheck` | Nothing: `helm upgrade` installs them |
 | The release-controller is on by default | Nothing |
 | The rollout-controller may `patch` Flux `HelmReleases` | Nothing with the chart; with kubectl, apply the new rollout-controller manifest |
+| With kubectl, the rollout-controller Deployment is `rollout-controller` and the release-controller runs in `kuberik-system`, as with the chart | After applying the new manifests, delete what the old ones left: `kubectl -n kuberik-system delete deployment rollout-controller-controller-manager`, `kubectl -n kuberik-system delete service rollout-controller-controller-manager-metrics-service` and `kubectl delete namespace release-controller-system` |
 | A Rollout that writes a HelmRelease turns off its Helm upgrade remediation | Remove `spec.upgrade.remediation.retries` and `remediateLastFailure` from those HelmReleases in Git, or set them to `0` and `false`; otherwise every deploy is refused with `HelmReleaseRemediationConflict` |
 | Approval admission policies, served from Kubernetes 1.30 | Nothing: on an older cluster the chart leaves them out, and the name on an approval is not verified |
 | A build whose bake failed on a Rollout is not redeployed automatically there | Nothing; [Deploy a failed build again](/docs/releases/rollback/#deploy-a-failed-build-again) to try it again |

@@ -47,7 +47,7 @@ kubectl logs -n kuberik-system deployment/release-controller
 kubectl logs -n kuberik-system deployment/environment-controller-manager
 ```
 
-The integrations log as `datadog-controller-controller-manager` and `openkruise-controller-manager`. [Installed with kubectl](/docs/installation/manual/), the first two are `rollout-controller-controller-manager` and `release-controller-controller-manager`, the latter in `release-controller-system`.
+The integrations log as `datadog-controller-controller-manager` and `openkruise-controller-manager`. [Installed with kubectl](/docs/installation/manual/), the first two are `rollout-controller` and `release-controller-controller-manager`, both in `kuberik-system`.
 
 ## A new release is blocked
 
