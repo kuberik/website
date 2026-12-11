@@ -58,6 +58,8 @@ dashboard:
 
 For an Ingress, set `dashboard.ingress.enabled`, `host` and `className` (plus `annotations` and `tls` as your controller needs) in place of `dashboard.gateway`.
 
+Without sign-in the dashboard is read-only: anyone who reaches it sees every rollout, and every action (pin, deploy, approve, bypass gates, reconcile) answers `403`. Turn on sign-in below for per-user actions, or set `dashboard.allowAnonymous: true` to let anyone who reaches the dashboard act as its service account; use that only on a private network. The dashboard's service account never reads Secrets: name a private registry's pull Secret in `dashboard.registrySecretNames` so the version picker can list its tags.
+
 ## Turn on dashboard sign-in
 
 The chart installs oauth2-proxy in `auth-system` and attaches an Envoy Gateway `SecurityPolicy` to the dashboard route, so every action runs as the signed-in user, subject to RBAC. Add to the values from the previous section:
