@@ -43,7 +43,7 @@ Promotion between environments always goes through GitHub deployments, even when
 
 ## Expose the dashboard
 
-The dashboard is off by default. Turn it on with an Ingress or a Gateway API HTTPRoute; set one, not both. Sign-in needs the Gateway API route.
+The dashboard is off by default. Turn it on with an Ingress or a Gateway API HTTPRoute; set one, not both. Sign-in works with Envoy Gateway or ingress-nginx.
 
 ```yaml {filename="values.yaml"}
 dashboard:
@@ -80,6 +80,32 @@ auth:
 ```
 
 A Secret keeps the client secret out of the rendered manifest and the cookie secret stable across upgrades; `auth.oidc.clientSecret` sets it inline instead. The chart's defaults answer `/api/` requests with 401 instead of a sign-in redirect, and serve the dashboard's static files (`^/_app/`, favicon, icons, manifest) without sign-in, so a stale session does not break polling or the page bundle. The API itself still needs a signed-in user. [Set Up Dashboard Sign-in](/docs/installation/dashboard-auth/) covers the OIDC client, the claims, and the RBAC to grant.
+
+### Sign in through ingress-nginx
+
+With ingress-nginx instead of Envoy Gateway, set `dashboard.ingress.auth` in place of `dashboard.gateway.auth` and leave `auth.gateway` empty:
+
+```yaml {filename="values.yaml"}
+dashboard:
+  enabled: true
+  ingress:
+    enabled: true
+    host: dashboard.kuberik.example.com
+    className: nginx
+    auth: true
+    tls:
+      - hosts: [dashboard.kuberik.example.com]
+        secretName: dashboard-tls
+auth:
+  enabled: true
+  oidc:
+    issuerUrl: https://idp.example.com
+    clientId: kuberik-cluster
+    existingSecret: kuberik-oidc
+  canonicalHost: dashboard.kuberik.example.com
+```
+
+The chart adds ingress-nginx `auth-url` and `auth-signin` annotations that send every request to oauth2-proxy, routes `/oauth2/` on the dashboard host to it, and passes the user's ID token on to the dashboard. `/api/` gets `401` rather than a sign-in redirect, and the static bundle loads without sign-in, as on the Gateway route. For another ingress controller, leave `auth` off and set its forward-auth annotations in `dashboard.ingress.annotations`. They must send each request to `http://oauth2-proxy.auth-system.svc.cluster.local:4180/oauth2/auth` and pass the `Authorization` header from its response to the dashboard.
 
 ## Connect several clusters
 
