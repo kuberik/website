@@ -60,7 +60,7 @@ For an Ingress, set `dashboard.ingress.enabled`, `host` and `className` (plus `a
 
 ## Turn on dashboard sign-in
 
-The chart installs oauth2-proxy in `auth-system` and attaches an Envoy Gateway `SecurityPolicy` to the dashboard route, so every action runs as the signed-in user, subject to RBAC. Add to the values from the previous section:
+The chart installs oauth2-proxy in `auth-system` and attaches an Envoy Gateway `SecurityPolicy` to the dashboard route. The dashboard checks each user's ID token and calls Kubernetes as that user through impersonation, so every action is subject to the user's RBAC and kube-apiserver needs no OIDC setup. Add to the values from the previous section:
 
 ```yaml {filename="values.yaml"}
 dashboard:
@@ -79,7 +79,7 @@ auth:
     namespace: envoy-gateway-system
 ```
 
-A Secret keeps the client secret out of the rendered manifest and the cookie secret stable across upgrades; `auth.oidc.clientSecret` sets it inline instead. The chart's defaults answer `/api/` requests with 401 instead of a sign-in redirect, and serve the dashboard's static files (`^/_app/`, favicon, icons, manifest) without sign-in, so a stale session does not break polling or the page bundle. The API itself still needs a signed-in user. [Set Up Dashboard Sign-in](/docs/installation/dashboard-auth/) covers the OIDC client and the kube-apiserver flags.
+A Secret keeps the client secret out of the rendered manifest and the cookie secret stable across upgrades; `auth.oidc.clientSecret` sets it inline instead. The chart's defaults answer `/api/` requests with 401 instead of a sign-in redirect, and serve the dashboard's static files (`^/_app/`, favicon, icons, manifest) without sign-in, so a stale session does not break polling or the page bundle. The API itself still needs a signed-in user. [Set Up Dashboard Sign-in](/docs/installation/dashboard-auth/) covers the OIDC client, the claims, and the RBAC to grant.
 
 ## Connect several clusters
 
@@ -96,6 +96,8 @@ dashboard:
   clusterName: staging
   hubUrl: https://dashboard.production.example.com   # leave empty on the hub
 ```
+
+With sign-in, set the same `auth.oidc.issuerUrl` and `clientId` on every cluster. A spoke checks the token its hub forwards, so it needs no oauth2-proxy (`auth.enabled`) of its own.
 
 The `environmentUrl` comes from the environment integration: on each cluster, the environment-controller publishes the host of the dashboard's Ingress or HTTPRoute from [Expose the dashboard](#expose-the-dashboard), not `dashboard.url`. So every cluster needs `integrations.environment.enabled` and an exposed dashboard.
 
