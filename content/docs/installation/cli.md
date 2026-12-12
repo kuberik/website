@@ -12,14 +12,14 @@ Install the `kuberik` CLI to write an app's Kuberik files, check an install, and
 The CLI is published on [GitHub releases](https://github.com/kuberik/kuberik/releases) as an archive per OS and architecture, with a `checksums.txt` for the release. Download the archive for your machine and the checksums:
 
 ```bash {filename="Terminal"}
-VERSION=0.10.0-rc.13
+VERSION=0.10.0-rc.14
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
 curl -fsSLO "https://github.com/kuberik/kuberik/releases/download/v${VERSION}/kuberik_${VERSION}_${OS}_${ARCH}.tar.gz"
 curl -fsSLO "https://github.com/kuberik/kuberik/releases/download/v${VERSION}/checksums.txt"
 ```
 
-These pages describe Kuberik 0.10.0, which is a release candidate for now: `VERSION=0.10.0-rc.13` downloads the CLI that matches [chart 0.10.0-rc.13](/docs/installation/helm/). Archives are built for `linux` (`amd64`, `arm64`, `arm`), `darwin` (`amd64`, `arm64`) and `windows` (`amd64`, a `.zip` with `kuberik.exe`).
+These pages describe Kuberik 0.10.0, which is a release candidate for now: `VERSION=0.10.0-rc.14` downloads the CLI that matches [chart 0.10.0-rc.14](/docs/installation/helm/). Archives are built for `linux` (`amd64`, `arm64`, `arm`), `darwin` (`amd64`, `arm64`) and `windows` (`amd64`, a `.zip` with `kuberik.exe`).
 
 ## Verify the checksum
 
@@ -42,20 +42,20 @@ sudo install kuberik /usr/local/bin/
 kuberik version
 ```
 
-`kuberik version` prints the version you downloaded, here `kuberik 0.10.0-rc.13`.
+`kuberik version` prints the version you downloaded, here `kuberik 0.10.0-rc.14`.
 
 ### Run it from a container
 
-The same CLI is published as the image `ghcr.io/kuberik/kuberik-cli`, tagged with the release tag (`v0.10.0-rc.13`), with `kubectl` included. Its entrypoint is `kuberik`, so `docker run ghcr.io/kuberik/kuberik-cli:v0.10.0-rc.13 version` runs a command; give it a kubeconfig through `KUBECONFIG` to reach a cluster.
+The same CLI is published as the image `ghcr.io/kuberik/kuberik-cli`, tagged with the release tag (`v0.10.0-rc.14`), with `kubectl` included. Its entrypoint is `kuberik`, so `docker run ghcr.io/kuberik/kuberik-cli:v0.10.0-rc.14 version` runs a command; give it a kubeconfig through `KUBECONFIG` to reach a cluster.
 
 ### Install it in GitHub Actions
 
 The `kuberik/kuberik/action` step downloads the release archive, checks it against `checksums.txt` and puts `kuberik` on the runner's `PATH`:
 
 ```yaml {filename=".github/workflows/deploy.yaml"}
-- uses: kuberik/kuberik/action@v0.10.0-rc.13
+- uses: kuberik/kuberik/action@v0.10.0-rc.14
   with:
-    version: 0.10.0-rc.13
+    version: 0.10.0-rc.14
 - run: kuberik approve hello-world 1.4.0 -n hello-world
 ```
 
@@ -74,6 +74,7 @@ Every command takes these global flags:
 | Flag | Description |
 |---|---|
 | `--kubeconfig` *string* | Path to the kubeconfig file. Default: `$KUBECONFIG`, else `~/.kube/config`. |
+| `--context` *string* | Kube context to use. Default: the kubeconfig's current context. |
 | `-n`, `--namespace` *string* | Kubernetes namespace. Default: `default`. |
 | `-v`, `--version` | Print the CLI version. |
 
@@ -126,7 +127,7 @@ Usage: `kuberik init KIND [flags]`, where `KIND` is `rollout`, `gate`, `schedule
 
 ### kuberik check
 
-Check one or more clusters and how they connect. Every check is read-only: per cluster it looks at Flux, the Kuberik CRDs and controllers, the approval admission policies, each ReleaseSource's latest release, each Rollout's Flux object and each Environment's GitHub token; across clusters it checks the hub and spokes reach each other. Without `--context`, it checks every kube context that has Kuberik installed.
+Check one or more clusters and how they connect. Every check is read-only: per cluster it looks at Flux, the Kuberik CRDs and controllers, the approval admission policies, each ReleaseSource's latest release, each Rollout's Flux object and each Environment's GitHub token; across clusters it checks the hub and spokes reach each other. Here `--context` takes a comma-separated list; without it, `check` checks every kube context that has Kuberik installed.
 
 ```bash {filename="Terminal"}
 kuberik check
@@ -137,7 +138,6 @@ Usage: `kuberik check [flags]`
 
 | Flag | Description |
 |---|---|
-| `--context` *string* | Comma-separated kube contexts to check. Default: every context with Kuberik installed. |
 
 ### kuberik approve and kuberik reject
 
@@ -230,13 +230,16 @@ Usage: `kuberik logs [flags]`
 
 ### kuberik install, bootstrap and uninstall
 
-`install` applies the rollout-controller and release-controller manifests (`--all` adds the integration controllers) to the cluster your kubeconfig points at; `bootstrap` installs Flux first, then runs `install`. `uninstall` deletes the controllers and their CRDs, and with them every Rollout, RolloutGate and HealthCheck. These commands apply each controller's latest release; [install with Helm](/docs/installation/helm/) to pin a version and add the dashboard.
+`install` runs `helm upgrade --install` of the Kuberik chart (`oci://ghcr.io/kuberik/charts/kuberik`) into `kuberik-system`, at the chart version that matches the CLI: `kuberik` 0.10.0-rc.14 installs chart 0.10.0-rc.14. Run it again to upgrade. It needs `helm` 3.8 or newer on your `PATH` and uses the global `--kubeconfig` and `--context`. `bootstrap` installs Flux first, then runs `install`. `uninstall` runs `helm uninstall`; the chart keeps its CRDs, so your Rollouts stay until you delete the CRDs yourself. For values beyond `--set` and `-f`, or a production setup, see [Install with Helm](/docs/installation/helm/).
 
-Usage: `kuberik install [--all]`, `kuberik bootstrap [--all] [--flux=false]`, `kuberik uninstall`
+Usage: `kuberik install [--all] [--version V] [--set K=V] [-f FILE]`, `kuberik bootstrap [--all] [--flux=false] [--version V]`, `kuberik uninstall`
 
 | Flag | Description |
 |---|---|
-| `--all` | Install the integration controllers as well as the core ones. |
+| `--all` | Turn on the integration controllers (Datadog, OpenKruise, environment) as well as the core ones. |
+| `--version` *string* | Chart version to install. Default: the CLI's own version; required for a CLI built from source. |
+| `--set` *key=value* | Set a chart value; repeatable. Wins over `--all`. |
+| `-f`, `--values` *file* | Chart values file; repeatable. |
 | `--flux` | `bootstrap` only: install Flux first. Set `--flux=false` if the cluster already has it. Default: `true`. |
 
 ### kuberik completion and kuberik version
