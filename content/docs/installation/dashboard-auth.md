@@ -33,7 +33,20 @@ auth:
     groupsClaim: groups      # default
 ```
 
-The dashboard then checks each request's ID token itself: the signature against your provider's published keys, the issuer, the audience (`clientId`) and the expiry. A request without a valid token gets `401`. It calls Kubernetes as its own service account, impersonating the user from `usernameClaim` and the groups from `groupsClaim`, so RBAC decides every read and action as that person. `usernamePrefix` and `groupsPrefix` prepend a string, such as `oidc:`, to the username and to each group. The dashboard pod must reach the issuer's `/.well-known/openid-configuration` and keys URL.
+The dashboard then checks each request's ID token itself: the signature against your provider's published keys, the issuer, the audience (`clientId`) and the expiry. A request without a valid token gets `401`. It calls Kubernetes as its own service account, impersonating the user from `usernameClaim` and the groups from `groupsClaim`, so RBAC decides every read and action as that person. `usernamePrefix` and `groupsPrefix` prepend a string, such as `oidc:`, to the username and to each group. The dashboard pod must reach the issuer's `/.well-known/openid-configuration` and keys URL. When the issuer's certificate comes from a private CA, give the CA to both the dashboard and oauth2-proxy:
+
+```bash {filename="Terminal"}
+kubectl -n kuberik-system create configmap oidc-ca --from-file=ca.crt=ca.crt
+kubectl -n auth-system create configmap oidc-ca --from-file=ca.crt=ca.crt
+```
+
+```yaml {filename="values.yaml"}
+dashboard:
+  caConfigMap: oidc-ca          # in kuberik-system
+auth:
+  oidc:
+    providerCaConfigMap: oidc-ca  # in auth-system, for oauth2-proxy
+```
 
 ## Grant access with RBAC
 
@@ -207,6 +220,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<dashboard-host>/api/
 | One person's browser cannot reach the dashboard host (`ERR_HTTP2_PROTOCOL_ERROR`) while `curl` works. Clearing site data fixes it until it comes back | The `Cookie` header outgrew the proxy's header limit (60 KiB in Envoy). `--cookie-csrf-per-request` keeps one uniquely named CSRF cookie per sign-in attempt for 15 minutes | Set `--api-route=^/api/` and the `--skip-auth-route` lines, so background requests start no sign-in. If you keep `--cookie-csrf-per-request`, add `--cookie-csrf-per-request-limit=3`, which needs oauth2-proxy v7.11.0 or later |
 | Sign-in ends on a `403` page at `/oauth2/callback`; oauth2-proxy logs `unable to obtain CSRF cookie` | The callback went through the dashboard's route and its SecurityPolicy | Add `hostnames: [<dashboard-host>]` to the `oauth2-proxy` HTTPRoute |
 | After signing in, the browser goes back to your provider in a loop; oauth2-proxy logs `AuthSuccess` and then `No valid authentication in request` | The SecurityPolicy does not send the session cookie to oauth2-proxy | Add `headersToExtAuth: [Cookie, Authorization]` to the SecurityPolicy |
+| Sign-in succeeds, then every `/api/` call answers `401` `invalid or expired token`; the dashboard logs `x509: certificate signed by unknown authority` | The issuer's certificate comes from a private CA the dashboard does not trust | Set `dashboard.caConfigMap` to a ConfigMap with the CA ([above](#turn-on-sign-in-in-the-dashboard)) |
 | `invalid_grant: PKCE verification failed` on sign-in | Parallel background requests started competing sign-ins ([oauth2-proxy#2155](https://github.com/oauth2-proxy/oauth2-proxy/issues/2155)) | Set `--api-route=^/api/` |
 
 To confirm cookie growth, open DevTools, then Application, then Cookies for the dashboard host, and count the `_oauth2_proxy*` entries. Several kilobytes and climbing is this problem.
