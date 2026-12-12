@@ -8,11 +8,13 @@ aliases: ["/docs/guides/publishing-releases/"]
 
 Publish every build as a tagged artifact that a [`ReleaseSource`](/docs/reference/api/#releasesource) picks up as a new release. Pick one tagging scheme, publish with the matching workflow, and give the `ReleaseSource` the policy that orders those tags.
 
-Each artifact also carries two OCI annotations: `org.opencontainers.image.revision` (the full git commit SHA) and `org.opencontainers.image.source` (the repository URL). Kuberik reads them to link a release to its commit and pull request, so `revision` must be the SHA, not a version string.
+Each release names its commit: `org.opencontainers.image.revision` (the full git commit SHA) and `org.opencontainers.image.source` (the repository URL). Kuberik links a release to its commit and pull request with them, so `revision` must be the SHA, not a version string. Without it, GitHub deployments and waves skip the release.
+
+Kuberik reads both from the first place that has them: the image index annotations, the platform image's annotations, then the image config labels. `docker/metadata-action` puts both in its `labels`, so the usual Docker workflow below needs nothing added. With Jib or Cloud Native Buildpacks, set the same two labels in the build (for example `jib.container.labels`).
 
 ## Tag every build on main
 
-Tag each build `main-<short sha>-<commit timestamp>` so that every commit to `main` becomes a release, ordered by when it was committed. This workflow builds the image, tags it, and annotates the image index.
+Tag each build `main-<short sha>-<commit timestamp>` so that every commit to `main` becomes a release, ordered by when it was committed. This workflow builds the image and tags it; the labels from `docker/metadata-action` carry the revision and source.
 
 ```yaml {filename=".github/workflows/build-main.yaml"}
 name: Build
@@ -49,15 +51,10 @@ jobs:
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@v5
-        env:
-          DOCKER_METADATA_ANNOTATIONS_LEVELS: index  # Kuberik reads the index
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=main-{{sha}}-{{commit_date 'X'}}
-          annotations: |
-            org.opencontainers.image.source=${{ github.event.repository.html_url }}
-            org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -65,8 +62,7 @@ jobs:
           context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          annotations: ${{ steps.meta.outputs.annotations }}
+          labels: ${{ steps.meta.outputs.labels }}  # carries revision and source
 ```
 
 The `ReleaseSource` keeps only tags of that shape, extracts the timestamp, and orders by it as a number, so the newest commit is the newest release.
@@ -127,15 +123,10 @@ jobs:
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@v5
-        env:
-          DOCKER_METADATA_ANNOTATIONS_LEVELS: index  # Kuberik reads the index
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=semver,pattern={{version}}
-          annotations: |
-            org.opencontainers.image.source=${{ github.event.repository.html_url }}
-            org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -143,8 +134,7 @@ jobs:
           context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          annotations: ${{ steps.meta.outputs.annotations }}
+          labels: ${{ steps.meta.outputs.labels }}  # carries revision and source
 ```
 
 Order these tags by semantic version. The range keeps pre-releases such as `1.5.0-rc.1` out.
@@ -161,6 +151,31 @@ spec:
     policy:
       semver:
         range: ">=1.0.0"
+```
+
+## Annotate the image index
+
+Use annotations when your build sets no labels, or when a `RolloutDependency` reads the release's contract version: `org.opencontainers.image.version` and the `com.kuberik.rollout.requires.*` keys count only as annotations on the image index (or a single-platform manifest). With `docker/metadata-action`, write its annotations to the index:
+
+```yaml {filename=".github/workflows/build-main.yaml"}
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=main-{{sha}}-{{commit_date 'X'}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
 ```
 
 ## Publish rendered manifests
@@ -293,11 +308,11 @@ On the dashboard's **Apps** page, the app's card names the newest build. Publish
 
 ![The billing-edge card on the Apps page: the newest build, 5.8.0-62, held by the Business hours deploy window, with staging and production both held](/images/docs/releases/publish-newest.png)
 
-If the tag is missing, compare it with `filterTags.pattern`: tags that do not match are not releases. If `revision` is missing, the annotations were written to the per-platform manifests instead of the image index.
+If the tag is missing, compare it with `filterTags.pattern`: tags that do not match are not releases. If `revision` is missing, the image has neither a label nor an annotation `org.opencontainers.image.revision`; `RevisionFound=False` names the tag. `kuberik check` runs both checks for every ReleaseSource.
 
 ## Troubleshoot
 
-The ReleaseSource reports its state in `Ready`, `SourceReachable` and `Syncing`.
+The ReleaseSource reports its state in `Ready`, `SourceReachable`, `Syncing` and `RevisionFound`.
 
 ```bash {filename="Terminal"}
 kubectl get releasesource hello-world -n hello-world \
@@ -310,6 +325,7 @@ kubectl get releasesource hello-world -n hello-world \
 | `SourceReachable=False`, reason `Unreachable`, with `Ready=True`, reason `Stale` | The registry did not answer. The last catalogue is still served. | Check the image path and registry credentials. |
 | `Ready=False`, reason `SourceUnreachable` | The registry failed for three sync intervals, or no catalogue exists yet. | Check the image path and registry credentials. |
 | `Syncing=True`, reason `ResolveBudget` | Tags are still being resolved. The message counts them. | Wait. |
+| `RevisionFound=False`, reason `RevisionMissing` | The newest release names no commit, so GitHub deployments and waves skip it. Event `RevisionMissing` names the tag. | Set `org.opencontainers.image.revision` to the commit SHA, as a label or an annotation. |
 | A tag is missing | The tag was skipped, or its metadata was rejected or could not be resolved. Events `TagsSkipped`, `MetadataRejected` and `TagUnresolvable` name it. | Read the Events below. |
 
 ```bash {filename="Terminal"}
