@@ -85,13 +85,13 @@ The environment-controller now orders environments by tier, from `spec.environme
 
 ```bash {filename="Terminal"}
 helm repo update kuberik
-helm upgrade kuberik kuberik/kuberik --version 0.10.0-rc.14 --namespace kuberik-system -f values.yaml
+helm upgrade kuberik kuberik/kuberik --version 0.10.0-rc.15 --namespace kuberik-system -f values.yaml
 kubectl apply -f releasesource.yaml
 kubectl patch rollout hello-world -n hello-world --type merge \
   -p '{"spec":{"releaseSourceRef":{"name":"hello-world"}}}'
 ```
 
-Chart 0.10.0 is a release candidate for now: `--version 0.10.0-rc.14` installs it. Without `--version`, Helm stays on the newest stable chart, 0.7.0.
+Chart 0.10.0 is a release candidate for now: `--version 0.10.0-rc.15` installs it. Without `--version`, Helm stays on the newest stable chart, 0.7.0.
 
 The upgrade installs the new CRDs, the release-controller, the `helmreleases` permission, the `kuberik-rollout-approver` ClusterRole and, from Kubernetes 1.30, the approval admission policies, and moves every controller to the release that ships with chart 0.10.0. That includes the openkruise-controller release that ships with the chart, which clears stale conditions when a RolloutTest goes back to waiting for its step; if you install the openkruise-controller on its own, upgrade it at the same time.
 

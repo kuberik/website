@@ -12,14 +12,14 @@ Install the `kuberik` CLI to write an app's Kuberik files, check an install, and
 The CLI is published on [GitHub releases](https://github.com/kuberik/kuberik/releases) as an archive per OS and architecture, with a `checksums.txt` for the release. Download the archive for your machine and the checksums:
 
 ```bash {filename="Terminal"}
-VERSION=0.10.0-rc.14
+VERSION=0.10.0-rc.15
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
 curl -fsSLO "https://github.com/kuberik/kuberik/releases/download/v${VERSION}/kuberik_${VERSION}_${OS}_${ARCH}.tar.gz"
 curl -fsSLO "https://github.com/kuberik/kuberik/releases/download/v${VERSION}/checksums.txt"
 ```
 
-These pages describe Kuberik 0.10.0, which is a release candidate for now: `VERSION=0.10.0-rc.14` downloads the CLI that matches [chart 0.10.0-rc.14](/docs/installation/helm/). Archives are built for `linux` (`amd64`, `arm64`, `arm`), `darwin` (`amd64`, `arm64`) and `windows` (`amd64`, a `.zip` with `kuberik.exe`).
+These pages describe Kuberik 0.10.0, which is a release candidate for now: `VERSION=0.10.0-rc.15` downloads the CLI that matches [chart 0.10.0-rc.15](/docs/installation/helm/). Archives are built for `linux` (`amd64`, `arm64`, `arm`), `darwin` (`amd64`, `arm64`) and `windows` (`amd64`, a `.zip` with `kuberik.exe`).
 
 ## Verify the checksum
 
@@ -42,20 +42,20 @@ sudo install kuberik /usr/local/bin/
 kuberik version
 ```
 
-`kuberik version` prints the version you downloaded, here `kuberik 0.10.0-rc.14`.
+`kuberik version` prints the version you downloaded, here `kuberik 0.10.0-rc.15`.
 
 ### Run it from a container
 
-The same CLI is published as the image `ghcr.io/kuberik/kuberik-cli`, tagged with the release tag (`v0.10.0-rc.14`), with `kubectl` included. Its entrypoint is `kuberik`, so `docker run ghcr.io/kuberik/kuberik-cli:v0.10.0-rc.14 version` runs a command; give it a kubeconfig through `KUBECONFIG` to reach a cluster.
+The same CLI is published as the image `ghcr.io/kuberik/kuberik-cli`, tagged with the release tag (`v0.10.0-rc.15`), with `kubectl` included. Its entrypoint is `kuberik`, so `docker run ghcr.io/kuberik/kuberik-cli:v0.10.0-rc.15 version` runs a command; give it a kubeconfig through `KUBECONFIG` to reach a cluster.
 
 ### Install it in GitHub Actions
 
 The `kuberik/kuberik/action` step downloads the release archive, checks it against `checksums.txt` and puts `kuberik` on the runner's `PATH`:
 
 ```yaml {filename=".github/workflows/deploy.yaml"}
-- uses: kuberik/kuberik/action@v0.10.0-rc.14
+- uses: kuberik/kuberik/action@v0.10.0-rc.15
   with:
-    version: 0.10.0-rc.14
+    version: 0.10.0-rc.15
 - run: kuberik approve hello-world 1.4.0 -n hello-world
 ```
 
@@ -227,7 +227,7 @@ Usage: `kuberik logs [flags]`
 
 ### kuberik install, bootstrap and uninstall
 
-`install` runs `helm upgrade --install` of the Kuberik chart (`oci://ghcr.io/kuberik/charts/kuberik`) into `kuberik-system`, at the chart version that matches the CLI: `kuberik` 0.10.0-rc.14 installs chart 0.10.0-rc.14. Run it again to upgrade. With no `--all`, `--set` or `-f`, Helm keeps the values of your last install; with any of them, it starts from the chart defaults, so pass every value again. It needs `helm` 3.8 or newer on your `PATH` and uses the global `--kubeconfig` and `--context`. `bootstrap` installs Flux first, then runs `install`. `uninstall` runs `helm uninstall`; the chart keeps its CRDs, so your Rollouts stay until you delete the CRDs yourself. For values beyond `--set` and `-f`, or a production setup, see [Install with Helm](/docs/installation/helm/).
+`install` runs `helm upgrade --install` of the Kuberik chart (`oci://ghcr.io/kuberik/charts/kuberik`) into `kuberik-system`, at the chart version that matches the CLI: `kuberik` 0.10.0-rc.15 installs chart 0.10.0-rc.15. Run it again to upgrade. It keeps the values of your earlier installs and applies any new `--all`, `--set` or `-f` on top. It needs `helm` 3.8 or newer on your `PATH` and uses the global `--kubeconfig` and `--context`. `bootstrap` installs Flux first, then runs `install`. `uninstall` runs `helm uninstall`; the chart keeps its CRDs, so your Rollouts stay until you delete the CRDs yourself. For values beyond `--set` and `-f`, or a production setup, see [Install with Helm](/docs/installation/helm/).
 
 Usage: `kuberik install [--all] [--version V] [--set K=V] [-f FILE]`, `kuberik bootstrap [--all] [--flux=false] [--version V]`, `kuberik uninstall`
 
