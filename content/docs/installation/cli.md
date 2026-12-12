@@ -134,10 +134,7 @@ kuberik check
 kuberik check --context prod-eu,staging-eu
 ```
 
-Usage: `kuberik check [flags]`
-
-| Flag | Description |
-|---|---|
+Usage: `kuberik check [flags]`. It takes only the global flags.
 
 ### kuberik approve and kuberik reject
 
@@ -230,7 +227,7 @@ Usage: `kuberik logs [flags]`
 
 ### kuberik install, bootstrap and uninstall
 
-`install` runs `helm upgrade --install` of the Kuberik chart (`oci://ghcr.io/kuberik/charts/kuberik`) into `kuberik-system`, at the chart version that matches the CLI: `kuberik` 0.10.0-rc.14 installs chart 0.10.0-rc.14. Run it again to upgrade. It needs `helm` 3.8 or newer on your `PATH` and uses the global `--kubeconfig` and `--context`. `bootstrap` installs Flux first, then runs `install`. `uninstall` runs `helm uninstall`; the chart keeps its CRDs, so your Rollouts stay until you delete the CRDs yourself. For values beyond `--set` and `-f`, or a production setup, see [Install with Helm](/docs/installation/helm/).
+`install` runs `helm upgrade --install` of the Kuberik chart (`oci://ghcr.io/kuberik/charts/kuberik`) into `kuberik-system`, at the chart version that matches the CLI: `kuberik` 0.10.0-rc.14 installs chart 0.10.0-rc.14. Run it again to upgrade. With no `--all`, `--set` or `-f`, Helm keeps the values of your last install; with any of them, it starts from the chart defaults, so pass every value again. It needs `helm` 3.8 or newer on your `PATH` and uses the global `--kubeconfig` and `--context`. `bootstrap` installs Flux first, then runs `install`. `uninstall` runs `helm uninstall`; the chart keeps its CRDs, so your Rollouts stay until you delete the CRDs yourself. For values beyond `--set` and `-f`, or a production setup, see [Install with Helm](/docs/installation/helm/).
 
 Usage: `kuberik install [--all] [--version V] [--set K=V] [-f FILE]`, `kuberik bootstrap [--all] [--flux=false] [--version V]`, `kuberik uninstall`
 
