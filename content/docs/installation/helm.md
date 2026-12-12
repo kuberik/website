@@ -71,6 +71,7 @@ dashboard:
     auth: true            # attach the SecurityPolicy
 auth:
   enabled: true
+  createNamespace: false          # auth-system already holds the Secret
   oidc:
     issuerUrl: https://idp.example.com
     clientId: kuberik-cluster
@@ -82,7 +83,16 @@ auth:
     namespace: envoy-gateway-system
 ```
 
-A Secret keeps the client secret out of the rendered manifest and the cookie secret stable across upgrades; `auth.oidc.clientSecret` sets it inline instead. The chart's defaults answer `/api/` requests with 401 instead of a sign-in redirect, and serve the dashboard's static files (`^/_app/`, favicon, icons, manifest) without sign-in, so a stale session does not break polling or the page bundle. The API itself still needs a signed-in user. [Set Up Dashboard Sign-in](/docs/installation/dashboard-auth/) covers the OIDC client, the claims, and the RBAC to grant.
+Create the Secret in `auth-system` before you install:
+
+```bash {filename="Terminal"}
+kubectl create namespace auth-system
+kubectl create secret generic kuberik-oidc -n auth-system \
+  --from-literal=client-secret="<client-secret>" \
+  --from-literal=cookie-secret="$(openssl rand -base64 32 | tr -- '+/' '-_' | head -c 32)"
+```
+
+A Secret keeps the client secret out of the rendered manifest and the cookie secret stable across upgrades; `auth.oidc.clientSecret` sets it inline instead. Without a Secret of your own, drop `auth.createNamespace: false` and the chart creates `auth-system`. The chart's defaults answer `/api/` requests with 401 instead of a sign-in redirect, and serve the dashboard's static files (`^/_app/`, favicon, icons, manifest) without sign-in, so a stale session does not break polling or the page bundle. The API itself still needs a signed-in user. [Set Up Dashboard Sign-in](/docs/installation/dashboard-auth/) covers the OIDC client, the claims, and the RBAC to grant.
 
 ### Sign in through ingress-nginx
 
@@ -101,6 +111,7 @@ dashboard:
         secretName: dashboard-tls
 auth:
   enabled: true
+  createNamespace: false
   oidc:
     issuerUrl: https://idp.example.com
     clientId: kuberik-cluster
@@ -208,6 +219,7 @@ The `rollout-controller` Deployment is ready, plus `release-controller`, `rollou
 | `createNamespace is false, but the chart owns namespace ...` on upgrade | The release was installed when the chart created the namespace by default (before chart 0.10.0) | Add `createNamespace: true` to your values; without it Helm would delete the namespace |
 | `auth.oidc.issuerUrl is required when auth.enabled is true` | Sign-in is on without the OIDC details | Set `auth.oidc.issuerUrl`, `auth.canonicalHost` and `auth.gateway.name` |
 | `dashboard.gateway.auth is true but auth.enabled is false` | The route asks for sign-in that is not installed | Set `auth.enabled: true` with the OIDC values, or `dashboard.gateway.auth: false` |
+| `Namespace "auth-system" exists and cannot be imported into the current release` | `auth-system` was created for the `existingSecret`, and the chart creates it too | Set `auth.createNamespace: false` |
 | Sign-in redirects in a loop | The redirect URI or cookie domain does not match the host | Register `https://<canonicalHost>/oauth2/callback`; make `auth.cookieDomain` a parent of the host |
 | Prometheus does not scrape the controller | The ServiceMonitor is in `kuberik-system` | Set `metrics.serviceMonitor.namespace` to the Prometheus Operator's namespace |
 | No ServiceMonitor exists | The Prometheus Operator CRDs were not in the cluster when the chart was installed | Run `helm upgrade` after installing the Prometheus Operator |
