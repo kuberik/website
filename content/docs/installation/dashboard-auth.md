@@ -141,6 +141,7 @@ metadata: { name: oauth2-proxy, namespace: auth-system }
 spec:
   parentRefs:
     - { name: <gateway-name>, namespace: <gateway-namespace> }
+  hostnames: [<dashboard-host>]
   rules:
     - matches: [{ path: { type: PathPrefix, value: /oauth2 } }]
       backendRefs: [{ name: oauth2-proxy, port: 4180 }]
@@ -155,7 +156,7 @@ spec:
     - { group: "", kind: Service, name: oauth2-proxy }
 ```
 
-The dashboard refreshes every few seconds and holds a change stream open. `--api-route` makes those background requests get a `401` when the session is stale, instead of a redirect to your provider that the browser cannot follow. The `--skip-auth-route` lines serve the dashboard's compiled, content-hashed bundle and icons without sign-in, so the page can load and show its session-expired state. All data still comes over `/api/`, which stays behind sign-in. `--skip-jwt-bearer-tokens` lets a hub cluster forward the user's id_token to spoke clusters without a second sign-in.
+The dashboard refreshes every few seconds and holds a change stream open. `--api-route` makes those background requests get a `401` when the session is stale, instead of a redirect to your provider that the browser cannot follow. The `--skip-auth-route` lines serve the dashboard's compiled, content-hashed bundle and icons without sign-in, so the page can load and show its session-expired state. All data still comes over `/api/`, which stays behind sign-in. `--skip-jwt-bearer-tokens` lets a hub cluster forward the user's id_token to spoke clusters without a second sign-in. The `/oauth2` route names the dashboard host: Gateway API prefers a route with a hostname, so without it the dashboard's route takes `/oauth2/callback`.
 
 ## Attach the dashboard
 
@@ -171,6 +172,7 @@ spec:
   targetRefs:
     - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: rollout-dashboard }
   extAuth:
+    headersToExtAuth: [Cookie, Authorization]
     http:
       backendRefs:
         - { name: oauth2-proxy, namespace: auth-system, port: 4180 }
@@ -180,6 +182,8 @@ spec:
         - X-Auth-Request-Email
         - X-Auth-Request-Access-Token
 ```
+
+Envoy Gateway sends oauth2-proxy only `Authorization` and the request line unless `headersToExtAuth` lists more; `Cookie` carries the session.
 
 To put another service on the dashboard host behind the same sign-in, apply the same SecurityPolicy in its namespace and add a ReferenceGrant like `oauth2-proxy-from-kuberik-system` for that namespace. For a service on another hostname, also add `--cookie-domain=<parent domain>` and `--whitelist-domain=<parent domain>` to oauth2-proxy, so the session cookie covers both hosts and the redirect back is allowed. For several clusters, set the same `auth.oidc.issuerUrl` and `clientId` on every dashboard: the hub forwards the user's ID token to each spoke, which checks it and impersonates the user in its own cluster.
 
@@ -201,6 +205,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<dashboard-host>/api/
 |---|---|---|
 | A page goes blank after a while. The console shows `Failed to fetch dynamically imported module` for `_app/immutable/chunks/*.js` and requests to your provider's `/authorize`. A reload fixes it | The session went stale and the bundle is behind sign-in. The browser does not follow a cross-origin redirect for a script or stylesheet | Add both `--skip-auth-route` lines. `--api-route` does not help here: a `401` on a chunk still fails to load it |
 | One person's browser cannot reach the dashboard host (`ERR_HTTP2_PROTOCOL_ERROR`) while `curl` works. Clearing site data fixes it until it comes back | The `Cookie` header outgrew the proxy's header limit (60 KiB in Envoy). `--cookie-csrf-per-request` keeps one uniquely named CSRF cookie per sign-in attempt for 15 minutes | Set `--api-route=^/api/` and the `--skip-auth-route` lines, so background requests start no sign-in. If you keep `--cookie-csrf-per-request`, add `--cookie-csrf-per-request-limit=3`, which needs oauth2-proxy v7.11.0 or later |
+| Sign-in ends on a `403` page at `/oauth2/callback`; oauth2-proxy logs `unable to obtain CSRF cookie` | The callback went through the dashboard's route and its SecurityPolicy | Add `hostnames: [<dashboard-host>]` to the `oauth2-proxy` HTTPRoute |
+| After signing in, the browser goes back to your provider in a loop; oauth2-proxy logs `AuthSuccess` and then `No valid authentication in request` | The SecurityPolicy does not send the session cookie to oauth2-proxy | Add `headersToExtAuth: [Cookie, Authorization]` to the SecurityPolicy |
 | `invalid_grant: PKCE verification failed` on sign-in | Parallel background requests started competing sign-ins ([oauth2-proxy#2155](https://github.com/oauth2-proxy/oauth2-proxy/issues/2155)) | Set `--api-route=^/api/` |
 
 To confirm cookie growth, open DevTools, then Application, then Cookies for the dashboard host, and count the `_oauth2_proxy*` entries. Several kilobytes and climbing is this problem.
