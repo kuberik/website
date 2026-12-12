@@ -1,6 +1,6 @@
 ---
 title: "Set Up Dashboard Sign-in"
-description: "Put the dashboard behind your OIDC provider with one oauth2-proxy and an Envoy Gateway SecurityPolicy."
+description: "Put the dashboard behind your OIDC provider with one oauth2-proxy, and have every action run as the signed-in user under RBAC."
 type_: guide
 icon: lock-closed
 weight: 20
@@ -8,11 +8,11 @@ weight: 20
 
 Put the Kuberik dashboard behind your OIDC provider, so people sign in with their own identity. One [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) in `auth-system` checks every request through [Envoy Gateway](https://gateway.envoyproxy.io) external authorization.
 
-This page is the manual path. It needs Envoy Gateway and the dashboard's `rollout-dashboard` HTTPRoute in `kuberik-system`; the dashboard and that HTTPRoute come only from the Helm chart (`dashboard.gateway.enabled`). With the [Helm chart](/docs/installation/helm/), the chart renders these manifests instead: set `auth.enabled` with `auth.oidc.issuerUrl`, `auth.canonicalHost` and `auth.gateway.name`, and `dashboard.gateway.enabled` and `dashboard.gateway.auth` with `dashboard.gateway.parentRef.name` and `dashboard.gateway.hostname`. The chart also sets the two `--skip-auth-route` flags below, from `auth.staticRoutes`.
+This page is the manual path. It needs Envoy Gateway and the dashboard's `rollout-dashboard` HTTPRoute in `kuberik-system`; the dashboard and that HTTPRoute come only from the Helm chart (`dashboard.gateway.enabled`). With the [Helm chart](/docs/installation/helm/), the chart renders these manifests instead: set `auth.enabled` with `auth.oidc.issuerUrl`, `auth.canonicalHost` and `auth.gateway.name`, and `dashboard.gateway.enabled` and `dashboard.gateway.auth` with `dashboard.gateway.parentRef.name` and `dashboard.gateway.hostname`. The chart also sets the two `--skip-auth-route` flags below, from `auth.staticRoutes`. Either way, the dashboard itself needs `auth.oidc.issuerUrl` and `auth.oidc.clientId` ([below](#turn-on-sign-in-in-the-dashboard)).
 
 ## Register one OIDC client
 
-Create one client at your OIDC provider. kube-apiserver reuses the same client ID, so one id_token signs the user in to both the dashboard and the Kubernetes API.
+Create one client at your OIDC provider. oauth2-proxy signs people in with it, and the dashboard accepts only ID tokens issued for this client ID.
 
 | Setting | Value |
 |---|---|
@@ -20,15 +20,58 @@ Create one client at your OIDC provider. kube-apiserver reuses the same client I
 | Redirect URI | `https://<dashboard-host>/oauth2/callback` |
 | Scopes | `openid email profile groups` |
 
-## Configure kube-apiserver
+## Turn on sign-in in the dashboard
 
-Point kube-apiserver at the same issuer and client, so the dashboard's Kubernetes calls run as the signed-in user:
+Set the issuer and client ID on the dashboard. kube-apiserver needs no OIDC flags:
 
-```text {filename="kube-apiserver flags"}
---oidc-issuer-url=https://<your-oidc-issuer>
---oidc-client-id=kuberik-cluster
---oidc-username-claim=email
+```yaml {filename="values.yaml"}
+auth:
+  oidc:
+    issuerUrl: https://<your-oidc-issuer>
+    clientId: kuberik-cluster
+    usernameClaim: email     # default
+    groupsClaim: groups      # default
 ```
+
+The dashboard then checks each request's ID token itself: the signature against your provider's published keys, the issuer, the audience (`clientId`) and the expiry. A request without a valid token gets `401`. It calls Kubernetes as its own service account, impersonating the user from `usernameClaim` and the groups from `groupsClaim`, so RBAC decides every read and action as that person. `usernamePrefix` and `groupsPrefix` prepend a string, such as `oidc:`, to the username and to each group. The dashboard pod must reach the issuer's `/.well-known/openid-configuration` and keys URL.
+
+## Grant access with RBAC
+
+Bind roles to the users and groups exactly as the token names them, prefixes included. This lets everyone in the `deployers` group see and operate the Rollouts in `checkout`:
+
+```yaml {filename="rbac.yaml"}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kuberik-operator
+  namespace: checkout
+rules:
+  - apiGroups: [kuberik.com]
+    resources: [rollouts]
+    verbs: [get, list, watch, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployers-operate-rollouts
+  namespace: checkout
+subjects:
+  - kind: Group
+    name: deployers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: kuberik-operator
+  apiGroup: rbac.authorization.k8s.io
+```
+
+A person sees a namespace in the dashboard when they may `list` Rollouts there. When Alice from `deployers` pins a build, the dashboard patches the Rollout as `alice@example.com` in group `deployers`, and the patch succeeds. Bob, with no binding, does not see `checkout`, and his pin request fails with `403`: `User "bob@example.com" cannot patch resource "rollouts"`. Approvals need [`kuberik-rollout-approver`](/docs/gates/approvals/) as well.
+
+{{< callout type="warning" >}}
+The chart gives the dashboard's service account `impersonate` on all users and groups (ClusterRole `rollout-dashboard-impersonate`). Anyone who controls that service account, or your provider's signing keys, can act as any user. Protect both like cluster-admin credentials. The dashboard never impersonates usernames or groups that start with `system:`.
+{{< /callout >}}
+
+If your provider leaves the groups out of large tokens (Microsoft Entra ID sends `_claim_names` instead of `groups` past 200 groups), the dashboard logs a warning and signs the user in without groups. Bind roles to the user, or limit the groups the token carries in the provider.
 
 ## Deploy the sign-in proxy
 
@@ -138,7 +181,7 @@ spec:
         - X-Auth-Request-Access-Token
 ```
 
-To put another service on the dashboard host behind the same sign-in, apply the same SecurityPolicy in its namespace and add a ReferenceGrant like `oauth2-proxy-from-kuberik-system` for that namespace. For a service on another hostname, also add `--cookie-domain=<parent domain>` and `--whitelist-domain=<parent domain>` to oauth2-proxy, so the session cookie covers both hosts and the redirect back is allowed. For several clusters, deploy this in every cluster with the same OIDC issuer.
+To put another service on the dashboard host behind the same sign-in, apply the same SecurityPolicy in its namespace and add a ReferenceGrant like `oauth2-proxy-from-kuberik-system` for that namespace. For a service on another hostname, also add `--cookie-domain=<parent domain>` and `--whitelist-domain=<parent domain>` to oauth2-proxy, so the session cookie covers both hosts and the redirect back is allowed. For several clusters, set the same `auth.oidc.issuerUrl` and `clientId` on every dashboard: the hub forwards the user's ID token to each spoke, which checks it and impersonates the user in its own cluster.
 
 ## Check the result
 
