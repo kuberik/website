@@ -19,8 +19,7 @@ Add the chart repository and install the release into `kuberik-system`. Helm cre
 helm repo add kuberik https://kuberik.github.io/kuberik
 helm repo update
 helm install kuberik kuberik/kuberik \
-  --namespace kuberik-system --create-namespace \
-  --set createNamespace=false
+  --namespace kuberik-system --create-namespace
 ```
 
 The chart is also published as an OCI artifact, `oci://ghcr.io/kuberik/charts/kuberik`; use it in place of `kuberik/kuberik` with the same flags. The release-controller, which serves the `ReleaseSource` objects your Rollouts read their releases from, is on by default and needs no values.
@@ -37,9 +36,11 @@ integrations:
     enabled: true       # canary steps with OpenKruise Rollout
   environment:
     enabled: true       # promotion between environments via GitHub
+  prometheus:
+    enabled: true       # Prometheus alerts as health checks
 ```
 
-Promotion between environments always goes through GitHub deployments, even when every environment runs in one cluster. [Datadog](/docs/integrations/datadog/), [Roll Out with a Canary](/docs/releases/canary/) and [GitHub](/docs/integrations/github/) cover the resources each controller reads. The chart does not install the prometheus-controller; [Prometheus](/docs/integrations/prometheus/) shows how to build and deploy it.
+Promotion between environments always goes through GitHub deployments, even when every environment runs in one cluster. [Datadog](/docs/integrations/datadog/), [Roll Out with a Canary](/docs/releases/canary/), [GitHub](/docs/integrations/github/) and [Prometheus](/docs/integrations/prometheus/) cover the resources each controller reads.
 
 ## Expose the dashboard
 
@@ -173,7 +174,8 @@ The `rollout-controller` Deployment is ready, plus `release-controller`, `rollou
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `namespaces "kuberik-system" already exists` | `--create-namespace` and the chart's `createNamespace: true` both create it | Add `--set createNamespace=false`, or drop `--create-namespace` |
+| `namespaces "kuberik-system" already exists` | `--create-namespace` and `createNamespace: true` both create it | Set `createNamespace: false` (the default), or drop `--create-namespace` and install into `default` as in [Use the production values](#use-the-production-values) |
+| `createNamespace is false, but the chart owns namespace ...` on upgrade | The release was installed when the chart created the namespace by default (before chart 0.10.0) | Add `createNamespace: true` to your values; without it Helm would delete the namespace |
 | `auth.oidc.issuerUrl is required when auth.enabled is true` | Sign-in is on without the OIDC details | Set `auth.oidc.issuerUrl`, `auth.canonicalHost` and `auth.gateway.name` |
 | `dashboard.gateway.auth is true but auth.enabled is false` | The route asks for sign-in that is not installed | Set `auth.enabled: true` with the OIDC values, or `dashboard.gateway.auth: false` |
 | Sign-in redirects in a loop | The redirect URI or cookie domain does not match the host | Register `https://<canonicalHost>/oauth2/callback`; make `auth.cookieDomain` a parent of the host |

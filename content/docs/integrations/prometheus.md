@@ -14,25 +14,29 @@ To chart and alert on Kuberik's own deploy state in Prometheus, see [Monitor Rol
 | Requirement | Why |
 |---|---|
 | Kuberik installed | prometheus-controller ships no CRD. It reads and writes the [`HealthCheck`](/docs/gates/health-checks/) resources that rollout-controller defines |
-| Go, Docker and a registry you can push to | prometheus-controller, which serves the `prometheus-alert` class, publishes no image, so you build one |
 | A Prometheus server the controller can reach over HTTP | The controller calls its `/api/v1/query_range` and `/api/v1/rules` APIs |
 | Alerting rules loaded in that Prometheus | The controller reads the `ALERTS` series Prometheus records for its rules. Alertmanager is not involved |
 
 ## Install the controller
 
-The Helm chart does not install prometheus-controller. Setting `integrations.prometheus.enabled` only prints build instructions after `helm install`. Build the image from main, push it, and deploy it with the same tag:
+prometheus-controller serves the `prometheus-alert` class. With the [Helm chart](/docs/installation/helm/), turn it on in your values and run `helm upgrade`:
 
-```bash {filename="Terminal"}
-git clone https://github.com/kuberik/prometheus-controller
-cd prometheus-controller
-make docker-build docker-push IMG=ghcr.io/acme/prometheus-controller:main
-make deploy IMG=ghcr.io/acme/prometheus-controller:main
+```yaml {filename="values.yaml"}
+integrations:
+  prometheus:
+    enabled: true
 ```
 
-Always pass `IMG` to `make deploy`. Without it, the Deployment points at `controller:latest`, which no registry serves. The controller runs as `prometheus-controller-controller-manager` in the `kuberik-system` namespace, with a ClusterRole that reads Secrets and updates HealthChecks in every namespace. Wait for it to start:
+Without Helm, apply its release manifest:
 
 ```bash {filename="Terminal"}
-kubectl -n kuberik-system rollout status deployment prometheus-controller-controller-manager
+kubectl apply --server-side -f https://github.com/kuberik/prometheus-controller/releases/latest/download/install.yaml
+```
+
+The controller runs as the `prometheus-controller` Deployment in the `kuberik-system` namespace, with a ClusterRole that reads Secrets and updates HealthChecks in every namespace. Wait for it to start:
+
+```bash {filename="Terminal"}
+kubectl -n kuberik-system rollout status deployment prometheus-controller
 ```
 
 ## Fail a deploy on a firing alert
