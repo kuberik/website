@@ -17,6 +17,8 @@ Before you start, you need:
 - [Kuberik installed with Helm](/docs/installation/helm/).
 - A GitHub repository, here `acme/hello-world`, whose CI can push to `ghcr.io/acme/hello-world`.
 
+This page writes each file by hand to show what it does. To generate these files for your own app, run [`kuberik init app`](/docs/installation/cli/#kuberik-init-app) from the [kuberik CLI](/docs/installation/cli/).
+
 Pick Rendered manifests or Image tag in the tabs below; [Propagation Modes](/docs/concepts/propagation/) explains the difference.
 
 {{% steps %}}
