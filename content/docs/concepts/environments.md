@@ -35,7 +35,7 @@ spec:
 | `rolloutRef` | The Rollout in the same namespace that this Environment gates and reports. |
 | `name` | The app's name in GitHub. Every Environment of one app uses the same `name`. |
 | `environment` | The tier. It decides which environment this one waits for. |
-| `backend` | The GitHub repository (`owner/repo`) and the Secret that holds the token. `github` is the only backend. |
+| `backend` | Where deployments are recorded: `github` (a repository and the Secret that holds the token) or `s3` (a bucket shared by all clusters, see [Amazon S3](/docs/integrations/amazon-s3/)). |
 | `site`, `wave`, `lockstep` | Optional. Split one environment across clusters, see [Sites and waves](#sites-and-waves). |
 
 ## How tiers set the order

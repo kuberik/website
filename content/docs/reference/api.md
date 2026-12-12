@@ -2873,6 +2873,37 @@ Environment is the Schema for the environments API
 </tbody>
 </table>
 
+
+### EnvironmentStore     {#environmentstore}
+
+
+
+
+EnvironmentStore holds the deployments of the Environments in its namespace
+that refer to it with spec.backend.storeRef (backend type s3).
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="environmentstore-metadata"><td><code>metadata</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#objectmeta-v1-meta"><code>ObjectMeta</code></a>
+</td>
+<td>metadata is a standard object metadata</td>
+</tr>
+<tr id="environmentstore-spec"><td><code>spec</code>
+      
+<br/>
+<a href="#environmentstorespec"><code>EnvironmentStoreSpec</code></a>
+</td>
+<td>spec defines where and with which credentials deployments are stored</td>
+</tr>
+</tbody>
+</table>
+
 ### Definitions
 
     
@@ -2887,7 +2918,7 @@ Environment is the Schema for the environments API
 - [EnvironmentSpec](#environmentspec)
 
 
-BackendConfig contains backend-specific configuration
+BackendConfig contains backend-specific configuration.
 
 <table>
 <thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
@@ -2899,21 +2930,33 @@ BackendConfig contains backend-specific configuration
 <br/>
 <code>string</code>
 </td>
-<td>Type specifies the backend to use (e.g., "github")</td>
+<td>Type specifies the backend to use: "github" (GitHub Deployments API) or
+"s3" (an S3 bucket shared by all clusters, see storeRef).</td>
 </tr>
 <tr id="backendconfig-project"><td><code>project</code>
       
 <br/>
 <code>string</code>
 </td>
-<td>Project is the project identifier (backend-specific format, e.g., "owner/repo" for GitHub)</td>
+<td>Project is the project identifier, <code>&lt;owner&gt;/&lt;repo&gt;</code>. For github it is the
+repository. For s3 it is the key prefix <code>&lt;owner&gt;/&lt;repo&gt;/</code> inside the
+bucket; IAM policies scope access by it.</td>
 </tr>
 <tr id="backendconfig-secret"><td><code>secret</code>
       
 <br/>
 <code>string</code>
 </td>
-<td>Secret is the name of the Kubernetes Secret containing the backend authentication token</td>
+<td>Secret is the name of the Kubernetes Secret containing the backend
+authentication token (github only; defaults to "github-token").</td>
+</tr>
+<tr id="backendconfig-storeref"><td><code>storeRef</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#localobjectreference-v1-core"><code>LocalObjectReference</code></a>
+</td>
+<td>StoreRef names the EnvironmentStore, in the Environment's namespace,
+that holds the deployments and their credentials (s3 only).</td>
 </tr>
 </tbody>
 </table>
@@ -3165,6 +3208,37 @@ Each condition has a unique type and reflects the status of a specific aspect of
 </table>
 
 
+#### EnvironmentStoreSpec     {#environmentstorespec}
+
+
+
+**Appears in:**
+
+- [EnvironmentStore](#environmentstore)
+
+
+EnvironmentStoreSpec says where the Environments that refer to the store
+keep their deployments, and with which credentials. Like a Flux Bucket, the
+location is spec and the credentials (secretRef or serviceAccountName) are
+resolved in the store's own namespace. Environments may only refer to a
+store in their own namespace.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="environmentstorespec-s3"><td><code>s3</code>
+      
+<br/>
+<a href="#s3storespec"><code>S3StoreSpec</code></a>
+</td>
+<td>S3 stores deployments in an S3 (or S3-compatible) bucket.</td>
+</tr>
+</tbody>
+</table>
+
+
 #### RelationshipType     {#relationshiptype}
 
 
@@ -3178,6 +3252,87 @@ Each condition has a unique type and reflects the status of a specific aspect of
 RelationshipType is the type of the deprecated spec.relationship.
 
 
+
+
+#### S3StoreSpec     {#s3storespec}
+
+
+
+**Appears in:**
+
+- [EnvironmentStoreSpec](#environmentstorespec)
+
+
+S3StoreSpec locates the bucket of the s3 backend and the credentials for it.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="s3storespec-bucket"><td><code>bucket</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Bucket holds the deployments. Every Environment of a deployment name, in
+every cluster, must use the same bucket, endpoint and prefix.</td>
+</tr>
+<tr id="s3storespec-region"><td><code>region</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Region of the bucket.</td>
+</tr>
+<tr id="s3storespec-endpoint"><td><code>endpoint</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Endpoint of an S3-compatible service, e.g. "https://minio.example.com".
+Uses path-style addressing. Empty means AWS S3.</td>
+</tr>
+<tr id="s3storespec-prefix"><td><code>prefix</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Prefix is prepended to every object key. Defaults to "environments".</td>
+</tr>
+<tr id="s3storespec-secretref"><td><code>secretRef</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#localobjectreference-v1-core"><code>LocalObjectReference</code></a>
+</td>
+<td>SecretRef names a Secret in the store's namespace with static keys:
+"accessKeyID", "secretAccessKey" and optionally "sessionToken" (e.g. for
+MinIO or R2). Use serviceAccountName on AWS.</td>
+</tr>
+<tr id="s3storespec-serviceaccountname"><td><code>serviceAccountName</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>ServiceAccountName selects workload identity: the controller requests a
+token for this ServiceAccount in the store's namespace (audience
+sts.amazonaws.com) and assumes the IAM role named by its
+eks.amazonaws.com/role-arn annotation. The ServiceAccount runs no pods.</td>
+</tr>
+<tr id="s3storespec-eventsqueueurl"><td><code>eventsQueueURL</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>EventsQueueURL is an SQS queue receiving the bucket's object events (S3
+notifications, through SNS, or EventBridge). When set, a change by any
+cluster reconciles the Environments of that deployment name at once;
+otherwise they poll at requeueInterval. Each cluster needs its own queue
+(the controller consumes it), and the credentials above must be allowed
+to receive and delete its messages.</td>
+</tr>
+</tbody>
+</table>
 
 
 #### SiteOwner     {#siteowner}
