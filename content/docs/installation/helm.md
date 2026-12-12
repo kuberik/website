@@ -213,6 +213,8 @@ kubectl -n kuberik-system get deployments
 
 The `rollout-controller` Deployment is ready, plus `release-controller`, `rollout-dashboard` if you turned the dashboard on, and one Deployment per integration you turned on.
 
+With the [kuberik CLI](/docs/installation/cli/), `kuberik check` checks the CRDs, the controllers and Flux in one go, and every ReleaseSource and Rollout once you have created them.
+
 ## Troubleshoot {#troubleshooting}
 
 | Symptom | Cause | Fix |

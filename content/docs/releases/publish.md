@@ -308,7 +308,7 @@ On the dashboard's **Apps** page, the app's card names the newest build. Publish
 
 ![The billing-edge card on the Apps page: the newest build, 5.8.0-62, held by the Business hours deploy window, with staging and production both held](/images/docs/releases/publish-newest.png)
 
-If the tag is missing, compare it with `filterTags.pattern`: tags that do not match are not releases. If `revision` is missing, the image has neither a label nor an annotation `org.opencontainers.image.revision`; `RevisionFound=False` names the tag. `kuberik check` runs both checks for every ReleaseSource.
+If the tag is missing, compare it with `filterTags.pattern`: tags that do not match are not releases. If `revision` is missing, the image has neither a label nor an annotation `org.opencontainers.image.revision`; `RevisionFound=False` names the tag. [`kuberik check`](/docs/installation/cli/#kuberik-check) runs both checks for every ReleaseSource.
 
 ## Troubleshoot
 
