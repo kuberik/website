@@ -50,7 +50,13 @@ auth:
 
 ## Grant access with RBAC
 
-Bind roles to the users and groups exactly as the token names them, prefixes included. This lets everyone in the `deployers` group see and operate the Rollouts in `checkout`:
+Bind roles to the users and groups exactly as the token names them, prefixes included. The Helm chart adds read access to Kuberik's kinds to the built-in `view` ClusterRole (and so to `edit` and `admin`), so a `view` binding shows the namespace's Rollouts, gates, health checks and Environments in the dashboard:
+
+```bash {filename="Terminal"}
+kubectl -n checkout create rolebinding readers-view --clusterrole=view --group=readers
+```
+
+Acting on Rollouts (pin, deploy, bypass gates) is not part of `edit`. Grant it with a Role of your own. This one lets everyone in the `deployers` group see and operate the Rollouts in `checkout`:
 
 ```yaml {filename="rbac.yaml"}
 apiVersion: rbac.authorization.k8s.io/v1
@@ -78,7 +84,7 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ```
 
-A person sees a namespace in the dashboard when they may `list` Rollouts there. When Alice from `deployers` pins a build, the dashboard patches the Rollout as `alice@example.com` in group `deployers`, and the patch succeeds. Bob, with no binding, does not see `checkout`, and his pin request fails with `403`: `User "bob@example.com" cannot patch resource "rollouts"`. Approvals need [`kuberik-rollout-approver`](/docs/gates/approvals/) as well.
+A person sees a namespace in the dashboard when they may `list` Rollouts there. The dashboard remembers that answer for five minutes, so a new binding can take that long to show. When Alice from `deployers` pins a build, the dashboard patches the Rollout as `alice@example.com` in group `deployers`, and the patch succeeds. Bob, with no binding, does not see `checkout`, and his pin request fails with `403`: `User "bob@example.com" cannot patch resource "rollouts"`. Approvals need [`kuberik-rollout-approver`](/docs/gates/approvals/) as well.
 
 {{< callout type="warning" >}}
 The chart gives the dashboard's service account `impersonate` on all users and groups (ClusterRole `rollout-dashboard-impersonate`). Anyone who controls that service account, or your provider's signing keys, can act as any user. Protect both like cluster-admin credentials. The dashboard never impersonates usernames or groups that start with `system:`.
