@@ -184,7 +184,10 @@ Use your own release name and namespace; Helm 3.17 and later can do the same wit
 
 ## Uninstall
 
+If you run Environments, delete them first, while the environment-controller still runs: each one carries the finalizer `environments.kuberik.com/deregister`, which only the controller removes. Once it is gone, deleting them, or their CRD with `kubectl delete crd` below, hangs. With a revoked GitHub token, annotate them [`environments.kuberik.com/skip-deregister=true`](/docs/concepts/environments/#when-a-site-leaves) so the controller lets them go without calling GitHub.
+
 ```bash {filename="Terminal"}
+kubectl delete environments --all --all-namespaces
 helm uninstall kuberik --namespace kuberik-system
 ```
 
@@ -198,11 +201,12 @@ kubectl delete crd --ignore-not-found \
   rolloutschedules.kuberik.com clusterrolloutschedules.kuberik.com \
   rolloutdependencies.kuberik.com releasesources.kuberik.com releaseslices.kuberik.com \
   approvalpolicies.kuberik.com clusterapprovalpolicies.kuberik.com rolloutapprovals.kuberik.com \
-  rollouttests.rollout.kuberik.com environments.environments.kuberik.com
+  rollouttests.rollout.kuberik.com environments.environments.kuberik.com \
+  environmentstores.environments.kuberik.com
 ```
 
 {{< callout type="warning" >}}
-Deleting the CRDs deletes every `Rollout`, `RolloutGate`, `HealthCheck`, `ReleaseSource` and `Environment` in the cluster.
+Deleting the CRDs deletes every `Rollout`, `RolloutGate`, `HealthCheck`, `ReleaseSource`, `Environment` and `EnvironmentStore` in the cluster.
 {{< /callout >}}
 
 ## Check the result
