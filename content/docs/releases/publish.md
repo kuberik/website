@@ -1,12 +1,12 @@
 ---
 title: "Publish Releases from CI"
-description: "Tag images or manifest artifacts in CI so a ReleaseSource picks them up."
+description: "Tag images or manifest artifacts in CI so an OCIReleaseSource picks them up."
 type_: guide
 weight: 10
 aliases: ["/docs/guides/publishing-releases/"]
 ---
 
-Publish every build as a tagged artifact that a [`ReleaseSource`](/docs/reference/api/#releasesource) picks up as a new release. Pick one tagging scheme, publish with the matching workflow, and give the `ReleaseSource` the policy that orders those tags.
+Publish every build as a tagged artifact that an [`OCIReleaseSource`](/docs/reference/api/#ocireleasesource) picks up as a new release. Pick one tagging scheme, publish with the matching workflow, and give the `OCIReleaseSource` the policy that orders those tags.
 
 Each release names its commit: `org.opencontainers.image.revision` (the full git commit SHA) and `org.opencontainers.image.source` (the repository URL). Kuberik links a release to its commit and pull request with them, so `revision` must be the SHA, not a version string. Without it, GitHub deployments and waves skip the release.
 
@@ -65,23 +65,22 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}  # carries revision and source
 ```
 
-The `ReleaseSource` keeps only tags of that shape, extracts the timestamp, and orders by it as a number, so the newest commit is the newest release.
+The `OCIReleaseSource` keeps only tags of that shape, extracts the timestamp, and orders by it as a number, so the newest commit is the newest release.
 
-```yaml {filename="releasesource.yaml"}
+```yaml {filename="ocireleasesource.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: ReleaseSource
+kind: OCIReleaseSource
 metadata:
   name: hello-world
   namespace: hello-world
 spec:
-  oci:
-    image: ghcr.io/acme/hello-world
-    filterTags:
-      pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
-      extract: '$ts'
-    policy:
-      numerical:
-        order: asc  # highest timestamp wins
+  image: ghcr.io/acme/hello-world
+  filterTags:
+    pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc  # highest timestamp wins
 ```
 
 ## Tag releases by version
@@ -139,18 +138,17 @@ jobs:
 
 Order these tags by semantic version. The range keeps pre-releases such as `1.5.0-rc.1` out.
 
-```yaml {filename="releasesource.yaml"}
+```yaml {filename="ocireleasesource.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: ReleaseSource
+kind: OCIReleaseSource
 metadata:
   name: hello-world
   namespace: hello-world
 spec:
-  oci:
-    image: ghcr.io/acme/hello-world
-    policy:
-      semver:
-        range: ">=1.0.0"
+  image: ghcr.io/acme/hello-world
+  policy:
+    semver:
+      range: ">=1.0.0"
 ```
 
 ## Annotate the image index
@@ -253,36 +251,35 @@ jobs:
 
 Every directory under `deploy/` except `base` is an environment's overlay: a directory with a `kustomization.yaml` whose Deployment names the image `ghcr.io/acme/hello-world` without a tag; `kustomize edit set image` adds the build's tag before the render. With `deploy/development`, `deploy/staging` and `deploy/production`, the workflow pushes three artifacts; with only `deploy/production`, it pushes one. `flux push artifact` sets the `source` and `revision` annotations from `--source` and `--revision`.
 
-Each environment's `ReleaseSource` scans its own artifact with the same timestamp policy as an image. This one is for production:
+Each environment's `OCIReleaseSource` scans its own artifact with the same timestamp policy as an image. This one is for production:
 
-```yaml {filename="releasesource.yaml"}
+```yaml {filename="ocireleasesource.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: ReleaseSource
+kind: OCIReleaseSource
 metadata:
   name: hello-world
   namespace: hello-world
 spec:
-  oci:
-    image: ghcr.io/acme/hello-world/production/manifests
-    filterTags:
-      pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
-      extract: '$ts'
-    policy:
-      numerical:
-        order: asc  # highest timestamp wins
+  image: ghcr.io/acme/hello-world/production/manifests
+  filterTags:
+    pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc  # highest timestamp wins
 ```
 
 The Flux `OCIRepository` that Kuberik drives points at the same artifact; see [Deploy Your First App](/docs/getting-started/).
 
 ## Pull from a private registry
 
-Every scheme above works with a private registry. Point the ReleaseSource's `spec.oci.secretRef` at a `kubernetes.io/dockerconfigjson` Secret in its namespace.
+Every scheme above works with a private registry. Point the OCIReleaseSource's `spec.secretRef` at a `kubernetes.io/dockerconfigjson` Secret in its namespace.
 
 ```bash {filename="Terminal"}
 kubectl create secret docker-registry ghcr-pull -n hello-world \
   --docker-server=ghcr.io --docker-username=<your-user> --docker-password=<your-token>
-kubectl patch releasesource hello-world -n hello-world --type merge \
-  -p '{"spec":{"oci":{"secretRef":{"name":"ghcr-pull"}}}}'
+kubectl patch ocireleasesource hello-world -n hello-world --type merge \
+  -p '{"spec":{"secretRef":{"name":"ghcr-pull"}}}'
 ```
 
 For rendered manifests, the Flux OCIRepository pulls the artifact itself and takes the same Secret in its `spec.secretRef`.
@@ -294,10 +291,10 @@ kubectl patch ocirepository hello-world -n hello-world --type merge \
 
 ## Check the result
 
-After the workflow runs, the `ReleaseSource` lists the new tag as its newest release, with the commit it read from the annotations.
+After the workflow runs, the `OCIReleaseSource` lists the new tag as its newest release, with the commit it read from the annotations.
 
 ```bash {filename="Terminal"}
-kubectl get releasesource -n hello-world hello-world -o jsonpath='{.status.newest}'
+kubectl get ocireleasesource -n hello-world hello-world -o jsonpath='{.status.newest}'
 ```
 
 ```json {filename="Output"}
@@ -308,14 +305,14 @@ On the dashboard's **Apps** page, the app's card names the newest build. Publish
 
 ![The billing-edge card on the Apps page: the newest build, 5.8.0-62, held by the Business hours deploy window, with staging and production both held](/images/docs/releases/publish-newest.png)
 
-If the tag is missing, compare it with `filterTags.pattern`: tags that do not match are not releases. If `revision` is missing, the image has neither a label nor an annotation `org.opencontainers.image.revision`; `RevisionFound=False` names the tag. [`kuberik check`](/docs/installation/cli/#kuberik-check) runs both checks for every ReleaseSource.
+If the tag is missing, compare it with `filterTags.pattern`: tags that do not match are not releases. If `revision` is missing, the image has neither a label nor an annotation `org.opencontainers.image.revision`; `RevisionFound=False` names the tag. [`kuberik check`](/docs/installation/cli/#kuberik-check) runs both checks for every OCIReleaseSource.
 
 ## Troubleshoot
 
-The ReleaseSource reports its state in `Ready`, `SourceReachable`, `Syncing` and `RevisionFound`.
+The OCIReleaseSource reports its state in `Ready`, `SourceReachable`, `Syncing` and `RevisionFound`.
 
 ```bash {filename="Terminal"}
-kubectl get releasesource hello-world -n hello-world \
+kubectl get ocireleasesource hello-world -n hello-world \
   -o jsonpath='{range .status.conditions[*]}{.type}{"\t"}{.status}{"\t"}{.reason}{"\t"}{.message}{"\n"}{end}'
 ```
 
@@ -329,7 +326,7 @@ kubectl get releasesource hello-world -n hello-world \
 | A tag is missing | The tag was skipped, or its metadata was rejected or could not be resolved. Events `TagsSkipped`, `MetadataRejected` and `TagUnresolvable` name it. | Read the Events below. |
 
 ```bash {filename="Terminal"}
-kubectl events -n hello-world --for releasesource/hello-world
+kubectl events -n hello-world --for ocireleasesource/hello-world
 ```
 
 ## Next steps

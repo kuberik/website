@@ -137,6 +137,7 @@ metadata:
   namespace: hello-world
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
   bakeTime: 10m  # quiet this long
   healthCheckSelector:

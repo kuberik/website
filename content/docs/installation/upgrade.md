@@ -5,7 +5,7 @@ type_: guide
 weight: 25
 ---
 
-Upgrade a running install to chart 0.10.0 without a refused deploy. Three changes need you before or right after the upgrade: the version fields the Rollout writes must leave Git, every Rollout needs a ReleaseSource, and every Environment needs a tier name.
+Upgrade a running install to chart 0.10.0 without a refused deploy. Three changes need you before or right after the upgrade: the version fields the Rollout writes must leave Git, every Rollout needs a release source, and every Environment needs a tier name. If you ran an early 0.10 release candidate, also [rename ReleaseSource to OCIReleaseSource](#rename-releasesource-to-ocireleasesource) after the upgrade.
 
 The chart and the controllers it installs upgrade together. If you installed with kubectl, apply each controller's new install manifest as in [Install with kubectl](/docs/installation/manual/) instead of `helm upgrade`, and make the same changes in Git.
 
@@ -14,9 +14,10 @@ The chart and the controllers it installs upgrade together. If you installed wit
 | Change | What you do |
 |---|---|
 | A Rollout writes its Kustomization variable and its OCIRepository's `spec.ref.tag` without forcing ownership, so Git must set neither | [Remove the Rollout's version fields from Git](#remove-the-rollouts-version-fields-from-git) |
-| Rollouts read releases only from a `ReleaseSource`; `spec.releasesImagePolicy` is ignored | [Give every Rollout a ReleaseSource](#give-every-rollout-a-releasesource) |
+| Rollouts read releases only from a release source, `OCIReleaseSource` or `HTTPReleaseSource`; `spec.releasesImagePolicy` is ignored | [Give every Rollout a release source](#give-every-rollout-a-release-source) |
+| `ReleaseSource` from the early 0.10 release candidates is deprecated | [Rename ReleaseSource to OCIReleaseSource](#rename-releasesource-to-ocireleasesource) |
 | Environments are ordered by tier name; `spec.relationship` is ignored | [Check your Environment names](#check-your-environment-names) |
-| New CRDs: `ApprovalPolicy`, `ClusterApprovalPolicy`, `RolloutApproval`, `ReleaseSource`, `ReleaseSlice`, and new fields on `Rollout` and `HealthCheck` | Nothing: `helm upgrade` installs them |
+| New CRDs: `ApprovalPolicy`, `ClusterApprovalPolicy`, `RolloutApproval`, `OCIReleaseSource`, `HTTPReleaseSource`, `ReleaseSlice` and the deprecated `ReleaseSource`, and new fields on `Rollout` and `HealthCheck` | Nothing: `helm upgrade` installs them |
 | The release-controller is on by default | Nothing |
 | The rollout-controller may `patch` Flux `HelmReleases` | Nothing with the chart; with kubectl, apply the new rollout-controller manifest |
 | A Rollout that writes a HelmRelease turns off its Helm upgrade remediation | Remove `spec.upgrade.remediation.retries` and `remediateLastFailure` from those HelmReleases in Git, or set them to `0` and `false`; otherwise every deploy is refused with `HelmReleaseRemediationConflict` |
@@ -57,23 +58,22 @@ When Flux applies a Kustomization without the variable, substitution renders tha
 
 Variables and tags that earlier versions wrote under the shared `rollout-controller` manager move to the Rollout's own manager at its next deploy; you do nothing for those. The same rule holds for HelmRelease values the Rollout writes, with reason `HelmReleaseFieldConflict`.
 
-## Give every Rollout a ReleaseSource
+## Give every Rollout a release source
 
-A Rollout without `spec.releaseSourceRef` deploys nothing new and reports [No release source](/docs/operate/troubleshooting/#no-release-source). Write a [ReleaseSource](/docs/releases/publish/) for each app. To keep the Flux `ImagePolicy` you already run, point the ReleaseSource at it:
+A Rollout without `spec.releaseSourceRef` deploys nothing new and reports [No release source](/docs/operate/troubleshooting/#no-release-source). Write an [OCIReleaseSource](/docs/releases/publish/) for each app. To keep the Flux `ImagePolicy` you already run, point the OCIReleaseSource at it:
 
-```yaml {filename="releasesource.yaml"}
+```yaml {filename="ocireleasesource.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: ReleaseSource
+kind: OCIReleaseSource
 metadata:
   name: hello-world
   namespace: hello-world
 spec:
-  oci:
-    imagePolicyRef:
-      name: hello-world  # an existing Flux ImagePolicy
+  imagePolicyRef:
+    name: hello-world  # an existing Flux ImagePolicy
 ```
 
-The kind exists once the chart is upgraded, so apply it and set `releaseSourceRef` right after the upgrade, in the next section. Keep the `ImagePolicy` and its `ImageRepository` while a ReleaseSource reads them.
+The kind exists once the chart is upgraded, so apply it and set `releaseSourceRef` right after the upgrade, in the next section. Keep the `ImagePolicy` and its `ImageRepository` while an OCIReleaseSource reads them. For releases that are not images, such as EKS minors, use an [HTTPReleaseSource](/docs/releases/http-feeds/).
 
 ## Check your Environment names
 
@@ -86,9 +86,9 @@ The environment-controller now orders environments by tier, from `spec.environme
 ```bash {filename="Terminal"}
 helm repo update kuberik
 helm upgrade kuberik kuberik/kuberik --version 0.10.0-rc.16 --namespace kuberik-system -f values.yaml
-kubectl apply -f releasesource.yaml
+kubectl apply -f ocireleasesource.yaml
 kubectl patch rollout hello-world -n hello-world --type merge \
-  -p '{"spec":{"releaseSourceRef":{"name":"hello-world"}}}'
+  -p '{"spec":{"releaseSourceRef":{"kind":"OCIReleaseSource","name":"hello-world"}}}'
 ```
 
 Chart 0.10.0 is a release candidate for now: `--version 0.10.0-rc.16` installs it. Without `--version`, Helm stays on the newest stable chart, 0.7.0.
@@ -98,6 +98,130 @@ The upgrade installs the new CRDs, the release-controller, the `helmreleases` pe
 Coming from chart 0.6.1 or earlier, hand the CRDs to the release once first, as in [Install with Helm](/docs/installation/helm/#upgrade), or Helm stops with `invalid ownership metadata`. After a [production install](/docs/installation/helm/#use-the-production-values), pull the chart again and upgrade with the namespace and values file that page gives.
 
 Deploys made before the upgrade carry no `deployKind`, so their failure never [rolls back automatically](/docs/releases/rollback/). The first deploy after the upgrade does.
+
+## Rename ReleaseSource to OCIReleaseSource
+
+Move every `ReleaseSource` from an early 0.10 release candidate to an `OCIReleaseSource`, without a pause in releases. Chart 0.10.0 still serves and reconciles `ReleaseSource`, with a `Deprecated` condition, and a Rollout whose `releaseSourceRef.kind` is `OCIReleaseSource` (the default) reads a `ReleaseSource` of the same name until an `OCIReleaseSource` is ready. The next release stops reconciling `ReleaseSource` and its CRD leaves the chart: a Rollout still pointing at one then reports `ReleaseSourceNotFound`. `kuberik check` warns about every `ReleaseSource` left on a cluster.
+
+### Upgrade the chart before you rename
+
+Rename in Git only after `helm upgrade` has installed the new CRDs and controllers. An older rollout-controller cannot read an `OCIReleaseSource`, so a rename that lands first leaves Rollouts without releases. With Flux, make the Kustomization that applies your apps depend on the one that installs Kuberik:
+
+```yaml {filename="clusters/production/apps.yaml"}
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: kuberik  # the Kustomization that installs the chart
+  interval: 10m
+  path: ./apps
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+```
+
+### Rewrite the source
+
+Change the kind and move the fields out of `spec.oci` to the top of `spec`. Before:
+
+```yaml {filename="apps/hello-world/releasesource.yaml"}
+apiVersion: kuberik.com/v1alpha1
+kind: ReleaseSource
+metadata:
+  name: hello-world
+  namespace: hello-world
+spec:
+  oci:
+    image: ghcr.io/acme/hello-world
+    secretRef:
+      name: ghcr-pull
+    filterTags:
+      pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
+      extract: '$ts'
+    policy:
+      numerical:
+        order: asc
+  retention:
+    days: 7
+    minCount: 30
+---
+apiVersion: kuberik.com/v1alpha1
+kind: Rollout
+metadata:
+  name: hello-world
+  namespace: hello-world
+spec:
+  releaseSourceRef:
+    name: hello-world
+  bakeTime: 5m
+```
+
+After:
+
+```yaml {filename="apps/hello-world/ocireleasesource.yaml"}
+apiVersion: kuberik.com/v1alpha1
+kind: OCIReleaseSource
+metadata:
+  name: hello-world
+  namespace: hello-world
+spec:
+  image: ghcr.io/acme/hello-world
+  secretRef:
+    name: ghcr-pull
+  filterTags:
+    pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc
+  retention:
+    days: 7
+    minCount: 30
+---
+apiVersion: kuberik.com/v1alpha1
+kind: Rollout
+metadata:
+  name: hello-world
+  namespace: hello-world
+spec:
+  releaseSourceRef:
+    kind: OCIReleaseSource
+    name: hello-world
+  bakeTime: 5m
+```
+
+`interval`, `suspend` and `retention` stay where they were; `imagePolicyRef` moves up like `image`. A Rollout that names its source without a `kind` keeps working, because `kind` defaults to `OCIReleaseSource`. Names are limited to 63 characters: the name is a label value on every slice.
+
+### Rename in two commits
+
+The two-step rename causes no pause and keeps each release's `firstSeen`, which cooldown ages count from. The new source is a new object: it lists the registry again and builds its own catalogue, in slices named `hello-world-o00000` next to the old `hello-world-00000`.
+
+1. Commit the `OCIReleaseSource` next to the `ReleaseSource`, with the same name.
+2. Wait until it is Ready and reports `backfillComplete: true`. In a rehearsal with 30 tags this took about 30 seconds. The Rollout switches to it by itself.
+3. Commit the removal of the `ReleaseSource`. Its slices are garbage collected a few seconds later. The Rollout stays Ready throughout.
+
+### Rename in one commit
+
+Replacing the object in one commit also works. Flux creates the `OCIReleaseSource` and prunes the `ReleaseSource` in the same apply. Until the new source reports `backfillComplete`, the Rollout holds with `ReleaseSourceReady=False`, reason `ReleaseSourceNotReady`: it picks no new release for that time, about 20 to 30 seconds in a rehearsal with 30 tags (22 seconds measured). Nothing already deployed is redeployed. `firstSeen` times carried over in the rehearsal too, but only the two-step rename guarantees it; when Flux's prune and garbage collection win the race, cooldown ages start again.
+
+### Check the progress
+
+```bash {filename="Terminal"}
+kubectl get ocireleasesource -A \
+  -o custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,READY:.status.conditions[?(@.type==\"Ready\")].status,BACKFILL:.status.backfillComplete,COUNT:.status.count
+kubectl get rollouts -A \
+  -o custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,KIND:.status.releaseSource.kind,MESSAGE:.status.conditions[?(@.type==\"ReleaseSourceReady\")].message
+```
+
+The rename is done when every source shows `BACKFILL` `true` and every Rollout shows `KIND` `OCIReleaseSource` (or `HTTPReleaseSource`). A Rollout that still shows `ReleaseSource` has the message "using deprecated ReleaseSource hello-world; rename it to OCIReleaseSource". `kubectl get releasesource -A` lists what is left.
+
+### Update metrics selectors
+
+The `kind` label of `release_controller_releases`, `release_controller_slices`, `release_controller_resolve_errors_total` and `release_controller_sync_duration_seconds` used to be `oci`. It now holds the Kubernetes kind: `OCIReleaseSource`, `HTTPReleaseSource` or `ReleaseSource`. Change dashboards and alerts that select `kind="oci"` to `kind=~"OCIReleaseSource|ReleaseSource"` while both kinds run.
 
 ## Move hand-made approval gates
 
@@ -117,10 +241,10 @@ Read the dry run first: a kill-switch gate can look like an approval gate. Then 
 
 ```bash {filename="Terminal"}
 helm list -n kuberik-system
-kubectl get rollouts -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name} {.spec.releaseSourceRef.name} {.status.conditions[?(@.type=="Ready")].reason}{"\n"}{end}'
+kubectl get rollouts -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name} {.status.releaseSource.kind}/{.spec.releaseSourceRef.name} {.status.conditions[?(@.type=="Ready")].reason}{"\n"}{end}'
 ```
 
-Every Rollout names a source, and none reads `KustomizationFieldConflict`, `OCIRepositoryFieldConflict`, `HelmReleaseFieldConflict`, `HelmReleaseRemediationConflict` or `ReleaseSourceRequired`.
+Every Rollout names a source of kind `OCIReleaseSource` or `HTTPReleaseSource`, and none reads `KustomizationFieldConflict`, `OCIRepositoryFieldConflict`, `HelmReleaseFieldConflict`, `HelmReleaseRemediationConflict` or `ReleaseSourceRequired`.
 
 ## Troubleshoot
 
@@ -128,7 +252,9 @@ Every Rollout names a source, and none reads `KustomizationFieldConflict`, `OCIR
 |---|---|---|
 | `Ready=False`: `KustomizationFieldConflict` or `OCIRepositoryFieldConflict` | Git still sets the variable or the tag the Rollout writes | [Remove the Rollout's version fields from Git](#remove-the-rollouts-version-fields-from-git) |
 | The conflict names `rollout-controller/<namespace>/<rollout>` | The annotation moved to another Rollout and the first still owns the field | [The conflict names another Rollout](/docs/integrations/fluxcd/#the-conflict-names-another-rollout) |
-| `ReleasesUpdated=False`: `ReleaseSourceRequired` | The Rollout has no `releaseSourceRef` | [Give every Rollout a ReleaseSource](#give-every-rollout-a-releasesource) |
+| `ReleasesUpdated=False`: `ReleaseSourceRequired` | The Rollout has no `releaseSourceRef` | [Give every Rollout a release source](#give-every-rollout-a-release-source) |
+| `ReleaseSourceReady` says "using deprecated ReleaseSource" | The Rollout still reads a `ReleaseSource` | [Rename ReleaseSource to OCIReleaseSource](#rename-releasesource-to-ocireleasesource) |
+| `ReleaseSourceReady=False`: `ReleaseSourceNotReady` right after a rename | The new `OCIReleaseSource` is still listing the registry | Wait for `backfillComplete: true`; the Rollout picks it up by itself |
 | `WaveReady=False`: `UnknownTier` or `InvalidTopology` | The Environment name is not a tier, or two names of one tier form a chain | [Check your Environment names](#check-your-environment-names) |
 | `helm upgrade` fails with `invalid ownership metadata` | The CRDs were installed outside this release | Adopt them as in [Install with Helm](/docs/installation/helm/#upgrade) |
 

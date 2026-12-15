@@ -28,6 +28,7 @@ metadata:
   namespace: hello-world
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
   wantedVersion: "1.4.1"  # remove to unpin
 ```
@@ -36,7 +37,7 @@ spec:
 kubectl -n hello-world patch rollout hello-world --type=merge -p '{"spec":{"wantedVersion":null}}'
 ```
 
-After you unpin, the Rollout deploys the newest release the gates allow that is newer than the pinned one. Pin a tag from the [`ReleaseSource`](/docs/releases/publish/) catalogue: a tag outside it deploys, but after unpinning the Rollout deploys nothing on its own.
+After you unpin, the Rollout deploys the newest release the gates allow that is newer than the pinned one. Pin a tag from the release source's catalogue: a tag outside it deploys, but after unpinning the Rollout deploys nothing on its own.
 
 {{< callout type="warning" >}}
 A pin also skips the Environment gate that waits for the earlier tier's bake. Pin staging to a release that development never baked, or failed, and it deploys to staging at once; when staging's bake succeeds, production's gate allows it too.
@@ -71,7 +72,7 @@ kubectl -n hello-world annotate rollout hello-world --overwrite \
   rollout.kuberik.com/deploy-user=emma.clarke
 ```
 
-The tag must be in the `ReleaseSource` catalogue, or the Rollout reports `Ready=False` ("force deploy version … is not in available releases"). A pin wins over `force-deploy`. `deploy-message` and `deploy-user` fill the history entry's message and `triggeredBy` ([defaults](/docs/reference/annotations/#rollout-action-annotations)). The controller removes all three once the build is deployed.
+The tag must be in the release source's catalogue, or the Rollout reports `Ready=False` ("force deploy version … is not in available releases"). A pin wins over `force-deploy`. `deploy-message` and `deploy-user` fill the history entry's message and `triggeredBy` ([defaults](/docs/reference/annotations/#rollout-action-annotations)). The controller removes all three once the build is deployed.
 
 A force-deploy does not hold an older build: once its bake succeeds, the Rollout deploys the newest release the gates allow. A release whose bake failed on this Rollout is [skipped by automatic deploys](/docs/releases/rollback/#deploy-a-failed-build-again); any other bad release that is still newer deploys again. To stay on an older build, pin it as in [Roll back to the previous version](#roll-back-to-the-previous-version).
 

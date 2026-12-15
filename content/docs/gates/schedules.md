@@ -54,6 +54,7 @@ metadata:
     schedule: business-hours  # matches rolloutSelector
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
 ```
 

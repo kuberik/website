@@ -63,7 +63,7 @@ The controller creates a [RolloutGate](/docs/concepts/gates/) `ghd-<random>` on 
 
 Gates never hold a Rollout's first deploy, and a new gate allows every release until the Environment has read the upstream tier. A new Rollout can therefore first deploy a release the upstream never baked: create it with `spec.wantedVersion` set to a baked release, and remove the pin after that deploy.
 
-GitHub records Git revisions, and the gate lists release tags. The controller maps them through the release catalogue of the Rollout's [ReleaseSource](/docs/releases/publish/), so each release must carry the commit it was built from. A revision with no matching tag is left out.
+GitHub records Git revisions, and the gate lists release tags. The controller maps them through the release catalogue of the Rollout's [OCIReleaseSource](/docs/releases/publish/), so each release must carry the commit it was built from. A revision with no matching tag is left out.
 
 A pin on the Rollout (`spec.wantedVersion`) is a manual deploy that skips the gate. On a wave leader, the pinned release becomes the wave's pick and the followers deploy it. On a follower, a pin that differs from the wave's pick makes the Environment report `Pinned`. Deleting the Environment deletes its gate, which leaves the Rollout ungated: pin the Rollout first if it must not move.
 

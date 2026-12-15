@@ -18,7 +18,7 @@ A release is a tagged artifact in a registry: the application image, or the rend
 
 | Stage | What happens | Resources |
 |---|---|---|
-| Detect | A [`ReleaseSource`](/docs/releases/publish/) lists the new tag and adds it to its catalogue of releases. | `ReleaseSource` |
+| Detect | An [`OCIReleaseSource`](/docs/releases/publish/) lists the new tag and adds it to its catalogue of releases. | `OCIReleaseSource` |
 | Gate | The [`Rollout`](/docs/concepts/rollouts/) makes the release a candidate and checks it against every gate: deployment windows, approvals, service dependencies. Gates never hold a Rollout's first deploy or a deploy you start by hand. | `Rollout`, [`RolloutGate`](/docs/concepts/gates/) |
 | Deploy | Kuberik writes the tag into a Kustomization substitution, or moves the tag on an OCIRepository, and Flux applies it. | `Kustomization`, `OCIRepository` |
 | Verify | Health checks must report healthy, then stay healthy for the bake time. | [`HealthCheck`](/docs/gates/health-checks/) |
@@ -53,7 +53,7 @@ To promote across environments, Kuberik needs a GitHub token in each app namespa
 
 When GitHub is unreachable, running workloads are unaffected: Flux and Kubernetes keep running what is deployed, and Rollouts, health checks and bake times never call GitHub. Each environment keeps deploying the releases its gates already allow, and the Environment gate of the first tier's wave-1 leader allows every release unless `lockstep` holds it, so new builds still reach that leader. Promotion pauses: the controller can neither record new bakes nor read upstream ones, so the gates of later tiers and waves keep their last allowed versions. When GitHub is back, the controller records the deploys still in each Rollout's history, and promotion resumes.
 
-A `ReleaseSource` reads tags from your registry, not from GitHub. If that registry is `ghcr.io` and it is down as well, new releases arrive once it is back; a deploy whose artifact Flux cannot pull meanwhile waits in `Deploying` and fails when its `deployTimeout` runs out, if it has one.
+An `OCIReleaseSource` reads tags from your registry, not from GitHub. If that registry is `ghcr.io` and it is down as well, new releases arrive once it is back; a deploy whose artifact Flux cannot pull meanwhile waits in `Deploying` and fails when its `deployTimeout` runs out, if it has one.
 
 ## Related
 

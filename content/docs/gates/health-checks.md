@@ -44,6 +44,7 @@ metadata:
   namespace: hello-world
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
   bakeTime: 10m  # healthy this long
   deployTimeout: 15m
@@ -113,6 +114,7 @@ metadata:
   namespace: hello-world
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
   healthCheckSelector:
     selector:
