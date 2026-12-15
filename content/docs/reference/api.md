@@ -7,6 +7,24 @@ weight: 1
 
 Every field of the Rollout, Environment, OpenKruise and Release resources, grouped by API.
 
+## Release sources
+
+A Rollout names its source with `spec.releaseSourceRef: {kind, name}`, where `kind` is [`OCIReleaseSource`](#ocireleasesource) (the default) or [`HTTPReleaseSource`](#httpreleasesource), in the Rollout's namespace. [`ReleaseSource`](#releasesource) is deprecated; [rename it](/docs/installation/upgrade/#rename-releasesource-to-ocireleasesource).
+
+Every source kind publishes the same contract, which the rollout-controller and the dashboard read without knowing the kind:
+
+| Part | Meaning |
+|---|---|
+| `status.conditions` `Ready` | The catalogue can be read. `Stale` keeps it True for three intervals after a failed sync. |
+| `status.newest` | The newest release: `tag`, `created`, `revision`. |
+| `status.count` | Releases in the catalogue. |
+| `status.backfillComplete` | The first listing reaches back to the retention window. A Rollout reads a new source only once this is true. |
+| `status.artifact` | OCI artifact metadata of the newest release; empty on an `HTTPReleaseSource`. |
+| [ReleaseSlices](#releaseslice) | The catalogue, owned by the source. |
+
+Each slice carries the labels `kuberik.com/release-source: <name>` and `kuberik.com/release-source-kind: <kind>`; slices of the deprecated `ReleaseSource` have no kind label. Slices are named `<name>-o00000` for an `OCIReleaseSource`, `<name>-h00000` for an `HTTPReleaseSource` and `<name>-00000` for a `ReleaseSource`, so sources of different kinds may share a name. `OCIReleaseSource` and `HTTPReleaseSource` names are at most 63 characters.
+
+
 
 ## Rollout API
 
@@ -555,7 +573,15 @@ provider's contract, verbatim from its requires annotation.</td>
 <br/>
 <code>string</code>
 </td>
-<td>Reason is a short, machine-readable reason the candidate is blocked.</td>
+<td>Reason is a short, machine-readable reason the candidate is blocked:
+MetadataUnresolved (the release's manifest could not be read),
+ProviderVersionUnknown (the provider has no succeeded release with a
+readable contract version), InvalidVersion (the constraint or a version
+does not parse), ConstraintNotSatisfied (the provider's newest succeeded
+release does not satisfy the constraint), RunningVersionNotSatisfied (the
+provider's running release, still baking or failed, does not satisfy it)
+or RunningVersionUnknown (that running release has no readable contract
+version).</td>
 </tr>
 </tbody>
 </table>
@@ -1756,6 +1782,42 @@ its bake. Automatic selection skips it until someone names the build
 </table>
 
 
+#### ReleaseSourceReference     {#releasesourcereference}
+
+
+
+**Appears in:**
+
+- [RolloutSpec](#rolloutspec)
+
+
+ReleaseSourceReference names a release source in the Rollout's namespace.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="releasesourcereference-kind"><td><code>kind</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Kind of the source. Defaults to OCIReleaseSource, only so that Rollouts
+written before this field existed keep working; the default is removed
+together with the deprecated ReleaseSource kind.</td>
+</tr>
+<tr id="releasesourcereference-name"><td><code>name</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Name of the source.</td>
+</tr>
+</tbody>
+</table>
+
+
 #### ReleaseSourceStatusRef     {#releasesourcestatusref}
 
 
@@ -1765,26 +1827,35 @@ its bake. Automatic selection skips it until someone names the build
 - [RolloutStatus](#rolloutstatus)
 
 
-ReleaseSourceStatusRef is a Rollout's view of its ReleaseSource.
+ReleaseSourceStatusRef is a Rollout's view of its release source.
 
 <table>
 <thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
 <tbody>
     
   
+<tr id="releasesourcestatusref-kind"><td><code>kind</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Kind of the source the releases were read from: the kind actually
+resolved. It is ReleaseSource while a Rollout naming an OCIReleaseSource
+still reads the deprecated kind of the same name.</td>
+</tr>
 <tr id="releasesourcestatusref-name"><td><code>name</code>
       
 <br/>
 <code>string</code>
 </td>
-<td>Name of the ReleaseSource.</td>
+<td>Name of the source.</td>
 </tr>
 <tr id="releasesourcestatusref-ready"><td><code>ready</code>
       
 <br/>
 <code>bool</code>
 </td>
-<td>Ready mirrors the ReleaseSource Ready condition.</td>
+<td>Ready mirrors the source's Ready condition.</td>
 </tr>
 <tr id="releasesourcestatusref-count"><td><code>count</code>
       
@@ -2350,10 +2421,11 @@ RolloutSpec defines the desired state of Rollout.
 <tr id="rolloutspec-releasesourceref"><td><code>releaseSourceRef</code>
       
 <br/>
-<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#localobjectreference-v1-core"><code>LocalObjectReference</code></a>
+<a href="#releasesourcereference"><code>ReleaseSourceReference</code></a>
 </td>
-<td>ReleaseSourceRef names a ReleaseSource (kuberik.com, served by release-controller)
-in the same namespace that provides this Rollout's releases. When set (and the
+<td>ReleaseSourceRef names a release source (OCIReleaseSource or
+HTTPReleaseSource, kuberik.com, served by release-controller) in the same
+namespace that provides this Rollout's releases. When set (and the
 release-controller CRDs are installed) the Rollout reads its releases from the
 source's ReleaseSlice catalogue. This is the only release path: a Rollout
 without it gets no releases and reports ReleasesUpdated=False and Ready=False
@@ -2365,8 +2437,8 @@ with reason ReleaseSourceRequired.</td>
 <a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#localobjectreference-v1-core"><code>LocalObjectReference</code></a>
 </td>
 <td>Deprecated: ignored; removed in a later version. Releases come from
-releaseSourceRef; to migrate an existing Flux ImagePolicy, create a
-ReleaseSource with spec.oci.imagePolicyRef. A Rollout that sets it reports
+releaseSourceRef; to migrate an existing Flux ImagePolicy, create an
+OCIReleaseSource with spec.imagePolicyRef. A Rollout that sets it reports
 ReleasesImagePolicyIgnored=True.
 A value type, so Go clients always send "releasesImagePolicy: {}".</td>
 </tr>
@@ -2389,7 +2461,7 @@ A value type, so Go clients always send "releasesImagePolicy: {}".</td>
 <br/>
 <code>int32</code>
 </td>
-<td>Deprecated: ignored; retention is ReleaseSource.spec.retention. Removed in a later version.
+<td>Deprecated: ignored; retention is spec.retention of the release source. Removed in a later version.
 AvailableReleasesRetentionDays defines how many days of available releases to keep based on creation timestamp
 When history is full, releases older than this retention period may be removed.
 Defaults to 7 days if not specified.</td>
@@ -2399,7 +2471,7 @@ Defaults to 7 days if not specified.</td>
 <br/>
 <code>int32</code>
 </td>
-<td>Deprecated: ignored; retention is ReleaseSource.spec.retention. Removed in a later version.
+<td>Deprecated: ignored; retention is spec.retention of the release source. Removed in a later version.
 AvailableReleasesMinCount defines the minimum number of available releases to always keep
 When history is full, at least this many releases will be retained regardless of other criteria.
 Defaults to 30 if not specified.</td>
@@ -3830,6 +3902,81 @@ When the canaryRevision changes, it indicates a new rollout and the old job shou
     
 
 
+### HTTPReleaseSource     {#httpreleasesource}
+
+
+
+
+HTTPReleaseSource builds a release catalogue from a JSON document.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="httpreleasesource-metadata"><td><code>metadata</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#objectmeta-v1-meta"><code>ObjectMeta</code></a>
+</td>
+<td></td>
+</tr>
+<tr id="httpreleasesource-spec"><td><code>spec</code>
+      
+<br/>
+<a href="#httpreleasesourcespec"><code>HTTPReleaseSourceSpec</code></a>
+</td>
+<td></td>
+</tr>
+<tr id="httpreleasesource-status"><td><code>status</code>
+      
+<br/>
+<a href="#releasesourcestatus"><code>ReleaseSourceStatus</code></a>
+</td>
+<td>Status is the shared ReleaseSourceStatus (artifact stays empty).</td>
+</tr>
+</tbody>
+</table>
+
+
+### OCIReleaseSource     {#ocireleasesource}
+
+
+
+
+OCIReleaseSource lists the tags of an OCI repository into a ReleaseSlice
+catalogue.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="ocireleasesource-metadata"><td><code>metadata</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#objectmeta-v1-meta"><code>ObjectMeta</code></a>
+</td>
+<td></td>
+</tr>
+<tr id="ocireleasesource-spec"><td><code>spec</code>
+      
+<br/>
+<a href="#ocireleasesourcespec"><code>OCIReleaseSourceSpec</code></a>
+</td>
+<td></td>
+</tr>
+<tr id="ocireleasesource-status"><td><code>status</code>
+      
+<br/>
+<a href="#releasesourcestatus"><code>ReleaseSourceStatus</code></a>
+</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+
+
 ### ReleaseSlice     {#releaseslice}
 
 
@@ -3897,7 +4044,9 @@ transition rule also sees true -&gt; false from clients that drop zero values.</
 
 
 
-ReleaseSource is the Schema for the releasesources API.
+ReleaseSource is the Schema for the releasesources API.<br/><br/>This kind is deprecated: replaced by OCIReleaseSource (the spec.oci fields lifted one
+level). It is reconciled for one more release, with a Deprecated condition,
+and has no http member.
 
 <table>
 <thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
@@ -4008,6 +4157,99 @@ ArtifactMetadata is the artifact-level metadata of the newest release.
 </table>
 
 
+#### HTTPReleaseSourceSpec     {#httpreleasesourcespec}
+
+
+
+**Appears in:**
+
+- [HTTPReleaseSource](#httpreleasesource)
+
+
+HTTPReleaseSourceSpec fetches one JSON document and turns it into releases
+with one CEL expression.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="httpreleasesourcespec-url"><td><code>url</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>URL of a JSON document. https:// unless insecure is true.</td>
+</tr>
+<tr id="httpreleasesourcespec-secretref"><td><code>secretRef</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#localobjectreference-v1-core"><code>LocalObjectReference</code></a>
+</td>
+<td>SecretRef: keys username+password (basic) or bearerToken.</td>
+</tr>
+<tr id="httpreleasesourcespec-certsecretref"><td><code>certSecretRef</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#localobjectreference-v1-core"><code>LocalObjectReference</code></a>
+</td>
+<td>CertSecretRef: keys ca.crt, and tls.crt+tls.key for mTLS (Flux shape).</td>
+</tr>
+<tr id="httpreleasesourcespec-insecure"><td><code>insecure</code>
+      
+<br/>
+<code>bool</code>
+</td>
+<td>Insecure allows http:// URLs. TLS verification is never skipped.</td>
+</tr>
+<tr id="httpreleasesourcespec-timeout"><td><code>timeout</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#duration-v1-meta"><code>Duration</code></a>
+</td>
+<td>Timeout of one fetch.</td>
+</tr>
+<tr id="httpreleasesourcespec-releases"><td><code>releases</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Releases is a CEL expression over `body` (the decoded JSON) that returns
+a list of objects with keys tag (required), version, created, url,
+revision, requires, rollbackBarrier, metadata.</td>
+</tr>
+<tr id="httpreleasesourcespec-policy"><td><code>policy</code>
+      
+<br/>
+<a href="#orderpolicy"><code>OrderPolicy</code></a>
+</td>
+<td>Policy orders releases by version (by tag when no release has one).</td>
+</tr>
+<tr id="httpreleasesourcespec-interval"><td><code>interval</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#duration-v1-meta"><code>Duration</code></a>
+</td>
+<td>Interval between fetches. Jittered +-10% by the controller.</td>
+</tr>
+<tr id="httpreleasesourcespec-suspend"><td><code>suspend</code>
+      
+<br/>
+<code>bool</code>
+</td>
+<td>Suspend stops syncing while true.</td>
+</tr>
+<tr id="httpreleasesourcespec-retention"><td><code>retention</code>
+      
+<br/>
+<a href="#retention"><code>Retention</code></a>
+</td>
+<td>Retention controls when whole old slices are dropped.</td>
+</tr>
+</tbody>
+</table>
+
+
 #### NumericalPolicy     {#numericalpolicy}
 
 
@@ -4030,6 +4272,94 @@ NumericalPolicy orders tags numerically.
 <code>string</code>
 </td>
 <td></td>
+</tr>
+</tbody>
+</table>
+
+
+#### OCIReleaseSourceSpec     {#ocireleasesourcespec}
+
+
+
+**Appears in:**
+
+- [OCIReleaseSource](#ocireleasesource)
+
+
+OCIReleaseSourceSpec is the former ReleaseSource spec.oci lifted one level:
+same fields, same rules, same defaults.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="ocireleasesourcespec-image"><td><code>image</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Image is the repository, e.g. ghcr.io/org/app.</td>
+</tr>
+<tr id="ocireleasesourcespec-secretref"><td><code>secretRef</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#localobjectreference-v1-core"><code>LocalObjectReference</code></a>
+</td>
+<td>SecretRef names a kubernetes.io/dockerconfigjson Secret.</td>
+</tr>
+<tr id="ocireleasesourcespec-insecure"><td><code>insecure</code>
+      
+<br/>
+<code>bool</code>
+</td>
+<td>Insecure allows plain HTTP registries.</td>
+</tr>
+<tr id="ocireleasesourcespec-filtertags"><td><code>filterTags</code>
+      
+<br/>
+<a href="#tagfilter"><code>TagFilter</code></a>
+</td>
+<td>FilterTags has the Flux ImagePolicy shape.</td>
+</tr>
+<tr id="ocireleasesourcespec-policy"><td><code>policy</code>
+      
+<br/>
+<a href="#orderpolicy"><code>OrderPolicy</code></a>
+</td>
+<td>Policy has the Flux ImagePolicy shape. Required with image: release
+order and admission are defined by it (with imagePolicyRef the
+ImagePolicy carries it).</td>
+</tr>
+<tr id="ocireleasesourcespec-imagepolicyref"><td><code>imagePolicyRef</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#localobjectreference-v1-core"><code>LocalObjectReference</code></a>
+</td>
+<td>ImagePolicyRef reads image, secretRef, filterTags and policy from an
+existing Flux ImagePolicy and its ImageRepository (spec only); policy
+and filterTags must not be set with it.</td>
+</tr>
+<tr id="ocireleasesourcespec-interval"><td><code>interval</code>
+      
+<br/>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#duration-v1-meta"><code>Duration</code></a>
+</td>
+<td>Interval between syncs. Jittered +-10% by the controller.</td>
+</tr>
+<tr id="ocireleasesourcespec-suspend"><td><code>suspend</code>
+      
+<br/>
+<code>bool</code>
+</td>
+<td>Suspend stops syncing while true.</td>
+</tr>
+<tr id="ocireleasesourcespec-retention"><td><code>retention</code>
+      
+<br/>
+<a href="#retention"><code>Retention</code></a>
+</td>
+<td>Retention controls when whole old slices are dropped.</td>
 </tr>
 </tbody>
 </table>
@@ -4107,10 +4437,14 @@ and filterTags must not be set with it.</td>
 
 **Appears in:**
 
+- [HTTPReleaseSourceSpec](#httpreleasesourcespec)
+
+- [OCIReleaseSourceSpec](#ocireleasesourcespec)
+
 - [OCISource](#ocisource)
 
 
-OrderPolicy picks how tags are ordered (Flux ImagePolicy shape). At most one member.
+OrderPolicy picks how tags are ordered (Flux ImagePolicy shape). Exactly one member.
 
 <table>
 <thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
@@ -4303,8 +4637,8 @@ ReleaseRef identifies the newest release.
 - [ReleaseSource](#releasesource)
 
 
-ReleaseSourceSpec is a discriminated union: exactly one source member must
-be set. v1 has only oci.
+ReleaseSourceSpec is the deprecated union: only oci. New sources use
+OCIReleaseSource or HTTPReleaseSource.
 
 <table>
 <thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
@@ -4348,6 +4682,10 @@ be set. v1 has only oci.
 
 
 **Appears in:**
+
+- [HTTPReleaseSource](#httpreleasesource)
+
+- [OCIReleaseSource](#ocireleasesource)
 
 - [ReleaseSource](#releasesource)
 
@@ -4438,7 +4776,8 @@ controller keeps walking older tags in policy-descending order.</td>
 <br/>
 <a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.33/#condition-v1-meta"><code>[]Condition</code></a>
 </td>
-<td>Conditions: Ready, SourceReachable, Syncing.</td>
+<td>Conditions: Ready, SourceReachable, Syncing, RevisionFound, and Deprecated
+on the deprecated ReleaseSource kind.</td>
 </tr>
 </tbody>
 </table>
@@ -4449,6 +4788,10 @@ controller keeps walking older tags in policy-descending order.</td>
 
 
 **Appears in:**
+
+- [HTTPReleaseSourceSpec](#httpreleasesourcespec)
+
+- [OCIReleaseSourceSpec](#ocireleasesourcespec)
 
 - [ReleaseSourceSpec](#releasesourcespec)
 
@@ -4510,6 +4853,8 @@ SemVerPolicy orders tags by semantic version within a range.
 
 
 **Appears in:**
+
+- [OCIReleaseSourceSpec](#ocireleasesourcespec)
 
 - [OCISource](#ocisource)
 

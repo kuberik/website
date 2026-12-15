@@ -13,7 +13,7 @@ The rollout-controller reads these from a Kuberik `Rollout` in the Rollout's nam
 
 | Annotation | Values | Default | Set by | Effect |
 |---|---|---|---|---|
-| `rollout.kuberik.com/force-deploy` | Release tag | None | You, dashboard | Deploys that tag now, past the gates, the unhealthy health-check hold and the failed-bake hold; the tag must be in the `ReleaseSource` catalogue, `spec.wantedVersion` wins, and the controller removes it after the tag deploys. An older tag stays only until its bake succeeds, then the newest release the gates allow deploys again: roll back with `spec.wantedVersion` ([Deploy a specific version](/docs/operate/manual-actions/#deploy-a-specific-version)). |
+| `rollout.kuberik.com/force-deploy` | Release tag | None | You, dashboard | Deploys that tag now, past the gates, the unhealthy health-check hold and the failed-bake hold; the tag must be in the release source's catalogue, `spec.wantedVersion` wins, and the controller removes it after the tag deploys. An older tag stays only until its bake succeeds, then the newest release the gates allow deploys again: roll back with `spec.wantedVersion` ([Deploy a specific version](/docs/operate/manual-actions/#deploy-a-specific-version)). |
 | `rollout.kuberik.com/deploy-message` | Free text | `Manual deployment` for `spec.wantedVersion`, `Manual deployment, with force deploy` for `force-deploy` | You, dashboard | Message of the history entry for a deploy by hand (`force-deploy` or `spec.wantedVersion`), removed after the next deploy ([Deploy a specific version](/docs/operate/manual-actions/#deploy-a-specific-version)). |
 | `rollout.kuberik.com/deploy-user` | User name | Kind `System`, name `rollout-controller` | You, dashboard | Recorded as `triggeredBy` with kind `User` for a deploy by hand, removed after the next deploy; the dashboard writes the signed-in user unless it is a service account ([Deploy a specific version](/docs/operate/manual-actions/#deploy-a-specific-version)). |
 | `rollout.kuberik.com/bypass-gates` | Release tag | None | You, dashboard | Lets that build past every gate once if it is a release newer than the deployed one; health checks and a failed bake still hold it, and the controller removes it after the next deploy ([Let one build past the gates](/docs/operate/manual-actions/#let-one-build-past-the-gates)). |
@@ -156,11 +156,11 @@ The environment-controller reads these from an `Environment`.
 
 ## ReleaseSlice
 
-The release-controller writes this on every slice of a `ReleaseSource` catalogue.
+The release-controller writes this on every slice of a release source's catalogue.
 
 | Annotation | Values | Default | Set by | Effect |
 |---|---|---|---|---|
-| `kuberik.com/source-identity` | `spec.oci.image` or the `imagePolicyRef` name | Set on every slice | release-controller | When the ReleaseSource's identity no longer matches, the controller lists the new source and rebuilds the catalogue from it, keeping the old one if the new source cannot be listed. |
+| `kuberik.com/source-identity` | `spec.image` or the `imagePolicyRef` name of an `OCIReleaseSource`; a SHA-256 of `spec.url` for an `HTTPReleaseSource` | Set on every slice | release-controller | When the source's identity no longer matches, the controller lists the new source and rebuilds the catalogue from it, keeping the old one if the new source cannot be listed. |
 
 ## OpenKruise Rollout
 
@@ -192,7 +192,7 @@ The rollout-controller reads this from any object in the inventory of a Kustomiz
 
 ## OCI artifact
 
-The release-controller reads these from each release's OCI manifest, manifest annotations first and then the config descriptor's, when it adds the release to a `ReleaseSource` catalogue; set them in CI when you push.
+The release-controller reads these from each release's OCI manifest, manifest annotations first and then the config descriptor's, when it adds the release to an `OCIReleaseSource` catalogue; set them in CI when you push.
 
 | Annotation | Values | Default | Set by | Effect |
 |---|---|---|---|---|
@@ -219,6 +219,7 @@ metadata:
     dashboard.rollout.kuberik.com/theme: production
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
 ```
 

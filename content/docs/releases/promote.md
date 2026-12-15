@@ -11,7 +11,7 @@ Production deploys only releases staging has deployed and baked, with no CI job 
 
 {{< fig id="promote-waves" caption="A release reaches production wave 1 only after staging baked it, and wave 2 only after every wave-1 site baked it." >}}
 
-Works with the environment-controller, a GitHub token Secret in each app namespace (see [GitHub](/docs/integrations/github/)), and Rollouts fed by a [ReleaseSource](/docs/releases/publish/). [Define the Pipeline Once](/docs/releases/pipeline-in-one-file/) writes each tier's objects once, in a kustomize component.
+Works with the environment-controller, a GitHub token Secret in each app namespace (see [GitHub](/docs/integrations/github/)), and Rollouts fed by an [OCIReleaseSource](/docs/releases/publish/). [Define the Pipeline Once](/docs/releases/pipeline-in-one-file/) writes each tier's objects once, in a kustomize component.
 
 ## Run both tiers on one cluster
 
@@ -134,7 +134,7 @@ The gate whose name starts with `ghd-` belongs to the Environment. The dashboard
 | Symptom | Cause | Fix |
 |---|---|---|
 | `WaveReady=False`, reason `WaitingFor` | An earlier tier or wave has not baked the release, or its bake failed; the message names the site. | Wait for the bake, or fix staging's failure. |
-| `WaveReady=False`, reason `WaitingForCandidate` | The revision staging deployed has no release tag in the production Rollout's ReleaseSource. | Check that both clusters read the same releases. |
+| `WaveReady=False`, reason `WaitingForCandidate` | The revision staging deployed has no release tag in the production Rollout's OCIReleaseSource. | Check that both clusters read the same releases. |
 | `WaveReady=False`, reason `InvalidTopology` or `UnknownTier` | Two names of one tier are in use (`staging` and `preprod`), the tier is not known, or the waves have a gap. | Use one tier name, and number waves from 1 without gaps. |
 | `WaveReady=False`, reason `Pinned` | `spec.wantedVersion` on the Rollout differs from the build the wave selected. | Remove the pin. |
 | `WaveReady=False`, reason `LockstepWaiting` | A lockstep wave waits until every site has baked the selected release. The message names the site. | Wait for that site's bake. |

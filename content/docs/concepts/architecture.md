@@ -17,8 +17,9 @@ Every cluster runs its own controllers, which deploy only that cluster's Rollout
 
 | Resource | Purpose |
 |-----------|---------|
-| [**Rollout**](/docs/concepts/rollouts/) | The core state machine. Reads the releases a `ReleaseSource` discovers and orchestrates releases. Drives either a `Kustomization` substitution or an `OCIRepository` tag. |
-| [**ReleaseSource**](/docs/releases/publish/) | Lists the tags of an OCI repository, orders them by a policy and keeps the catalogue of releases (served by the release-controller). A Rollout points at one with `spec.releaseSourceRef`. |
+| [**Rollout**](/docs/concepts/rollouts/) | The core state machine. Reads the releases a release source discovers and orchestrates releases. Drives either a `Kustomization` substitution or an `OCIRepository` tag. |
+| [**OCIReleaseSource**](/docs/releases/publish/) | Lists the tags of an OCI repository, orders them by a policy and keeps the catalogue of releases (served by the release-controller). A Rollout points at one with `spec.releaseSourceRef`. |
+| [**HTTPReleaseSource**](/docs/releases/http-feeds/) | Builds the same catalogue from a JSON feed, such as the Kubernetes minors of EKS. A Rollout names it with `releaseSourceRef.kind: HTTPReleaseSource`. |
 | [**Environment**](/docs/concepts/environments/) | Places a Rollout in an environment tier (e.g. "production"), records each deploy as a GitHub deployment, and writes a `RolloutGate` that admits only the releases the upstream tier baked. |
 | [**HealthCheck**](/docs/gates/health-checks/) | Reports health from a Flux `Kustomization` or from an integration (Datadog monitors, Prometheus alerts). The Rollout reads it before and during the bake. |
 | [**RolloutGate**](/docs/concepts/gates/) | Holds builds until it allows them: written by hand, or by schedules, approval policies, service dependencies and Environments. |
@@ -27,7 +28,7 @@ Every cluster runs its own controllers, which deploy only that cluster's Rollout
 
 ## How a build travels
 
-A ReleaseSource finds a new tag in the OCI repository and adds it to its catalogue of releases. Every release newer than the deployed one becomes a candidate for the Rollout; `status.candidates` shows the newest of them.
+An OCIReleaseSource finds a new tag in the OCI repository and adds it to its catalogue of releases. Every release newer than the deployed one becomes a candidate for the Rollout; `status.candidates` shows the newest of them.
 
 RolloutGates decide which candidates may deploy. If any gate does not allow the build, the build waits until a gate changes. Gates never hold deploys you start by hand. On a Rollout's first deploy they never hold either: it deploys the newest release the gates allow, or the newest release if they allow none.
 

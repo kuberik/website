@@ -53,11 +53,11 @@ The integrations log as `datadog-controller-controller-manager` and `openkruise-
 
 ### No release source
 
-`ReleasesUpdated` is False with reason `ReleaseSourceRequired`: the Rollout has no `spec.releaseSourceRef`. Point it at the app's ReleaseSource.
+`ReleasesUpdated` is False with reason `ReleaseSourceRequired`: the Rollout has no `spec.releaseSourceRef`. Point it at the app's OCIReleaseSource.
 
 ```bash {filename="Terminal"}
 kubectl patch rollout hello-world -n hello-world --type merge \
-  -p '{"spec":{"releaseSourceRef":{"name":"hello-world"}}}'
+  -p '{"spec":{"releaseSourceRef":{"kind":"OCIReleaseSource","name":"hello-world"}}}'
 ```
 
 ### `ReleasesUpdated` is False with reason `ReleaseCatalogueUnavailable`
@@ -65,27 +65,27 @@ kubectl patch rollout hello-world -n hello-world --type merge \
 The release-controller CRDs are not installed. Once they are, the Rollout picks them up without a restart.
 
 ```bash {filename="Terminal"}
-kubectl get crd releasesources.kuberik.com releaseslices.kuberik.com
+kubectl get crd ocireleasesources.kuberik.com httpreleasesources.kuberik.com releaseslices.kuberik.com
 ```
 
 ### `ReleaseSourceReady` is False
 
-With reason `ReleaseSourceNotFound`, the name in `spec.releaseSourceRef` does not exist in the Rollout's namespace. With `ReleaseSourceNotReady`, the ReleaseSource exists but is not `Ready`; its conditions are explained in [Publish Releases from CI](/docs/releases/publish/#troubleshoot).
+With reason `ReleaseSourceNotFound`, no source of the `kind` and `name` in `spec.releaseSourceRef` exists in the Rollout's namespace, or that kind's CRD is not installed; the message says which. With `ReleaseSourceNotReady`, the source exists but is not `Ready`, or has not finished its first listing (`status.backfillComplete`); its conditions are explained in [Publish Releases from CI](/docs/releases/publish/#troubleshoot) and [Track Releases from an HTTP Feed](/docs/releases/http-feeds/#troubleshoot). A message "using deprecated ReleaseSource" means the Rollout still reads a `ReleaseSource`: [rename it](/docs/installation/upgrade/#rename-releasesource-to-ocireleasesource).
 
 ```bash {filename="Terminal"}
-kubectl get releasesource -n hello-world
+kubectl get ocireleasesource -n hello-world
 ```
 
 ### No releases yet
 
-`Ready` is False with reason `NoReleases`. The ReleaseSource admitted no tag: the image has no tags yet, or `spec.oci.filterTags` and `spec.oci.policy` match none of them. Compare the registry's tags with the filter and fix the ReleaseSource.
+`Ready` is False with reason `NoReleases`. The OCIReleaseSource admitted no tag: the image has no tags yet, or `spec.filterTags` and `spec.policy` match none of them. Compare the registry's tags with the filter and fix the OCIReleaseSource.
 
 ```bash {filename="Terminal"}
-kubectl get releasesource hello-world -n hello-world -o jsonpath='{.status.count}{"\n"}{.spec.oci}{"\n"}'
+kubectl get ocireleasesource hello-world -n hello-world -o jsonpath='{.status.count}{"\n"}{.spec}{"\n"}'
 ```
 
 ```bash {filename="Terminal"}
-kubectl edit releasesource hello-world -n hello-world
+kubectl edit ocireleasesource hello-world -n hello-world
 ```
 
 ### Blocked by a closed schedule or a failing gate
@@ -160,7 +160,7 @@ kubectl annotate rollout hello-world -n hello-world rollout.kuberik.com/force-de
 
 ### `Ready` is False with reason `RolloutFailed`, "force deploy version … is not in available releases"
 
-The `force-deploy` annotation names a tag the ReleaseSource does not list. Set a listed tag, or pin any tag with `spec.wantedVersion`.
+The `force-deploy` annotation names a tag the release source does not list. Set a listed tag, or pin any tag with `spec.wantedVersion`.
 
 ```bash {filename="Terminal"}
 kubectl annotate rollout hello-world -n hello-world rollout.kuberik.com/force-deploy=1.4.1 --overwrite
@@ -279,7 +279,8 @@ kubectl get rollout hello-world -n hello-world -o jsonpath='{.status.conditions[
 
 | Area | Page |
 |---|---|
-| ReleaseSource not Ready, tags missing | [Publish Releases from CI](/docs/releases/publish/#troubleshoot) |
+| OCIReleaseSource not Ready, tags missing | [Publish Releases from CI](/docs/releases/publish/#troubleshoot) |
+| HTTPReleaseSource `Stale` or not Ready | [Track Releases from an HTTP Feed](/docs/releases/http-feeds/#troubleshoot) |
 | [Environments](/docs/concepts/environments/) do not promote (`WaveReady`, `LockstepConsistent`) | [Promote Across Environments](/docs/releases/promote/#troubleshoot) |
 | Canary steps stall, tests never run | [Roll Out with a Canary](/docs/releases/canary/#troubleshoot) |
 | HealthChecks never start a bake or never change | [Verify with Health Checks](/docs/gates/health-checks/#troubleshoot) |

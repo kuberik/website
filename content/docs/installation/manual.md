@@ -22,7 +22,7 @@ The manifest creates the `kuberik-system` namespace, the CRDs and the `rollout-c
 
 ## Install the release-controller
 
-Rollouts read their releases from `ReleaseSource` objects, which the release-controller serves. Its manifest creates the `release-controller-system` namespace and the `release-controller-controller-manager` Deployment.
+Rollouts read their releases from `OCIReleaseSource` and `HTTPReleaseSource` objects, which the release-controller serves. Its manifest creates the `release-controller-system` namespace and the `release-controller-controller-manager` Deployment.
 
 ```bash {filename="Terminal"}
 kubectl apply --server-side -f https://github.com/kuberik/release-controller/releases/latest/download/install.yaml

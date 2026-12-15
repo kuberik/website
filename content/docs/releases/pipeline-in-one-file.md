@@ -42,24 +42,23 @@ resources:
   - pipeline.yaml
 ```
 
-These are the [ReleaseSource](/docs/releases/publish/), [HealthCheck](/docs/gates/health-checks/), [Rollout](/docs/concepts/rollouts/) and Flux objects from [Deploy Your First App](/docs/getting-started/), plus the tier's [Environment](/docs/concepts/environments/) and an [`ApprovalPolicy`](/docs/gates/approvals/) that matches only Rollouts labelled for approval. The values marked for overlays hold development's settings until an overlay replaces them.
+These are the [OCIReleaseSource](/docs/releases/publish/), [HealthCheck](/docs/gates/health-checks/), [Rollout](/docs/concepts/rollouts/) and Flux objects from [Deploy Your First App](/docs/getting-started/), plus the tier's [Environment](/docs/concepts/environments/) and an [`ApprovalPolicy`](/docs/gates/approvals/) that matches only Rollouts labelled for approval. The values marked for overlays hold development's settings until an overlay replaces them.
 
 ```yaml {filename="kuberik/pipeline/pipeline.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: ReleaseSource
+kind: OCIReleaseSource
 metadata:
   name: hello-world
   namespace: hello-world
 spec:
-  oci:
-    # each overlay sets this
-    image: ghcr.io/acme/hello-world/development/manifests
-    filterTags:
-      pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
-      extract: '$ts'
-    policy:
-      numerical:
-        order: asc
+  # each overlay sets this
+  image: ghcr.io/acme/hello-world/development/manifests
+  filterTags:
+    pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc
 ---
 apiVersion: kuberik.com/v1alpha1
 kind: HealthCheck
@@ -80,6 +79,7 @@ metadata:
   namespace: hello-world
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
   bakeTime: 5m
   deployTimeout: 10m
@@ -142,7 +142,7 @@ Every environment shares the Rollout's deploy timeout and health check, and the 
 
 ## Set what each environment changes
 
-An overlay includes the component and patches the tier: the Environment's name and `environment`, and the artifact path in the ReleaseSource and the OCIRepository.
+An overlay includes the component and patches the tier: the Environment's name and `environment`, and the artifact path in the OCIReleaseSource and the OCIRepository.
 
 ```yaml {filename="kuberik/staging/kustomization.yaml"}
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -160,10 +160,10 @@ patches:
         path: /spec/environment
         value: staging
   - target:
-      kind: ReleaseSource
+      kind: OCIReleaseSource
     patch: |-
       - op: replace
-        path: /spec/oci/image
+        path: /spec/image
         value: ghcr.io/acme/hello-world/staging/manifests
   - target:
       kind: OCIRepository
@@ -191,10 +191,10 @@ patches:
         path: /spec/environment
         value: production
   - target:
-      kind: ReleaseSource
+      kind: OCIReleaseSource
     patch: |-
       - op: replace
-        path: /spec/oci/image
+        path: /spec/image
         value: ghcr.io/acme/hello-world/production/manifests
   - target:
       kind: OCIRepository
@@ -242,10 +242,10 @@ patches:
         path: /spec/environment
         value: production
   - target:
-      kind: ReleaseSource
+      kind: OCIReleaseSource
     patch: |-
       - op: replace
-        path: /spec/oci/image
+        path: /spec/image
         value: ghcr.io/acme/hello-world/production/manifests
   - target:
       kind: OCIRepository
@@ -273,23 +273,22 @@ Once production has deployed that release, remove the `wantedVersion` operation 
 
 ## Use image tag mode
 
-In [image tag mode](/docs/concepts/propagation/), every environment's ReleaseSource scans the same image, `ghcr.io/acme/hello-world`, so no overlay patches it. The component swaps the OCIRepository for a GitRepository, or any other Flux source, and annotates the Kustomization. This is the whole component file for image tag mode:
+In [image tag mode](/docs/concepts/propagation/), every environment's OCIReleaseSource scans the same image, `ghcr.io/acme/hello-world`, so no overlay patches it. The component swaps the OCIRepository for a GitRepository, or any other Flux source, and annotates the Kustomization. This is the whole component file for image tag mode:
 
 ```yaml {filename="kuberik/pipeline/pipeline.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: ReleaseSource
+kind: OCIReleaseSource
 metadata:
   name: hello-world
   namespace: hello-world
 spec:
-  oci:
-    image: ghcr.io/acme/hello-world  # the same in every environment
-    filterTags:
-      pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
-      extract: '$ts'
-    policy:
-      numerical:
-        order: asc
+  image: ghcr.io/acme/hello-world  # the same in every environment
+  filterTags:
+    pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc
 ---
 apiVersion: kuberik.com/v1alpha1
 kind: HealthCheck
@@ -310,6 +309,7 @@ metadata:
   namespace: hello-world
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
   bakeTime: 5m
   deployTimeout: 10m

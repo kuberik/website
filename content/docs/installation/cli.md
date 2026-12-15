@@ -82,7 +82,7 @@ Every command takes these global flags:
 
 ### kuberik init app
 
-Write every file that deploys one app, ready to commit: a Namespace, a [ReleaseSource](/docs/releases/publish/), a [Rollout](/docs/concepts/rollouts/) with a HealthCheck, and a GitRepository with the [Flux](/docs/integrations/fluxcd/) object the Rollout drives. Nothing is applied to a cluster.
+Write every file that deploys one app, ready to commit: a Namespace, an [OCIReleaseSource](/docs/releases/publish/), a [Rollout](/docs/concepts/rollouts/) with a HealthCheck, and a GitRepository with the [Flux](/docs/integrations/fluxcd/) object the Rollout drives. Nothing is applied to a cluster.
 
 ```bash {filename="Terminal"}
 kuberik init app hello-world --image ghcr.io/acme/hello-world
@@ -127,7 +127,7 @@ Usage: `kuberik init KIND [flags]`, where `KIND` is `rollout`, `gate`, `schedule
 
 ### kuberik check
 
-Check one or more clusters and how they connect. Every check is read-only: per cluster it looks at Flux, the Kuberik CRDs and controllers, the approval admission policies, each ReleaseSource's latest release, each Rollout's Flux object and each Environment's GitHub token; across clusters it checks the hub and spokes reach each other. Here `--context` takes a comma-separated list; without it, `check` checks every kube context that has Kuberik installed.
+Check one or more clusters and how they connect. Every check is read-only: per cluster it looks at Flux, the Kuberik CRDs and controllers, the approval admission policies, each release source's latest release (and warns about every deprecated `ReleaseSource`), each Rollout's Flux object and each Environment's GitHub token; across clusters it checks the hub and spokes reach each other. Here `--context` takes a comma-separated list; without it, `check` checks every kube context that has Kuberik installed.
 
 ```bash {filename="Terminal"}
 kuberik check

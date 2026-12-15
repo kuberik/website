@@ -9,7 +9,7 @@ A [Rollout](/docs/concepts/rollouts/) decides which version runs in an environme
 
 | | Image tag | Rendered manifests |
 |---|---|---|
-| Kuberik watches | A [`ReleaseSource`](/docs/releases/publish/) over your app image | A `ReleaseSource` over your manifest artifact |
+| Kuberik watches | An [`OCIReleaseSource`](/docs/releases/publish/) over your app image | An `OCIReleaseSource` over your manifest artifact |
 | Kuberik writes | `postBuild.substitute` on a `Kustomization` | `spec.ref.tag` on an `OCIRepository` |
 | Annotation | `rollout.kuberik.com/substitute.<VAR>.from` | `rollout.kuberik.com/rollout` |
 | Flux source | Any source of the `Kustomization`: `GitRepository`, `OCIRepository` or `Bucket` | `OCIRepository` |
@@ -97,7 +97,7 @@ Reach for this when config changes are as risky as code changes, when you want p
 {{< callout type="info" >}}
 **Same namespace**
 
-Kuberik resolves the ReleaseSource, Kustomization, and OCIRepository in the Rollout's own namespace. Resources in other namespaces are ignored.
+Kuberik resolves the OCIReleaseSource, Kustomization, and OCIRepository in the Rollout's own namespace. Resources in other namespaces are ignored.
 {{< /callout >}}
 
 ## Run both

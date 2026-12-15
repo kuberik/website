@@ -1,6 +1,6 @@
 ---
 title: "Deploy Your First App"
-description: "Deploy an app with a Rollout, a ReleaseSource and Flux, then watch Kuberik ship a new release."
+description: "Deploy an app with a Rollout, an OCIReleaseSource and Flux, then watch Kuberik ship a new release."
 type_: tutorial
 weight: -10
 sidebar:
@@ -9,7 +9,7 @@ tabs:
   sync: true
 ---
 
-Deploy `hello-world` with Kuberik. At the end, every build your CI publishes is picked up by a [ReleaseSource](/docs/releases/publish/) and deployed by a [Rollout](/docs/concepts/rollouts/) through Flux.
+Deploy `hello-world` with Kuberik. At the end, every build your CI publishes is picked up by an [OCIReleaseSource](/docs/releases/publish/) and deployed by a [Rollout](/docs/concepts/rollouts/) through Flux.
 
 Before you start, you need:
 
@@ -25,69 +25,67 @@ Pick Rendered manifests or Image tag in the tabs below; [Propagation Modes](/doc
 
 ### Create the namespace
 
-Kuberik looks up the `ReleaseSource`, `Kustomization` and `OCIRepository` in the Rollout's own namespace, so everything on this page goes into one namespace.
+Kuberik looks up the `OCIReleaseSource`, `Kustomization` and `OCIRepository` in the Rollout's own namespace, so everything on this page goes into one namespace.
 
 ```bash {filename="Terminal"}
 kubectl create namespace hello-world
 ```
 
-### Create a ReleaseSource
+### Create an OCIReleaseSource
 
-A `ReleaseSource` lists the tags of an OCI repository, orders them by a policy, and keeps the result as the catalogue of releases your Rollout reads. CI tags each build `main-<sha>-<timestamp>`, and the policy orders by the timestamp.
+An `OCIReleaseSource` lists the tags of an OCI repository, orders them by a policy, and keeps the result as the catalogue of releases your Rollout reads. CI tags each build `main-<sha>-<timestamp>`, and the policy orders by the timestamp.
 
 {{< tabs >}}
   {{< tab name="Rendered manifests" >}}
   Scan the manifest artifact CI pushes for the production environment.
 
-  ```yaml {filename="releasesource.yaml"}
+  ```yaml {filename="ocireleasesource.yaml"}
   apiVersion: kuberik.com/v1alpha1
-  kind: ReleaseSource
+  kind: OCIReleaseSource
   metadata:
     name: hello-world
     namespace: hello-world
   spec:
-    oci:
-      image: ghcr.io/acme/hello-world/production/manifests
-      filterTags:
-        pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
-        extract: '$ts'
-      policy:
-        numerical:
-          order: asc  # highest timestamp wins
+    image: ghcr.io/acme/hello-world/production/manifests
+    filterTags:
+      pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
+      extract: '$ts'
+    policy:
+      numerical:
+        order: asc  # highest timestamp wins
   ```
   {{< /tab >}}
 
   {{< tab name="Image tag" >}}
   Scan the container image your application is built into. The setup is the same as for rendered manifests apart from the repository path.
 
-  ```yaml {filename="releasesource.yaml"}
+  ```yaml {filename="ocireleasesource.yaml"}
   apiVersion: kuberik.com/v1alpha1
-  kind: ReleaseSource
+  kind: OCIReleaseSource
   metadata:
     name: hello-world
     namespace: hello-world
   spec:
-    oci:
-      image: ghcr.io/acme/hello-world
-      filterTags:
-        pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
-        extract: '$ts'
-      policy:
-        numerical:
-          order: asc  # highest timestamp wins
+    image: ghcr.io/acme/hello-world
+    filterTags:
+      pattern: '^main-[a-f0-9]+-(?P<ts>[0-9]+)$'
+      extract: '$ts'
+    policy:
+      numerical:
+        order: asc  # highest timestamp wins
   ```
   {{< /tab >}}
 {{< /tabs >}}
 
 ```bash {filename="Terminal"}
-kubectl apply -f releasesource.yaml
+kubectl apply -f ocireleasesource.yaml
 ```
 
-Its `READY` column reads `False` until CI has pushed the first tag; that is expected at this point. For a private registry, see [Pull from a private registry](/docs/releases/publish/#pull-from-a-private-registry): the ReleaseSource takes the pull secret, and so does the OCIRepository in the Rendered manifests steps. Releases are kept for 7 days, and at least 30 are always kept; change this with `spec.retention`.
+Its `READY` column reads `False` until CI has pushed the first tag; that is expected at this point. For a private registry, see [Pull from a private registry](/docs/releases/publish/#pull-from-a-private-registry): the OCIReleaseSource takes the pull secret, and so does the OCIRepository in the Rendered manifests steps. Releases are kept for 7 days, and at least 30 are always kept; change this with `spec.retention`.
 
 ### Create the Rollout
 
-The `Rollout` reads releases from the `ReleaseSource` and decides which one to deploy. The [`HealthCheck`](/docs/gates/health-checks/) follows the Flux Kustomization you create in the next step, and the Rollout selects it, so a deploy succeeds only after Flux has applied it and it stayed healthy for the bake time. Both resources are identical in the two modes.
+The `Rollout` reads releases from the `OCIReleaseSource` and decides which one to deploy. The [`HealthCheck`](/docs/gates/health-checks/) follows the Flux Kustomization you create in the next step, and the Rollout selects it, so a deploy succeeds only after Flux has applied it and it stayed healthy for the bake time. Both resources are identical in the two modes.
 
 ```yaml {filename="rollout.yaml"}
 apiVersion: kuberik.com/v1alpha1
@@ -109,6 +107,7 @@ metadata:
   namespace: hello-world
 spec:
   releaseSourceRef:
+    kind: OCIReleaseSource
     name: hello-world
   bakeTime: 5m  # healthy this long
   deployTimeout: 10m
@@ -272,16 +271,16 @@ Add the workflow for your mode to `acme/hello-world` and push a commit to `main`
   {{< /tab >}}
 {{< /tabs >}}
 
-The `ReleaseSource` lists the new tag within a minute, and the Rollout deploys it.
+The `OCIReleaseSource` lists the new tag within a minute, and the Rollout deploys it.
 
 {{% /steps %}}
 
 ## Check the result
 
-The `ReleaseSource` shows the newest tag it found and how many releases are in its catalogue.
+The `OCIReleaseSource` shows the newest tag it found and how many releases are in its catalogue.
 
 ```bash {filename="Terminal"}
-kubectl get releasesource -n hello-world hello-world
+kubectl get ocireleasesource -n hello-world hello-world
 ```
 
 ```text {filename="Output"}

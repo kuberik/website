@@ -22,9 +22,9 @@ helm install kuberik kuberik/kuberik --version 0.10.0-rc.16 \
   --namespace kuberik-system --create-namespace
 ```
 
-These pages describe chart 0.10.0, which is a release candidate for now: `--version 0.10.0-rc.16` installs it. Without `--version`, Helm installs the newest stable chart, 0.7.0, which has no release-controller or `ReleaseSource`.
+These pages describe chart 0.10.0, which is a release candidate for now: `--version 0.10.0-rc.16` installs it. Without `--version`, Helm installs the newest stable chart, 0.7.0, which has no release-controller or `OCIReleaseSource`.
 
-The chart is also published as an OCI artifact, `oci://ghcr.io/kuberik/charts/kuberik`; use it in place of `kuberik/kuberik` with the same flags. The release-controller, which serves the `ReleaseSource` objects your Rollouts read their releases from, is on by default and needs no values.
+The chart is also published as an OCI artifact, `oci://ghcr.io/kuberik/charts/kuberik`; use it in place of `kuberik/kuberik` with the same flags. The release-controller, which serves the `OCIReleaseSource` and `HTTPReleaseSource` objects your Rollouts read their releases from, is on by default and needs no values.
 
 ## Turn on integration controllers
 
@@ -161,14 +161,14 @@ Edit `dashboard.ingress.host` and `metrics.serviceMonitor.namespace` in the file
 
 [Upgrade Kuberik](/docs/installation/upgrade/) lists what changes in chart 0.10.0 and what to change in Git before you run these commands.
 
-First, write a [ReleaseSource](/docs/releases/publish/) for each Rollout. Rollouts read releases only from a ReleaseSource: until a Rollout's `spec.releaseSourceRef` names one, it deploys nothing new and reports [No release source](/docs/operate/troubleshooting/#no-release-source). The ReleaseSource kind and the field come with the upgrade, so apply them right after it.
+First, write an [OCIReleaseSource](/docs/releases/publish/) for each Rollout. Rollouts read releases only from an OCIReleaseSource: until a Rollout's `spec.releaseSourceRef` names one, it deploys nothing new and reports [No release source](/docs/operate/troubleshooting/#no-release-source). The OCIReleaseSource kind and the field come with the upgrade, so apply them right after it.
 
 ```bash {filename="Terminal"}
 helm repo update kuberik
 helm upgrade kuberik kuberik/kuberik --version 0.10.0-rc.16 --namespace kuberik-system -f values.yaml
-kubectl apply -f releasesource.yaml
+kubectl apply -f ocireleasesource.yaml
 kubectl patch rollout hello-world -n hello-world --type merge \
-  -p '{"spec":{"releaseSourceRef":{"name":"hello-world"}}}'
+  -p '{"spec":{"releaseSourceRef":{"kind":"OCIReleaseSource","name":"hello-world"}}}'
 ```
 
 After a [production install](#use-the-production-values), delete the old `kuberik/` directory and pull the chart again (`helm pull` refuses to untar over it), so `kuberik/values-production.yaml` matches the new version. Then upgrade from the OCI chart: `helm upgrade kuberik oci://ghcr.io/kuberik/charts/kuberik --version 0.10.0-rc.16 --namespace default -f kuberik/values-production.yaml`.
@@ -199,14 +199,15 @@ The CRDs stay, with every Rollout and gate in them (`crds.keep`). To remove them
 kubectl delete crd --ignore-not-found \
   rollouts.kuberik.com rolloutgates.kuberik.com healthchecks.kuberik.com \
   rolloutschedules.kuberik.com clusterrolloutschedules.kuberik.com \
-  rolloutdependencies.kuberik.com releasesources.kuberik.com releaseslices.kuberik.com \
+  rolloutdependencies.kuberik.com releaseslices.kuberik.com \
+  ocireleasesources.kuberik.com httpreleasesources.kuberik.com releasesources.kuberik.com \
   approvalpolicies.kuberik.com clusterapprovalpolicies.kuberik.com rolloutapprovals.kuberik.com \
   rollouttests.rollout.kuberik.com environments.environments.kuberik.com \
   environmentstores.environments.kuberik.com
 ```
 
 {{< callout type="warning" >}}
-Deleting the CRDs deletes every `Rollout`, `RolloutGate`, `HealthCheck`, `ReleaseSource`, `Environment` and `EnvironmentStore` in the cluster.
+Deleting the CRDs deletes every `Rollout`, `RolloutGate`, `HealthCheck`, `OCIReleaseSource`, `HTTPReleaseSource`, `Environment` and `EnvironmentStore` in the cluster.
 {{< /callout >}}
 
 ## Check the result
@@ -217,7 +218,7 @@ kubectl -n kuberik-system get deployments
 
 The `rollout-controller` Deployment is ready, plus `release-controller`, `rollout-dashboard` if you turned the dashboard on, and one Deployment per integration you turned on.
 
-With the [kuberik CLI](/docs/installation/cli/), `kuberik check` checks the CRDs, the controllers and Flux in one go, and every ReleaseSource and Rollout once you have created them.
+With the [kuberik CLI](/docs/installation/cli/), `kuberik check` checks the CRDs, the controllers and Flux in one go, and every release source and Rollout once you have created them.
 
 ## Troubleshoot {#troubleshooting}
 

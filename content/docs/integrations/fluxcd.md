@@ -12,9 +12,9 @@ Flux applies your manifests and Kuberik decides which version it applies. A [`Ro
 | Requirement | Why |
 |---|---|
 | Flux 2.6 or later | Kuberik writes `kustomize.toolkit.fluxcd.io/v1` Kustomizations and `source.toolkit.fluxcd.io/v1` OCIRepositories |
-| Flux 2.7 or later with image-reflector-controller, serving `image.toolkit.fluxcd.io/v1` (optional) | Only for a ReleaseSource that reads an existing `ImagePolicy` through `imagePolicyRef` |
+| Flux 2.7 or later with image-reflector-controller, serving `image.toolkit.fluxcd.io/v1` (optional) | Only for an OCIReleaseSource that reads an existing `ImagePolicy` through `imagePolicyRef` |
 | Flux 2.7 or later, with the kustomize-controller feature gate `CancelHealthCheckOnNewRevision` | Only for Kustomizations with `wait: true` (see [Report Kustomization health](#report-kustomization-health)) |
-| A [`ReleaseSource`](/docs/releases/publish/) in the Rollout's namespace | Lists your releases. Flux image automation is not required |
+| An [`OCIReleaseSource`](/docs/releases/publish/) in the Rollout's namespace | Lists your releases. Flux image automation is not required |
 | Flux 2.8 or later (helm-controller 1.7.1 or later recommended) | Only for HelmReleases: the dashboard lists a chart's resources from `status.inventory`, and 1.7.1 stops reporting a failed upgrade as ready |
 | RBAC for the rollout-controller: `get`, `list`, `watch` and `patch` on `helmreleases` | Only for HelmReleases. The Helm chart and the controller's install manifest grant it; without it the controller skips HelmReleases and turns the `helmrelease` check off |
 | The Kustomization, HelmRelease or OCIRepository in the Rollout's namespace | The Rollout looks for annotated Flux objects only in its own namespace |
@@ -23,23 +23,22 @@ Kuberik drives three Flux objects. Annotate a Kustomization and the Rollout sets
 
 ## Discover releases
 
-A `ReleaseSource` lists the tags of an OCI repository, orders them by a policy, and keeps the catalogue the Rollout reads through `spec.releaseSourceRef`:
+An `OCIReleaseSource` lists the tags of an OCI repository, orders them by a policy, and keeps the catalogue the Rollout reads through `spec.releaseSourceRef`:
 
-```yaml {filename="releasesource.yaml"}
+```yaml {filename="ocireleasesource.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: ReleaseSource
+kind: OCIReleaseSource
 metadata:
   name: hello-world
   namespace: hello-world
 spec:
-  oci:
-    image: ghcr.io/acme/hello-world
-    policy:
-      semver:
-        range: ">=1.0.0"
+  image: ghcr.io/acme/hello-world
+  policy:
+    semver:
+      range: ">=1.0.0"
 ```
 
-If you already run a Flux `ImagePolicy`, set `spec.oci.imagePolicyRef.name` instead of `image` and `policy`; the ReleaseSource reads the image, filter and policy from it. [Publish Releases from CI](/docs/releases/publish/) covers tag schemes, and [Pull from a private registry](/docs/releases/publish/#pull-from-a-private-registry) covers private registries.
+If you already run a Flux `ImagePolicy`, set `spec.imagePolicyRef.name` instead of `image` and `policy`; the OCIReleaseSource reads the image, filter and policy from it. [Publish Releases from CI](/docs/releases/publish/) covers tag schemes, and [Pull from a private registry](/docs/releases/publish/#pull-from-a-private-registry) covers private registries.
 
 ## Set a Kustomization substitute
 
@@ -220,9 +219,9 @@ The check stays `Pending` until helm-controller has acted on the HelmRelease's c
 
 ## How it works
 
-{{< fig id="flux-propagation" caption="The Rollout picks a release from the ReleaseSource and writes its tag into Flux; Flux applies it, and the Kustomization's health comes back as a HealthCheck." >}}
+{{< fig id="flux-propagation" caption="The Rollout picks a release from the OCIReleaseSource and writes its tag into Flux; Flux applies it, and the Kustomization's health comes back as a HealthCheck." >}}
 
-The ReleaseSource lists releases from the registry. When the Rollout picks a release, it writes the tag with server-side apply into the OCIRepository's `spec.ref.tag`, the substitute variable, the HelmRelease value or the chart version, under a field manager of its own, `rollout-controller/<namespace>/<name>`, so two Rollouts can each own a variable on one Kustomization or a value on one HelmRelease. Tags, variables and values written by the shared `rollout-controller` manager of earlier versions move to the Rollout's own manager at its next deploy. Flux then reconciles as usual. When the tag moves on an OCIRepository, the `kustomization` and `helmrelease` checks stay `Pending` until Flux has fetched the new artifact and applied it, so the bake never starts on the previous release.
+The OCIReleaseSource lists releases from the registry. When the Rollout picks a release, it writes the tag with server-side apply into the OCIRepository's `spec.ref.tag`, the substitute variable, the HelmRelease value or the chart version, under a field manager of its own, `rollout-controller/<namespace>/<name>`, so two Rollouts can each own a variable on one Kustomization or a value on one HelmRelease. Tags, variables and values written by the shared `rollout-controller` manager of earlier versions move to the Rollout's own manager at its next deploy. Flux then reconciles as usual. When the tag moves on an OCIRepository, the `kustomization` and `helmrelease` checks stay `Pending` until Flux has fetched the new artifact and applied it, so the bake never starts on the previous release.
 
 ![The Health checks card, 3/3 healthy with the Flux Deployment check passing, above the Resources card: 2/2 ready, hello-world, 1/1 ready, and one more ready resource folded](/images/docs/integrations/fluxcd-health-resources.png)
 
@@ -231,7 +230,7 @@ The ReleaseSource lists releases from the registry. When the Rollout picks a rel
 | Symptom | Cause | Fix |
 |---|---|---|
 | The Kustomization substitute never changes | The annotation value is not the Rollout's name, or the Kustomization is in another namespace | Set `rollout.kuberik.com/substitute.<variable>.from` to the exact Rollout name, in the Rollout's namespace |
-| The Rollout has no releases | The ReleaseSource cannot reach the registry (`SourceReachable` is `False`) | Run `kubectl -n hello-world describe releasesource hello-world` and check the image path and `spec.oci.secretRef` |
+| The Rollout has no releases | The OCIReleaseSource cannot reach the registry (`SourceReachable` is `False`) | Run `kubectl -n hello-world describe ocireleasesource hello-world` and check the image path and `spec.secretRef` |
 | HealthCheck `Pending`: `Kustomization not found` | Wrong name in `healthcheck.kuberik.com/kustomization` | Use the Kustomization's name, or `<namespace>/<name>` if it lives in another namespace |
 | HealthCheck stays `Pending`: `Kustomization has no managed resources` | The Kustomization has not applied anything yet, or its inventory is empty | Check the Kustomization with `flux get kustomizations -n hello-world` |
 | Rollout `Ready=False`: `KustomizationFieldConflict` | Git or another tool also sets the substitute variable the Rollout writes | Remove the variable from the Kustomization in Git; keep the default in the manifests (`${APP_VERSION:=1.0.0}`) |

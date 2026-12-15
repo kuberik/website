@@ -73,7 +73,7 @@ customResourceState:
                   path: [status, history, "0", bakeStatus]
                   list: [Deploying, InProgress, Succeeded, Failed, Cancelled]
             - name: rollout_available_releases
-              help: "Releases in the catalogue of the Rollout's ReleaseSource"
+              help: "Releases in the catalogue of the Rollout's release source"
               each:
                 type: Gauge
                 gauge:
@@ -109,7 +109,7 @@ Each metric carries the `namespace` and `name` of the Rollout.
 | `kuberik_rollout_bake_start_timestamp` | When every health check first reported healthy and bake time began | |
 | `kuberik_rollout_bake_end_timestamp` | When the deploy succeeded, failed, timed out, or was cancelled by a newer deploy | |
 | `kuberik_rollout_bake_status` | 1 for the current state, 0 for the others | `bake_status`: `Deploying`, `InProgress`, `Succeeded`, `Failed`, `Cancelled` |
-| `kuberik_rollout_available_releases` | Number of releases in the [`ReleaseSource`](/docs/releases/publish/) catalogue, older ones included | |
+| `kuberik_rollout_available_releases` | Number of releases in the catalogue of the Rollout's [release source](/docs/releases/publish/), older ones included | |
 | `kuberik_rollout_condition` | 1 when the condition is True, 0 when False | `type`, for example `Ready`, `GatesPassing`, `DeploymentBlocked`; `reason` |
 
 `Deploying` means Kuberik has written the new version and waits for the health checks to report healthy; `InProgress` means bake time is running.
