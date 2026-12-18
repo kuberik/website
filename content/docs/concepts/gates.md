@@ -28,6 +28,35 @@ spec:
 
 A release deploys only when every gate of the Rollout passes and every gate that sets `allowedVersions` lists it. Of the releases that pass, the Rollout deploys the newest. A held Rollout does not poll. It is evaluated again when a gate, a [HealthCheck](/docs/gates/health-checks/) or the release list changes.
 
+### Say why a gate holds
+
+Set `message` to tell people why the gate holds, and `nextChangeAt` to say when you expect that to change. Write them in the same update as `passing` or `allowedVersions`.
+
+```yaml {filename="release-freeze.yaml"}
+apiVersion: kuberik.com/v1alpha1
+kind: RolloutGate
+metadata:
+  name: release-freeze
+  namespace: hello-world
+spec:
+  rolloutRef:
+    name: hello-world
+  passing: false
+  message: Freeze for Black Friday, ends Monday 09:00
+  nextChangeAt: "2026-11-30T09:00:00Z"
+```
+
+While a release waits on the gate, the Rollout shows both in `status.gates[]`. A gate without `message` shows `Gate is not passing` or `Gate does not allow any release candidate`. `nextChangeAt` is for display only: whoever owns the gate still has to change it.
+
+```yaml {filename="status"}
+status:
+  gates:
+  - name: release-freeze
+    passing: false
+    message: Freeze for Black Friday, ends Monday 09:00
+    nextChangeAt: "2026-11-30T09:00:00Z"
+```
+
 You can write gates yourself, or let a controller own them. An [Environment](/docs/concepts/environments/) promotes a release by writing `allowedVersions` on its own gate. The sections below cover the controllers that write gates for you.
 
 ## Schedules
