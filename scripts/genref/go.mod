@@ -3,7 +3,7 @@ module docs-generator
 go 1.27.0
 
 require (
-	github.com/kuberik/environment-controller v0.2.0-rc.0.0.20261210113242-1b4fddb4d665
+	github.com/kuberik/environment-controller v0.2.0-rc.0.0.20261218060518-91ffa0f102fa
 	github.com/kuberik/openkruise-controller v0.4.1-0.20260608120856-06c5d991ac20
 	github.com/kuberik/release-controller v0.2.0-rc.4
 	github.com/kuberik/rollout-controller v0.12.0-rc.2

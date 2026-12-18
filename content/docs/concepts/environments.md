@@ -112,6 +112,41 @@ The Environment reports the gate decision as conditions, and in structured form 
 | `LockstepConsistent=False` | `LockstepMismatch` | A site's `lockstep` differs from the wave-1 leader's. Informational: the gate is unchanged. |
 | `Deprecated=True` | `RelationshipIgnored` | `spec.relationship` is set and ignored. |
 
+## Wave summary
+
+`status.wave.waves` summarises every wave of the Environment's tier and of the tier before it. Each entry has:
+
+- the wave's leader and the release it picked;
+- the names of its sites;
+- counts of sites that finished, are still baking, failed, or have not started that release;
+- at most five sites that need attention, failed ones first.
+
+The counts always add up to the number of sites. They show progress. `WaveReady` and `status.wave.blocker` say why this site is held.
+
+```yaml
+status:
+  wave:
+    site: eu-west-1
+    wave: 2
+    role: Follower
+    leader: eu-central-1
+    waves:
+    - environment: prod
+      wave: 1
+      leader: ap-northeast-1
+      selectedRevision: 9f3c1e7a...
+      sites: [ap-northeast-1, ap-south-1, us-east-2]
+      succeeded: 1
+      inProgress: 1
+      failed: 1
+      pending: 0
+      attention:
+      - {site: ap-south-1, revision: 9f3c1e7a..., bakeStatus: Failed}
+      - {site: us-east-2, revision: 9f3c1e7a..., bakeStatus: InProgress}
+```
+
+Per-site detail stays in the backend, so an Environment grows by one site name per site, however large the fleet is.
+
 ## When a site leaves
 
 Every Environment carries the finalizer `environments.kuberik.com/deregister`. Deleting the Environment, or changing its `site`, `environment` or `name`, posts an `inactive` status that deregisters the old site, so it no longer holds back the next wave or tier.

@@ -19,6 +19,8 @@ github.com/json-iterator/go v1.1.12 h1:PV8peI4a0ysnczrg+LtxykD8LfKY9ML6u2jnxaEnr
 github.com/json-iterator/go v1.1.12/go.mod h1:e30LSqwooZae/UwlEbR2852Gd8hjQvJoHmT4TnhNGBo=
 github.com/kuberik/environment-controller v0.2.0-rc.0.0.20261210113242-1b4fddb4d665 h1:iJLdzbhhMrz+SXlqAI8PSpwrQcpDaGLRqZIE4WfszIE=
 github.com/kuberik/environment-controller v0.2.0-rc.0.0.20261210113242-1b4fddb4d665/go.mod h1:zV0ocpllYGGQJmS1mCu7nylclnEYmZFTeIJhQ/zkfJg=
+github.com/kuberik/environment-controller v0.2.0-rc.0.0.20261218060518-91ffa0f102fa h1:Hqj57x6FaqReDw+F+dE/Yh7vvtY2Gcsbgzv7/J9AY44=
+github.com/kuberik/environment-controller v0.2.0-rc.0.0.20261218060518-91ffa0f102fa/go.mod h1:zV0ocpllYGGQJmS1mCu7nylclnEYmZFTeIJhQ/zkfJg=
 github.com/kuberik/openkruise-controller v0.4.1-0.20260608120856-06c5d991ac20 h1:lMP2YYK9JjEVkmPkZGdXsmRvS8bdSOHHsSHzGBlqCKc=
 github.com/kuberik/openkruise-controller v0.4.1-0.20260608120856-06c5d991ac20/go.mod h1:03WmZ9qq4oNkSD8A5zGKlG29kVsJ3ofhHuNyKjNoVfw=
 github.com/kuberik/release-controller v0.2.0-rc.4 h1:pWol39X12gLO/xFmDzTtWPaiBeP64evF8/WiquXxa8A=
