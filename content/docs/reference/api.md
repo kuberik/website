@@ -3555,68 +3555,6 @@ deployment name the existing owner holds the site for.</td>
 </table>
 
 
-#### WaveMemberStatus     {#wavememberstatus}
-
-
-
-**Appears in:**
-
-- [WaveStatus](#wavestatus)
-
-
-WaveMemberStatus is one site of a wave as observed in the backend.
-
-<table>
-<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
-<tbody>
-    
-  
-<tr id="wavememberstatus-environment"><td><code>environment</code>
-      
-<br/>
-<code>string</code>
-</td>
-<td>Environment of the member.</td>
-</tr>
-<tr id="wavememberstatus-site"><td><code>site</code>
-      
-<br/>
-<code>string</code>
-</td>
-<td>Site of the member.</td>
-</tr>
-<tr id="wavememberstatus-wave"><td><code>wave</code>
-      
-<br/>
-<code>int32</code>
-</td>
-<td>Wave of the member.</td>
-</tr>
-<tr id="wavememberstatus-revision"><td><code>revision</code>
-      
-<br/>
-<code>string</code>
-</td>
-<td>Revision of the member's newest deployment.</td>
-</tr>
-<tr id="wavememberstatus-bakestatus"><td><code>bakeStatus</code>
-      
-<br/>
-<code>string</code>
-</td>
-<td>BakeStatus of the member's newest deployment.</td>
-</tr>
-<tr id="wavememberstatus-deregistered"><td><code>deregistered</code>
-      
-<br/>
-<code>bool</code>
-</td>
-<td>Deregistered is true when the member was removed and no longer counts.</td>
-</tr>
-</tbody>
-</table>
-
-
 #### WaveRole     {#waverole}
 
 
@@ -3630,6 +3568,48 @@ WaveMemberStatus is one site of a wave as observed in the backend.
 WaveRole is the role a site plays inside its (environment, wave).
 
 
+
+
+#### WaveSiteStatus     {#wavesitestatus}
+
+
+
+**Appears in:**
+
+- [WaveSummaryStatus](#wavesummarystatus)
+
+
+WaveSiteStatus is one site of a wave that needs attention.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="wavesitestatus-site"><td><code>site</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Site name.</td>
+</tr>
+<tr id="wavesitestatus-revision"><td><code>revision</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Revision is the wave's selection when the site deployed it, else the
+site's newest revision.</td>
+</tr>
+<tr id="wavesitestatus-bakestatus"><td><code>bakeStatus</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>BakeStatus of that deployment; empty when unknown.</td>
+</tr>
+</tbody>
+</table>
 
 
 #### WaveStatus     {#wavestatus}
@@ -3700,12 +3680,13 @@ recorded on the next GitHub deployment this site creates.</td>
 </td>
 <td>SelectedRevision is the revision the leader of this wave currently selected.</td>
 </tr>
-<tr id="wavestatus-members"><td><code>members</code>
+<tr id="wavestatus-waves"><td><code>waves</code>
       
 <br/>
-<a href="#wavememberstatus"><code>[]WaveMemberStatus</code></a>
+<a href="#wavesummarystatus"><code>[]WaveSummaryStatus</code></a>
 </td>
-<td>Members are the registered sites of this environment and of its upstream environment.</td>
+<td>Waves summarise every wave of this environment and of its upstream
+environment, in tier order then wave order.</td>
 </tr>
 <tr id="wavestatus-blocker"><td><code>blocker</code>
       
@@ -3713,6 +3694,108 @@ recorded on the next GitHub deployment this site creates.</td>
 <a href="#waveblocker"><code>WaveBlocker</code></a>
 </td>
 <td>Blocker explains why the site is not Ready; nil when WaveReady is True.</td>
+</tr>
+</tbody>
+</table>
+
+
+#### WaveSummaryStatus     {#wavesummarystatus}
+
+
+
+**Appears in:**
+
+- [WaveStatus](#wavestatus)
+
+
+WaveSummaryStatus is one wave of this Environment's tier or of its upstream
+tier, as the controller saw it for the last gate decision. Its size grows
+only with site names, never with per-site detail.<br/><br/>The counts describe the wave's current selection only, and always add up to
+len(sites). They show progress; status.wave.blocker says why this site is held.
+
+<table>
+<thead><tr><th width="30%">Field</th><th>Description</th></tr></thead>
+<tbody>
+    
+  
+<tr id="wavesummarystatus-environment"><td><code>environment</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Environment is the canonical tier (dev, test, staging, prod).</td>
+</tr>
+<tr id="wavesummarystatus-wave"><td><code>wave</code>
+      
+<br/>
+<code>int32</code>
+</td>
+<td>Wave number.</td>
+</tr>
+<tr id="wavesummarystatus-leader"><td><code>leader</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>Leader is the site leading the wave.</td>
+</tr>
+<tr id="wavesummarystatus-selectedrevision"><td><code>selectedRevision</code>
+      
+<br/>
+<code>string</code>
+</td>
+<td>SelectedRevision is the wave's current selection.</td>
+</tr>
+<tr id="wavesummarystatus-sites"><td><code>sites</code>
+      
+<br/>
+<code>[]string</code>
+</td>
+<td>Sites are the registered sites of the wave, sorted.</td>
+</tr>
+<tr id="wavesummarystatus-deregistered"><td><code>deregistered</code>
+      
+<br/>
+<code>[]string</code>
+</td>
+<td>Deregistered are the deregistered sites last recorded in the wave, sorted.
+They are not counted.</td>
+</tr>
+<tr id="wavesummarystatus-succeeded"><td><code>succeeded</code>
+      
+<br/>
+<code>int32</code>
+</td>
+<td>Succeeded counts sites that baked the selection successfully.</td>
+</tr>
+<tr id="wavesummarystatus-inprogress"><td><code>inProgress</code>
+      
+<br/>
+<code>int32</code>
+</td>
+<td>InProgress counts sites deploying or baking the selection.</td>
+</tr>
+<tr id="wavesummarystatus-failed"><td><code>failed</code>
+      
+<br/>
+<code>int32</code>
+</td>
+<td>Failed counts sites whose bake of the selection failed or was cancelled.</td>
+</tr>
+<tr id="wavesummarystatus-pending"><td><code>pending</code>
+      
+<br/>
+<code>int32</code>
+</td>
+<td>Pending counts the rest: not on the selection yet, or bake unknown.</td>
+</tr>
+<tr id="wavesummarystatus-attention"><td><code>attention</code>
+      
+<br/>
+<a href="#wavesitestatus"><code>[]WaveSiteStatus</code></a>
+</td>
+<td>Attention names at most five sites that have not succeeded: failed
+first, then in progress, then pending.</td>
 </tr>
 </tbody>
 </table>
