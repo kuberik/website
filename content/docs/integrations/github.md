@@ -125,6 +125,43 @@ The **Changes** page groups merged pull requests by the environment each has rea
 
 ![The In flight card of the Changes page: three pull requests grouped under the environment each has reached, two in development and one in production](/images/docs/integrations/github-changes.png)
 
+## Keep the GitHub cache across restarts {#github-cache}
+
+Keep GitHub answers in Valkey, so the dashboard and the environment-controller start warm after a restart or upgrade instead of asking GitHub for everything again. Both always cache GitHub in memory and re-check every answer with GitHub; an unchanged answer costs nothing against the hourly API limit. Valkey keeps that cache when the pods restart, and both components share it.
+
+```yaml {filename="values.yaml"}
+githubCache:
+  valkey:
+    enabled: true
+```
+
+This installs the [official Valkey chart](https://github.com/valkey-io/valkey-helm) next to Kuberik: one pod, no persistent volume, a 256 MB memory cap with least-recently-used eviction, and a generated password in the Secret `kuberik-github-cache-auth`. Configure it under `valkey:` with any value the official chart accepts.
+
+For high availability, run three Valkey pods with Sentinel failover and HAProxy in front. The dashboard and the environment-controller then connect through HAProxy, which always routes to the current primary. The official chart needs a persistent volume per Valkey pod in this mode, so the cluster needs a storage class:
+
+```yaml {filename="values.yaml"}
+githubCache:
+  valkey:
+    enabled: true
+valkey:
+  replica: {enabled: true, replicas: 3}
+  sentinel: {enabled: true}
+  haproxy: {enabled: true}
+  persistence: {enabled: true, size: 1Gi}
+```
+
+To use a Valkey or Redis you already run, give its address instead. The Secret holds the password under the key `password`:
+
+```yaml {filename="values.yaml"}
+githubCache:
+  valkey:
+    address: valkey.example.internal:6379
+    existingSecret: valkey-password
+    tls: true
+```
+
+Valkey only speeds things up. When it is unreachable, both components keep working from memory. GitHub tokens are never stored in it: cached answers are keyed by a hash of the token, so one person's answers never reach another.
+
 ## How it works
 
 For each entry in a Rollout's history, the environment-controller creates a GitHub deployment on the release's commit, with the task `deploy:kuberik/<name>` and the environment `kuberik/<name>/<environment>`. It then posts a status for the bake: `in_progress` while deploying and baking, `success` or `failure` when the bake ends, `inactive` when it is cancelled. The payload names the site and wave. Environments in other clusters read these deployments to decide which releases they may deploy, so the clusters never connect to each other.
