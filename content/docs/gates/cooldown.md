@@ -106,9 +106,9 @@ upstream-week   168h      2d
 
 The policy's `Ready` condition reads `GatesSynced` when every gate is written. `CatalogueUnavailable` means the release source is not ready; the gate keeps its last list until it is.
 
-While a release waits, the gate's `spec.message` names it and `spec.nextChangeAt` says when the next one opens. The dashboard shows **Waiting for cooldown** with the build and its open date.
+While a release waits, the gate's `gate.kuberik.com/description` annotation names it and says when it opens, for example `0.10.2 opens Dec 29 08:01 UTC (7-day cooldown)`. The dashboard shows it under **Waiting for cooldown**.
 
-![The Waiting for cooldown banner: build 2.4.0-45 and the UTC date it opens](/images/docs/gates/cooldown-held.png)
+![The Waiting for cooldown banner: 2.4.0-45 opens Dec 26 12:03 UTC (7-day cooldown)](/images/docs/gates/cooldown-held.png)
 
 ## Next steps
 
