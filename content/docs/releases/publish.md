@@ -289,6 +289,47 @@ kubectl patch ocirepository hello-world -n hello-world --type merge \
   -p '{"spec":{"secretRef":{"name":"ghcr-pull"}}}'
 ```
 
+### Log in to ECR, GAR or ACR with workload identity
+
+Cloud registries hand out short-lived tokens instead of passwords. Set `provider` to `aws`, `gcp` or `azure`, and name a ServiceAccount bound to a cloud identity in `serviceAccountName`. The fields mean the same as on a Flux ImageRepository.
+
+```yaml {filename="ocireleasesource.yaml"}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: shop-releases
+  namespace: shop
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/shop-ecr-read
+---
+apiVersion: kuberik.com/v1alpha1
+kind: OCIReleaseSource
+metadata:
+  name: shop-api
+  namespace: shop
+spec:
+  image: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/shop/api
+  provider: aws
+  serviceAccountName: shop-releases
+  policy:
+    semver: {range: ">=1.0.0"}
+```
+
+The ServiceAccount runs no pods. release-controller requests a token for it, exchanges it for the role's credentials and caches the registry token until it expires. The role needs `ecr:GetAuthorizationToken`, plus `ecr:ListImages`, `ecr:DescribeImages` and `ecr:BatchGetImage` on the repository, and must trust `system:serviceaccount:shop:shop-releases`.
+
+| `provider` | `serviceAccountName` | Logs in as |
+|---|---|---|
+| `generic` (default) | unset | `secretRef`, else anonymous |
+| `generic` | set | the ServiceAccount's `imagePullSecrets` |
+| `aws`, `gcp`, `azure` | unset | release-controller's own cloud identity |
+| `aws`, `gcp`, `azure` | set | that ServiceAccount's cloud identity |
+
+A cloud `provider` and `secretRef` are either-or. With `imagePolicyRef`, both fields come from the Flux ImageRepository.
+
+On a shared cluster, start release-controller with `--default-service-account=<name>`. Sources with a cloud `provider` and no `serviceAccountName` then log in as that ServiceAccount of their own namespace, never as release-controller.
+
+A failed login shows on the source as `SourceReachable=False` with the cloud's error.
+
 ## Check the result
 
 After the workflow runs, the `OCIReleaseSource` lists the new tag as its newest release, with the commit it read from the annotations.
