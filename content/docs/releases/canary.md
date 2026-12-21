@@ -24,11 +24,11 @@ Apply the fork's manifests with a kustomization that pins the controller image t
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - https://github.com/kuberik/rollouts/config/default?ref=d7fa67d6ef7bf1101b23281e8dba7a4b41527c50
+  - https://github.com/kuberik/rollouts/config/default?ref=0df01fc720b5704be44db3121844b1f32a9fc52c
 images:
   - name: controller
     newName: ghcr.io/kuberik/kruise-rollout
-    newTag: sha-d7fa67d
+    newTag: sha-0df01fc
 ```
 
 ```bash {filename="Terminal"}
