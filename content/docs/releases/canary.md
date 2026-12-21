@@ -16,7 +16,30 @@ Works with: [OpenKruise Rollout](https://openkruise.io/rollouts/user-manuals/bas
 kubectl apply --server-side -f https://github.com/kuberik/openkruise-controller/releases/latest/download/install.yaml
 ```
 
-Install OpenKruise Rollout itself from the [OpenKruise installation guide](https://openkruise.io/rollouts/installation).
+Install OpenKruise Rollout itself from the [OpenKruise installation guide](https://openkruise.io/rollouts/installation), or from [kuberik/rollouts](https://github.com/kuberik/rollouts), the Kuberik fork. The fork keeps the `rollouts.kruise.io` API group, kinds and fields, so every `Rollout` on this page works with either build.
+
+Apply the fork's manifests with a kustomization that pins the controller image to one commit:
+
+```yaml {filename="kustomization.yaml"}
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/kuberik/rollouts/config/default?ref=0df01fc720b5704be44db3121844b1f32a9fc52c
+images:
+  - name: controller
+    newName: ghcr.io/kuberik/kruise-rollout
+    newTag: sha-0df01fc
+```
+
+```bash {filename="Terminal"}
+kubectl apply --server-side -k .
+```
+
+The apply creates the `kruise-rollout` namespace, the CRDs, the RBAC and the `kruise-rollout-controller-manager` Deployment. The CRDs are large, so `--server-side` is required.
+
+### Move from upstream OpenKruise Rollout
+
+Apply the fork's CRDs and RBAC together with the image: the same `kubectl apply` above does both. Changing only the image of an existing install leaves the old ClusterRole in place, and the fork also needs permissions on `apps` `daemonsets`, which an upstream install does not grant. Existing `Rollout` objects keep working because the API does not change.
 
 ## Define the canary steps
 
