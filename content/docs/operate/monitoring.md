@@ -187,7 +187,7 @@ groups:
           description: "A release has waited behind this Rollout's gates for over an hour."
 ```
 
-A deploy stays in `Deploying` until every selected health check reports healthy, and fails only when a check reports an error or the Rollout's `deployTimeout` passes; without `deployTimeout` it can wait forever. `InProgress` always ends when bake time does, so an alert on it needs a threshold above your longest `bakeTime`.
+A deploy stays in `Deploying` until a selected health check is healthy and starts to bake, and fails only when a check reports an error or misses its `bake.timeout`; a check without a timeout can wait forever. `InProgress` lasts until every check has baked, so an alert on it needs a threshold above your longest bake time.
 
 Load the file with `rule_files` in Prometheus, or wrap the `groups` in a `PrometheusRule` when you run the Prometheus Operator.
 

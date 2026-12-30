@@ -1,40 +1,46 @@
 ---
 title: "Verify with Health Checks"
-description: "Fail a deploy when the app is unhealthy during bake time."
+description: "Fail a deploy when the app is unhealthy after it, and hold new deploys while a check is unhealthy."
 type_: guide
 weight: 10
 aliases: ["/docs/guides/health-checks/"]
 ---
 
-A [Rollout](/docs/concepts/rollouts/) with health checks marks a deploy succeeded once its checks stay healthy for the bake time, and fails it if a check turns unhealthy or `deployTimeout` passes first. Without `deployTimeout`, a build that never turns healthy waits in `Deploying` and holds newer releases.
+A [Rollout](/docs/concepts/rollouts/) with health checks marks a deploy succeeded once every check it selects has baked, and fails it when a check reports an error or misses its timeout. With [automatic rollback](/docs/releases/rollback/) on, a failed deploy rolls back.
 
-{{< fig id="health-bake" caption="deployTimeout limits the wait for every check to be Healthy, bakeTime runs from that moment, and a check error at any point fails the deploy." >}}
+Works with: Flux Kustomizations and HelmReleases and any resource with a status (built into rollout-controller), [canary steps](/docs/releases/canary/) (openkruise-controller), [Datadog](/docs/integrations/datadog/) monitors and incidents (datadog-controller), and [Prometheus](/docs/integrations/prometheus/) alerts (prometheus-controller).
 
-Works with: Flux Kustomizations and HelmReleases (built into rollout-controller), [Datadog](/docs/integrations/datadog/) monitors and incidents (datadog-controller), and [Prometheus](/docs/integrations/prometheus/) alerts (prometheus-controller).
+## Add a Kustomization check
 
-## Add a health check
-
-A [`HealthCheck`](/docs/reference/api/#healthcheck) reports `Healthy`, `Unhealthy` or `Pending` in `status.status`; its `spec.class` names the controller that fills it in. This one follows a Flux Kustomization:
+A `ResourceHealthCheck` with `target.appliedBy` follows a Flux Kustomization and everything it applies. It reports `Healthy`, `Unhealthy` or `Pending`:
 
 ```yaml {filename="healthcheck.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: HealthCheck
+kind: ResourceHealthCheck
 metadata:
   name: hello-world
   namespace: hello-world
   labels:
     app: hello-world  # the Rollout selects this
-  annotations:
-    healthcheck.kuberik.com/kustomization: "hello-world"
 spec:
-  class: kustomization
+  target:
+    appliedBy:
+      kind: Kustomization
+      name: hello-world
+  bake:
+    time: 10m     # healthy this long
+    timeout: 30m  # deadline from the start
 ```
 
-The annotation takes the Kustomization's name, or `<namespace>/<name>` for one in another namespace.
+`appliedBy.kind` is `Kustomization` or `HelmRelease`, and `appliedBy.namespace` names one in another namespace. [Set a Bake Time](/docs/gates/bake/) explains `bake`.
+
+The controller keeps a [`HealthCheck`](/docs/reference/api/#healthcheck) of the same name with the status, and copies the labels and annotations of the `ResourceHealthCheck` to it. Label the `ResourceHealthCheck`; a label put on the generated `HealthCheck` is removed.
+
+Keep the check next to the Rollout, in the manifests that define the pipeline, not in the manifests the Kustomization applies. A check must not change with the release it judges, so it takes no `${VAR}` substitution either.
 
 ## Select health checks from the Rollout
 
-Set `healthCheckSelector` on the `Rollout`, and a bake time the checks must hold:
+Set `healthCheckSelector` on the `Rollout`:
 
 ```yaml {filename="rollout.yaml"}
 apiVersion: kuberik.com/v1alpha1
@@ -46,8 +52,7 @@ spec:
   releaseSourceRef:
     kind: OCIReleaseSource
     name: hello-world
-  bakeTime: 10m  # healthy this long
-  deployTimeout: 15m
+  autoRollback: {}
   healthCheckSelector:
     selector:
       matchLabels:
@@ -58,15 +63,15 @@ Each deploy, and each retry, then goes through these rules:
 
 | Moment | What happens |
 |---|---|
-| Deploy starts | Every selected HealthCheck is reset to `Pending` and its `lastErrorTime` is cleared, and the deploy's `bakeStatus` is `Deploying` |
-| Every check is `Healthy` again | Bake starts: `bakeStatus` is `InProgress` |
-| A check is not `Healthy` during the bake, for example `Pending` | The bake clock stops ("Bake paused: waiting for health check ...") and starts again once every check is `Healthy`. `bakeHoldStartTime` marks the pause, `bakeHeldDuration` adds up the paused time, which does not count toward `bakeTime` |
-| A pause lasts longer than `deployTimeout` | The deploy fails ("Health checks were not Healthy within deployTimeout during bake.") |
-| Any check reports an error after the deploy started | The deploy fails (`bakeStatus` `Failed`, `Ready` reason `BakeTimeFailed`), before or during bake |
-| `deployTimeout` passes before bake starts | The deploy fails ("Deploy timeout reached before bake could start") |
-| The bake clock has run for `bakeTime` with no error, and every check is `Healthy` | The deploy succeeds. Without `bakeTime`, it succeeds as soon as bake starts |
+| Deploy starts | The deploy's `bakeStatus` is `Deploying`. Only what a check reports after this moment counts |
+| A check is healthy | Its bake starts, and `bakeStatus` is `InProgress` |
+| Any check reports an error after the deploy started | The deploy fails (`bakeStatus` `Failed`, `Ready` reason `BakeTimeFailed`) |
+| A check has not baked at its timeout | The deploy fails |
+| Every check has baked | The deploy succeeds |
 
-`deployTimeout` fails the deploy if bake has not started by then, or if a pause runs longer; without it, the deploy waits. A check that cannot run, such as a query error, missing credentials or a Kustomization that does not exist, reports `Pending` with the error as its message: it pauses the bake but does not fail the deploy. With [automatic rollback](/docs/releases/rollback/) on, the failure kinds a check records decide whether a failed deploy rolls back. A Rollout without `healthCheckSelector` has no checks: bake starts at once.
+A check that cannot run, such as a query error, missing credentials or a Kustomization that does not exist, reports `Pending` with the error as its message: it does not fail the deploy by itself, and its timeout still applies. A check that selects nothing [is skipped](/docs/gates/bake/#leave-a-check-that-selects-nothing). A Rollout without `healthCheckSelector`, or with a `namespaceSelector` and no `selector`, selects no checks: the deploy succeeds at once, or after `spec.bakeTime` if it is set.
+
+`spec.bakeTime` and `spec.deployTimeout` on the Rollout are deprecated: set [`bake` on the check](/docs/gates/bake/). They keep working as the default for a check without `spec.bake`, which takes `bakeTime` as its bake time and `bakeTime` plus `deployTimeout` as its timeout.
 
 ## Hold deploys on an unhealthy check
 
@@ -74,7 +79,7 @@ While a check is unhealthy, new automatic deploys wait. You do not configure thi
 
 After a deploy fails, the Rollout starts no new automatic deploy until you retry it, set `rollout.kuberik.com/unblock-failed: "true"`, or deploy a version by hand ([Operate with kubectl](/docs/operate/manual-actions/)).
 
-A manual deploy made while a check is `Unhealthy`, and any deploy that follows one that did not succeed, sets `BakeFailureDisabled=True` (reasons `DeployedWithUnhealthyHealthChecks` and `PreviousBakeFailed`). For that deploy, health-check errors and `deployTimeout` do not fail it, so a fix can land during an incident.
+A manual deploy made while a check is `Unhealthy`, and any deploy that follows one that did not succeed, sets `BakeFailureDisabled=True` (reasons `DeployedWithUnhealthyHealthChecks` and `PreviousBakeFailed`). For that deploy, health-check errors and timeouts do not fail it, so a fix can land during an incident.
 
 ```bash {filename="Terminal"}
 kubectl -n hello-world get rollout hello-world -o jsonpath='{range .status.conditions[*]}{.type}={.status} ({.reason}){"\n"}{end}'
@@ -104,7 +109,7 @@ spec:
 
 ## Select health checks in other namespaces
 
-Add `namespaceSelector` to read HealthChecks from every namespace whose labels match, for example checks a platform team keeps in a shared namespace. It replaces the Rollout's own namespace, so label that namespace too if its checks should still count.
+Add `namespaceSelector` next to `selector` to read HealthChecks from every namespace whose labels match, for example checks a platform team keeps in a shared namespace. It replaces the Rollout's own namespace, so label that namespace too if its checks should still count.
 
 ```yaml {filename="rollout-cross-namespace.yaml"}
 apiVersion: kuberik.com/v1alpha1
@@ -125,7 +130,7 @@ spec:
         kuberik.com/health-checks: "true"
 ```
 
-A deploy resets each selected check to `Pending` and clears its `lastErrorTime`. A check that several Rollouts select through `namespaceSelector` resets whenever any of them deploys, so keep the label `selector` narrow enough that each Rollout selects only its own checks.
+Several Rollouts can select the same check. Each one judges it for its own deploy, and a deploy or retry of one Rollout does not disturb the bake of another.
 
 ## Check the result
 
@@ -142,7 +147,7 @@ hello-world   Healthy   Kustomization and all managed resources are healthy
 InProgress: Bake started, monitoring for errors.
 ```
 
-A failed deploy lists the checks that failed it in `status.history[0].failedHealthChecks`, with what each check observed and, for `kustomization` checks, every failed object and its kind.
+A failed deploy lists the checks that failed it in `status.history[0].failedHealthChecks`, with what each check observed and, for Kustomization checks, every failed object and its kind. [Set a Bake Time](/docs/gates/bake/#check-the-result) lists the failure messages.
 
 The rollout page's Health checks card lists every check the Rollout selects and its state:
 
@@ -152,11 +157,12 @@ The rollout page's Health checks card lists every check the Rollout selects and 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Bake never starts | A selected check stays `Pending` or `Unhealthy` | Read its `status.message`; set `deployTimeout` so the deploy fails instead of waiting |
+| The deploy stays `Deploying` | A selected check stays `Pending` or `Unhealthy` | Read its `status.message`; set `bake.timeout` on the check so the deploy fails instead of waiting |
 | New releases are not deployed | `DeploymentBlocked=True`, reason `UnhealthyHealthChecks` | Fix the failing check, or deploy a version by hand |
 | New releases are not deployed, and no check is `Unhealthy` | The last deploy failed (`bakeStatus` `Failed`) | Retry it, set `rollout.kuberik.com/unblock-failed: "true"`, or pin a version |
-| A check never changes | No controller handles its `spec.class` | Use `kustomization`, or install datadog-controller for the `datadog` classes and prometheus-controller for `prometheus-alert` |
+| The Rollout does not select a check | The label is on the generated `HealthCheck`, where the controller removes it | Put the label on the `ResourceHealthCheck` |
+| A check never changes | No controller handles it | Install datadog-controller for Datadog checks, prometheus-controller for Prometheus checks and openkruise-controller for canary step checks |
 
 ## Next steps
 
-{{< next "/docs/integrations/fluxcd/" "/docs/integrations/datadog/" "/docs/releases/canary/" >}}
+{{< next "/docs/gates/bake/" "/docs/integrations/fluxcd/" "/docs/releases/canary/" >}}

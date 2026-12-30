@@ -106,11 +106,12 @@ The datadog-controller creates these HealthChecks, named `datadog-check-<monitor
 
 ## DatadogMonitor
 
-The datadog-controller reads this from a Datadog Operator `DatadogMonitor`.
+The datadog-controller reads these from a Datadog Operator `DatadogMonitor`.
 
 | Annotation | Values | Default | Set by | Effect |
 |---|---|---|---|---|
 | `kuberik.com/health-check` | `"true"` | None | You | Creates a HealthCheck `datadog-check-<monitor>` of class `datadog-monitor-crd` that mirrors the monitor, with the monitor's labels and its other annotations copied ([Use DatadogMonitor resources](/docs/integrations/datadog/#use-datadogmonitor-resources)). |
+| `kuberik.com/bake-time` | Go duration (`30m`) | No bake time | You | The [bake time](/docs/gates/bake/) of the HealthCheck created for this monitor (`spec.bake.time`). |
 
 ## RolloutGate
 
@@ -168,8 +169,8 @@ The openkruise-controller reads and writes these on an OpenKruise `Rollout` (`ro
 
 | Annotation | Values | Default | Set by | Effect |
 |---|---|---|---|---|
-| `rollout.kuberik.io/step-<N>-ready-timeout` | Go duration (`10m`) | No limit | You | If step N is not ready (paused, tests passed) within this time, the Rollout gets `Stalled` with reason `StepReadyTimeoutExceeded` and waits for you ([Define the canary steps](/docs/releases/canary/#define-the-canary-steps)). |
-| `rollout.kuberik.io/step-<N>-bake-time` | Go duration (`5m`) | `0`, continue at once | You | How long step N stays ready before the controller resumes the canary; a step without RolloutTests only continues on its own when this is set ([Define the canary steps](/docs/releases/canary/#define-the-canary-steps)). |
+| `rollout.kuberik.io/step-<N>-ready-timeout` | Go duration (`10m`) | No limit | You | The earlier way to time a step; use a [`RolloutStepCheck`](/docs/releases/canary/#bake-a-canary-step). If step N is not ready (paused, tests passed) within this time, the Rollout gets `Stalled` with reason `StepReadyTimeoutExceeded` and waits for you. A step that carries it also waits for its step checks. |
+| `rollout.kuberik.io/step-<N>-bake-time` | Go duration (`5m`) | `0`, continue at once | You | The earlier way to time a step; use a [`RolloutStepCheck`](/docs/releases/canary/#bake-a-canary-step). How long step N stays ready before the controller resumes the canary. A step that carries it also waits for its step checks ([Move the canary step timers](/docs/gates/move-bake-to-checks/#move-the-canary-step-timers)). |
 | `internal.rollout.kuberik.io/step-<N>-started-at` | RFC 3339 time | Set on entering the step | openkruise-controller | Start of the step's ready timeout; a retry on the Kuberik Rollout moves it to the retry time. |
 | `internal.rollout.kuberik.io/step-<N>-ready-at` | RFC 3339 time | Set when the step is ready | openkruise-controller | Start of the step's bake time. |
 | `internal.rollout.kuberik.io/step-<N>-last-revision` | Canary revision | Set per step | openkruise-controller | The canary revision the step was last evaluated for. |

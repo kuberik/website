@@ -91,6 +91,69 @@ spec:
 
 The controller sends `state:(active OR stable) AND <your query>` to Datadog's incident search. Join facets with `AND`, and put parentheses only around one facet's values.
 
+## Bake a Datadog check
+
+Add a [bake time](/docs/gates/bake/) so a deploy succeeds only after the monitors or incidents have stayed clear that long. Where it goes depends on the check:
+
+| Check | Bake |
+|---|---|
+| A `datadog` or `datadog-incidents` HealthCheck | `spec.bake` on the HealthCheck |
+| A `DatadogMonitor` resource | The annotation `kuberik.com/bake-time`, such as `"30m"`, on the `DatadogMonitor` |
+| A `DatadogIncidentCheck` | `spec.bake` on the `DatadogIncidentCheck` |
+
+```yaml {filename="healthcheck-monitors.yaml"}
+apiVersion: kuberik.com/v1alpha1
+kind: HealthCheck
+metadata:
+  name: hello-world-monitors
+  namespace: hello-world
+  labels:
+    app: hello-world
+  annotations:
+    healthcheck.kuberik.com/datadog-monitor-tags: "service:hello-world,deploy-gate:true"
+spec:
+  class: datadog
+  bake:
+    time: 30m     # clear this long
+    timeout: 45m  # deadline from the start
+```
+
+A `DatadogIncidentCheck` holds an incident query without annotations, and reads its keys from a `DatadogProvider` instead of the controller's Secret:
+
+```yaml {filename="datadog-provider.yaml"}
+apiVersion: kuberik.com/v1alpha1
+kind: DatadogProvider
+metadata:
+  name: default
+  namespace: monitoring
+spec:
+  site: datadoghq.eu
+  apiKeySecretRef:
+    name: datadog-keys
+    key: api-key
+  appKeySecretRef:
+    name: datadog-keys
+    key: app-key
+```
+
+```yaml {filename="incident-check.yaml"}
+apiVersion: kuberik.com/v1alpha1
+kind: DatadogIncidentCheck
+metadata:
+  name: hello-world-incidents
+  namespace: hello-world
+  labels:
+    app: hello-world  # the Rollout selects this
+spec:
+  query: "services:hello-world AND severity:(SEV-1 OR SEV-2)"
+  bake:
+    time: 10m
+```
+
+The Secret is in the provider's namespace, and the application key needs `monitors_read`, `incident_read` and `events_read`. Without `spec.providerRef`, the check uses the provider named `default` in its own namespace, then the one in `monitoring`. The controller keeps a `HealthCheck` of the same name with the status, and copies the check's labels and annotations to it.
+
+A monitor that alerts, or an incident that opens, after the deploy started fails the deploy, even when it has recovered by the next poll. One that was already alerting before the deploy or retry fails it at the check's timeout, or after 10 minutes without one.
+
 ## Set how severe a monitor or incident is
 
 Each alerting monitor and each open incident is one failure, and its priority sets how severe it is for [automatic rollback](/docs/releases/rollback/):
@@ -140,7 +203,6 @@ spec:
   releaseSourceRef:
     kind: OCIReleaseSource
     name: hello-world
-  bakeTime: 10m  # clear this long
   healthCheckSelector:
     selector:
       matchLabels:
@@ -168,7 +230,7 @@ The controller writes Datadog's state into the HealthCheck status:
 
 A `datadog` check also writes one entry per monitor to `status.observations`: for a metric monitor, its current value against the critical threshold (the controller runs the monitor's query again), otherwise the monitor's state. A `datadog-incidents` check writes the count of open incidents and names each one. The dashboard shows these entries on the check's card, and a check that cannot run writes none.
 
-The Rollout starts the bake once every selected HealthCheck is `Healthy`, and fails the deploy if any of them turns `Unhealthy` after the deploy started. While a check is `Unhealthy`, the Rollout also holds new automatic deploys and reports `DeploymentBlocked` with reason `UnhealthyHealthChecks`. See [Verify with Health Checks](/docs/gates/health-checks/) for the full rules.
+The Rollout marks the deploy succeeded once every selected HealthCheck has baked, and fails it if any of them turns `Unhealthy` after the deploy started. While a check is `Unhealthy`, the Rollout also holds new automatic deploys and reports `DeploymentBlocked` with reason `UnhealthyHealthChecks`. See [Verify with Health Checks](/docs/gates/health-checks/) for the full rules.
 
 ## Troubleshoot
 
@@ -177,9 +239,10 @@ The Rollout starts the bake once every selected HealthCheck is `Healthy`, and fa
 | No `datadog-check-*` HealthCheck appears, and the controller log says `DatadogMonitor CRD not installed` | The Datadog Operator was installed after the controller started | Run `kubectl -n kuberik-system rollout restart deployment datadog-controller-controller-manager` |
 | HealthCheck `Pending`: `datadog API credentials are not configured` | No `datadog-credentials` Secret in the controller's namespace | Create the Secret, then restart the controller so it reads the new environment |
 | HealthCheck `Healthy`: `No Datadog monitors carry tags [...]` | No monitor has every listed tag | Tag the monitors in Datadog, or fix the annotation |
+| HealthCheck `Pending`: `API key lacks events_read` | A `DatadogIncidentCheck`, or a `DatadogMonitor` with a bake time, cannot read what happened since the last poll | Add the `events_read` scope to the application key |
 | HealthCheck `Pending`: `get monitor <id>: ...` | The monitor ID does not exist, or the application key lacks `monitors_read` | Check the ID and the key's scopes |
 | No `datadog-check-*` HealthCheck appears | The `DatadogMonitor` has no `kuberik.com/health-check: "true"` annotation | Add the annotation with the value in quotes |
 
 ## Next steps
 
-{{< next "/docs/gates/health-checks/" "/docs/reference/annotations/" >}}
+{{< next "/docs/gates/bake/" "/docs/gates/health-checks/" "/docs/reference/annotations/" >}}

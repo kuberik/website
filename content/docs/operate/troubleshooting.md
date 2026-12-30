@@ -195,7 +195,7 @@ A failed deploy stops automatic deploys until someone acts: see [The deployment 
 
 ## A deploy is stuck in Deploying
 
-`bakeStatus` stays `Deploying` until every selected HealthCheck is `Healthy` and has changed since the deploy. Without `deployTimeout`, it waits forever.
+`bakeStatus` stays `Deploying` until a selected HealthCheck reports `Healthy` after the deploy started. A check without a `bake.timeout` waits forever.
 
 ### A HealthCheck stays Pending or Unhealthy
 
@@ -215,15 +215,15 @@ kubectl patch kustomization hello-world -n hello-world --type merge -p '{"spec":
 
 ### The deploy never fails
 
-Set `deployTimeout` so a deploy that never turns healthy fails.
+Set [`bake.timeout`](/docs/gates/bake/#set-the-timeout) on the check so a deploy that never turns healthy fails. The timeout must be greater than the check's bake time.
 
 ```bash {filename="Terminal"}
-kubectl patch rollout hello-world -n hello-world --type merge -p '{"spec":{"deployTimeout":"15m"}}'
+kubectl patch resourcehealthcheck hello-world -n hello-world --type merge -p '{"spec":{"bake":{"timeout":"30m"}}}'
 ```
 
 ## The deployment failed
 
-The dashboard shows **Deployment failed**; `Ready` is False with reason `BakeTimeFailed`. The message says whether a HealthCheck reported an error or the deploy timeout passed; `failedHealthChecks` records each failing check. To ship a fix past the bad build, see [Deploy a specific version](/docs/operate/manual-actions/#deploy-a-specific-version).
+The dashboard shows **Deployment failed**; `Ready` is False with reason `BakeTimeFailed`. The message says whether a HealthCheck reported an error or did not finish its bake before its timeout; `failedHealthChecks` records each failing check. To ship a fix past the bad build, see [Deploy a specific version](/docs/operate/manual-actions/#deploy-a-specific-version).
 
 ```bash {filename="Terminal"}
 kubectl get rollout hello-world -n hello-world -o jsonpath='{.status.history[0].bakeStatusMessage}{"\n"}{.status.history[0].failedHealthChecks}'
@@ -247,7 +247,7 @@ The pin deploys past gates and any failed bake, and the dashboard shows **Rolled
 
 ### Retry the same build
 
-**Retry** in the dashboard sets this annotation. It resets the bake to `Deploying` and ignores errors from before the retry. The controller removes it; on a bake that is not `Failed` it logs "Retry annotation ignored".
+**Retry** in the dashboard sets this annotation. It starts a new try of the same build and ignores errors from before the retry; a check that is still failing fails the retry at its timeout, or after 10 minutes without one. The controller removes it; on a bake that is not `Failed` it logs "Retry annotation ignored".
 
 ```bash {filename="Terminal"}
 kubectl annotate rollout hello-world -n hello-world rollout.kuberik.com/retry=true --overwrite
