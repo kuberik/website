@@ -93,6 +93,8 @@ Give the check the labels the Kuberik Rollout's `healthCheckSelector` matches, s
 | Continue a step by hand | Nothing: continue it in the dashboard, or with `kubectl-kruise rollout approve rollout/hello-world -n hello-world` |
 | Bake the whole rollout | `bake` on the [Kustomization check](/docs/gates/health-checks/#add-a-kustomization-check). It is `Pending` while the canary runs, so its bake time starts when the canary has finished, and its timeout must cover the canary too |
 
+A step that waits for a person is still covered by the timeouts of the checks the Rollout reads: the Kustomization check stays `Pending` while the canary is paused and fails the Rollout at its `timeout`, even though nothing is wrong. Give that check a `timeout` long enough to cover the wait, or bound the wait with `pause.duration`.
+
 ## Run tests at a step
 
 A `RolloutTest` runs a Job when the canary reaches a step. The step continues only if the Job succeeds; if it fails, the step stays paused until you retry or skip the test.
@@ -168,6 +170,7 @@ In the dashboard, each canary step is a stage of the deploy:
 | A `RolloutStepCheck` has `Ready=False` with reason `RolloutNotFound` | `rolloutName` is not an OpenKruise Rollout in the namespace | Set `rolloutName` to the OpenKruise Rollout's name |
 | A test never leaves `WaitingForStep` | Its `stepIndex` is a last step with `replicas: 100%`, which never pauses | Move the test to an earlier step |
 | A step stays paused and the OpenKruise Rollout is not `Stalled` | The step has no `RolloutTest`, no `RolloutStepCheck` and no `pause.duration` | Add one of them, or continue the step by hand |
+| The Rollout failed with a check that did not finish its bake in time while a step was waiting for a person | The Kustomization check is `Pending` until the canary finishes, and its `timeout` passed during the wait | Give the check a `timeout` that covers the wait, or set `pause.duration` on the step |
 | A test failed (`Stalled`, reason `RolloutTestFailed`), and **Retry** or `rollout.kuberik.com/retry` does nothing | The Kuberik deploy has not failed: no Kustomization check sees the stalled OpenKruise Rollout | Select a Kustomization check for the Kustomization that applies the OpenKruise Rollout |
 
 ## Next steps
