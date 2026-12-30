@@ -42,7 +42,7 @@ resources:
   - pipeline.yaml
 ```
 
-These are the [OCIReleaseSource](/docs/releases/publish/), [HealthCheck](/docs/gates/health-checks/), [Rollout](/docs/concepts/rollouts/) and Flux objects from [Deploy Your First App](/docs/getting-started/), plus the tier's [Environment](/docs/concepts/environments/) and an [`ApprovalPolicy`](/docs/gates/approvals/) that matches only Rollouts labelled for approval. The values marked for overlays hold development's settings until an overlay replaces them.
+These are the [OCIReleaseSource](/docs/releases/publish/), [ResourceHealthCheck](/docs/gates/health-checks/), [Rollout](/docs/concepts/rollouts/) and Flux objects from [Deploy Your First App](/docs/getting-started/), plus the tier's [Environment](/docs/concepts/environments/) and an [`ApprovalPolicy`](/docs/gates/approvals/) that matches only Rollouts labelled for approval. The values marked for overlays hold development's settings until an overlay replaces them.
 
 ```yaml {filename="kuberik/pipeline/pipeline.yaml"}
 apiVersion: kuberik.com/v1alpha1
@@ -61,16 +61,20 @@ spec:
       order: asc
 ---
 apiVersion: kuberik.com/v1alpha1
-kind: HealthCheck
+kind: ResourceHealthCheck
 metadata:
   name: hello-world
   namespace: hello-world
   labels:
     app: hello-world
-  annotations:
-    healthcheck.kuberik.com/kustomization: "hello-world"
 spec:
-  class: kustomization
+  target:
+    appliedBy:
+      kind: Kustomization
+      name: hello-world
+  bake:
+    time: 5m
+    timeout: 15m  # deadline from the start
 ---
 apiVersion: kuberik.com/v1alpha1
 kind: Rollout
@@ -81,8 +85,6 @@ spec:
   releaseSourceRef:
     kind: OCIReleaseSource
     name: hello-world
-  bakeTime: 5m
-  deployTimeout: 10m
   healthCheckSelector:
     selector:
       matchLabels:
@@ -138,7 +140,7 @@ spec:
   targetNamespace: hello-world
 ```
 
-Every environment shares the Rollout's deploy timeout and health check, and the Environment's `name` and `backend`. Production finds staging's deploys in GitHub through that shared `name`. Each environment starts from the Rollout's bake time unless its overlay changes it.
+Every environment shares the Rollout and its health check, and the Environment's `name` and `backend`. Production finds staging's deploys in GitHub through that shared `name`. Each environment starts from the check's [bake time and timeout](/docs/gates/bake/) unless its overlay changes them.
 
 ## Set what each environment changes
 
@@ -173,7 +175,7 @@ patches:
         value: oci://ghcr.io/acme/hello-world/staging/manifests
 ```
 
-The development overlay is the same with `development` in place of `staging`. Production also sets a longer bake time, and adds the label that turns on the approval policy, so each new build waits for a person.
+The development overlay is the same with `development` in place of `staging`. Production also sets a longer bake time with a timeout to match, and adds the label that turns on the approval policy, so each new build waits for a person.
 
 ```yaml {filename="kuberik/production/kustomization.yaml"}
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -203,11 +205,16 @@ patches:
         path: /spec/url
         value: oci://ghcr.io/acme/hello-world/production/manifests
   - target:
-      kind: Rollout
+      kind: ResourceHealthCheck
     patch: |-
       - op: replace
-        path: /spec/bakeTime
-        value: 30m
+        path: /spec/bake
+        value:
+          time: 30m
+          timeout: 45m
+  - target:
+      kind: Rollout
+    patch: |-
       - op: add
         path: /metadata/labels
         value:
@@ -254,11 +261,16 @@ patches:
         path: /spec/url
         value: oci://ghcr.io/acme/hello-world/production/manifests
   - target:
-      kind: Rollout
+      kind: ResourceHealthCheck
     patch: |-
       - op: replace
-        path: /spec/bakeTime
-        value: 30m
+        path: /spec/bake
+        value:
+          time: 30m
+          timeout: 45m
+  - target:
+      kind: Rollout
+    patch: |-
       - op: add
         path: /metadata/labels
         value:
@@ -291,16 +303,20 @@ spec:
       order: asc
 ---
 apiVersion: kuberik.com/v1alpha1
-kind: HealthCheck
+kind: ResourceHealthCheck
 metadata:
   name: hello-world
   namespace: hello-world
   labels:
     app: hello-world
-  annotations:
-    healthcheck.kuberik.com/kustomization: "hello-world"
 spec:
-  class: kustomization
+  target:
+    appliedBy:
+      kind: Kustomization
+      name: hello-world
+  bake:
+    time: 5m
+    timeout: 15m  # deadline from the start
 ---
 apiVersion: kuberik.com/v1alpha1
 kind: Rollout
@@ -311,8 +327,6 @@ spec:
   releaseSourceRef:
     kind: OCIReleaseSource
     name: hello-world
-  bakeTime: 5m
-  deployTimeout: 10m
   healthCheckSelector:
     selector:
       matchLabels:
@@ -412,18 +426,20 @@ diff <(kubectl kustomize kuberik/staging) <(kubectl kustomize kuberik/production
 <   environment: staging
 ---
 >   environment: production
-47c47
-<     image: ghcr.io/acme/hello-world/staging/manifests
+34c34
+<   image: ghcr.io/acme/hello-world/staging/manifests
 ---
->     image: ghcr.io/acme/hello-world/production/manifests
-54a55,56
+>   image: ghcr.io/acme/hello-world/production/manifests
+48,49c48,49
+<     time: 5m
+<     timeout: 15m
+---
+>     time: 30m
+>     timeout: 45m
+57a58,59
 >   labels:
 >     approval.kuberik.com/required: "true"
-58c60
-<   bakeTime: 5m
----
->   bakeTime: 30m
-89c91
+91c93
 <   url: oci://ghcr.io/acme/hello-world/staging/manifests
 ---
 >   url: oci://ghcr.io/acme/hello-world/production/manifests

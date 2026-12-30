@@ -13,13 +13,13 @@ To chart and alert on Kuberik's own deploy state in Prometheus, see [Monitor Rol
 
 | Requirement | Why |
 |---|---|
-| Kuberik installed | prometheus-controller ships no CRD. It reads and writes the [`HealthCheck`](/docs/gates/health-checks/) resources that rollout-controller defines |
+| Kuberik installed | prometheus-controller writes its results to the [`HealthCheck`](/docs/gates/health-checks/) resources that rollout-controller defines |
 | A Prometheus server the controller can reach over HTTP | The controller calls its `/api/v1/query_range` and `/api/v1/rules` APIs |
 | Alerting rules loaded in that Prometheus | The controller reads the `ALERTS` series Prometheus records for its rules. Alertmanager is not involved |
 
 ## Install the controller
 
-prometheus-controller serves the `prometheus-alert` class. With the [Helm chart](/docs/installation/helm/), turn it on in your values and run `helm upgrade`:
+prometheus-controller serves `PrometheusAlertCheck` resources and `HealthCheck` resources of the `prometheus-alert` class. With the [Helm chart](/docs/installation/helm/), turn it on in your values and run `helm upgrade`:
 
 ```yaml {filename="values.yaml"}
 integrations:
@@ -56,6 +56,8 @@ metadata:
     healthcheck.kuberik.com/prometheus-alert-labels: "alertname=HighErrorRate,service=hello-world"
 spec:
   class: prometheus-alert
+  bake:
+    time: 10m  # quiet this long
 ```
 
 | Annotation | Value |
@@ -72,6 +74,50 @@ ALERTS{alertname="HighErrorRate",service="hello-world"}
 ```
 
 Always include `alertname`, so each HealthCheck follows one alert. If the labels select several series, the worst state wins: one firing series turns the check `Unhealthy` while others are pending. Other labels narrow the alert further, including labels from the alerting series such as `namespace` or `instance`. Values match exactly: regular expressions are not supported. Each poll covers the time since the previous poll, so an alert that fired and resolved between two polls still turns the check `Unhealthy`.
+
+## Bake an alert check
+
+A `PrometheusAlertCheck` is an alert check with a [bake time](/docs/gates/bake/). It reads the Prometheus address from a `PrometheusProvider`, so the checks carry no URL:
+
+```yaml {filename="prometheus-provider.yaml"}
+apiVersion: kuberik.com/v1alpha1
+kind: PrometheusProvider
+metadata:
+  name: default
+  namespace: monitoring
+spec:
+  address: http://prometheus.monitoring:9090
+  interval: 30s
+```
+
+```yaml {filename="alert-check.yaml"}
+apiVersion: kuberik.com/v1alpha1
+kind: PrometheusAlertCheck
+metadata:
+  name: hello-world-errors
+  namespace: hello-world
+  labels:
+    app: hello-world  # the Rollout selects this
+spec:
+  alertname: HighErrorRate
+  alertLabels:
+    service: hello-world
+  bake:
+    time: 5m      # quiet this long
+    timeout: 15m  # deadline from the start
+```
+
+The check sees every firing of 15 seconds or longer, also one that started and ended between two readings. Without `spec.providerRef`, the check uses the provider named `default` in its own namespace, then the one in `monitoring`. The provider's optional `credentialsRef` names a Secret in the provider's namespace, with the keys described under [Authenticate to Prometheus](#authenticate-to-prometheus). The controller keeps a `HealthCheck` of the same name with the status, and copies the check's labels and annotations to it.
+
+| Prometheus | Result for the deploy |
+|---|---|
+| The alert is quiet for the bake time after the deploy started | The check has baked |
+| The alert fires after the deploy started | The deploy fails |
+| The alert was already firing before the deploy or retry, and keeps firing | The deploy fails at the check's timeout, or after 10 minutes without one |
+| Prometheus has no rule named by `alertname` | The check stays `Pending` (`Alert rule HighErrorRate is not loaded in Prometheus`), never `Healthy` |
+| Prometheus cannot be reached | The check is `Pending`; its bake clock keeps running |
+
+`spec.observation` takes the `limit`, `direction`, `unit` and `name` that the [observation annotations](#read-the-status) set on a `HealthCheck`.
 
 ## Authenticate to Prometheus
 
@@ -99,7 +145,7 @@ The controller writes one of these into the HealthCheck status. The message list
 | No selected alert is pending or firing | `Healthy` | `No alerts firing for alertname=HighErrorRate, service=hello-world` |
 | A selected alert fired since the last poll | `Unhealthy` | `Alert firing for alertname=HighErrorRate, service=hello-world` |
 | A selected alert is pending: its `for` duration has not passed | `Pending` | `Alert pending for alertname=HighErrorRate, service=hello-world` |
-| Prometheus is unreachable or returns an error | `Unhealthy` | `Failed to query Prometheus: ...` |
+| Prometheus is unreachable or returns an error | `Pending` | `Failed to query Prometheus: ...` |
 
 The message names your selector, not the labels of the series that fired. To see which series fired, run the `ALERTS` query in Prometheus.
 
@@ -139,7 +185,6 @@ spec:
   releaseSourceRef:
     kind: OCIReleaseSource
     name: hello-world
-  bakeTime: 10m  # quiet this long
   healthCheckSelector:
     selector:
       matchLabels:
@@ -154,19 +199,20 @@ kubectl -n hello-world get healthchecks -o custom-columns=NAME:.metadata.name,CL
 
 ## How it works
 
-The controller polls Prometheus at the requeue interval and records each `Unhealthy` result in `status.lastErrorTime`. The Rollout fails a deploy during bake when a selected HealthCheck has a `lastErrorTime` after the deploy started. While a check is `Unhealthy`, the Rollout also holds new automatic deploys and reports `DeploymentBlocked` with reason `UnhealthyHealthChecks`. A missing annotation or an unreachable Prometheus counts as `Unhealthy` too, so a broken check fails the deploy rather than letting it through. See [Verify with Health Checks](/docs/gates/health-checks/) for the full rules.
+The controller polls Prometheus at the requeue interval and records each `Unhealthy` result in `status.lastErrorTime`. The Rollout fails a deploy when a selected HealthCheck has a `lastErrorTime` after the deploy started. While a check is `Unhealthy`, the Rollout also holds new automatic deploys and reports `DeploymentBlocked` with reason `UnhealthyHealthChecks`. A missing annotation or an unreachable Prometheus leaves the check `Pending`: it does not fail the deploy by itself, and the deploy cannot succeed until the check is healthy again. See [Verify with Health Checks](/docs/gates/health-checks/) for the full rules.
 
 ## Troubleshoot
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | The HealthCheck has no status | The controller is not running, or `spec.class` is not exactly `prometheus-alert` | Check the Deployment in `kuberik-system` and the class |
+| `Pending`: `no providerRef and no PrometheusProvider "default" in namespace ...` | The `PrometheusAlertCheck` finds no provider | Create a `PrometheusProvider` named `default` in the check's namespace or in `monitoring`, or set `spec.providerRef` |
 | The controller Pod is in `ImagePullBackOff` on `controller:latest` | `make deploy` ran without `IMG` | Run `make deploy IMG=<your image>` again |
-| `Unhealthy`: `Failed to query Prometheus: ...` with the chart's `networkPolicy.enabled` | The chart's `kuberik-controllers` NetworkPolicy also selects this controller and allows egress only to DNS and ports 443 and 6443 | Add your Prometheus port to `networkPolicy.extraEgress` in the chart values |
-| `Unhealthy`: `annotation healthcheck.kuberik.com/prometheus-url not found or empty` | A required annotation is missing | Add `prometheus-url` and `prometheus-alert-labels` |
-| `Unhealthy`: `Failed to get credentials: ...` | The Secret is missing, or has neither a `token` nor a `username` key | Create the Secret with one of the keys |
+| `Pending`: `Failed to query Prometheus: ...` with the chart's `networkPolicy.enabled` | The chart's `kuberik-controllers` NetworkPolicy also selects this controller and allows egress only to DNS and ports 443 and 6443 | Add your Prometheus port to `networkPolicy.extraEgress` in the chart values |
+| `Pending`: `annotation healthcheck.kuberik.com/prometheus-url not found or empty` | A required annotation is missing | Add `prometheus-url` and `prometheus-alert-labels` |
+| `Pending`: `Failed to get credentials: ...` | The Secret is missing, or has neither a `token` nor a `username` key | Create the Secret with one of the keys |
 | `Healthy` while the alert fires in Prometheus | A label value differs from the alert's, or the URL points at another Prometheus | Run the `ALERTS{...}` query in that Prometheus and compare the labels |
 
 ## Next steps
 
-{{< next "/docs/gates/health-checks/" "/docs/integrations/datadog/" "/docs/reference/annotations/" >}}
+{{< next "/docs/gates/bake/" "/docs/gates/health-checks/" "/docs/integrations/datadog/" >}}

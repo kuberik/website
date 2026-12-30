@@ -561,62 +561,60 @@ const meter = ({ x, y, w, pct }) => `<rect class="df-meter" x="${x}" y="${y}" wi
   `<rect class="df-meter-fill" x="${x}" y="${y}" width="${n(w * pct / 100)}" height="6" rx="3"/>`;
 const dot = (cx, cy, state, r = 5) => `<circle class="df-dot df-dot-${state}" cx="${cx}" cy="${cy}" r="${r}"/>`;
 
-// ============ health-bake: one deploy's bake on a clock (gates/health-checks) ============
-// ROLE: the guide's view of the bake. rollout-bake (concepts/rollouts) is the state machine, every edge; this is
-// one deploy against the two durations the guide sets (deployTimeout 15m, bakeTime 10m), so a reader sees which
-// clock runs when. Borrows rollout-bake's chips and footnote rule and release-stages' eyebrow row; the time lanes
-// are new (no existing figure has a time axis): a 6-unit state band per lane, dimension lines for durations.
+// ============ health-bake: one check's bake on a clock (gates/bake) ============
+// ROLE: the guide's view of the bake rule for ONE check. rollout-bake (concepts/rollouts) is the state machine of the
+// deploy; this is one check against the two durations its spec.bake sets (time 10m, timeout 15m), so a reader sees
+// which clock counts from where: time from healthySince, timeout from the start of the try. Borrows rollout-bake's
+// chips and footnote rule; the time lanes have a 6-unit state band per lane and dimension lines for durations.
 const HB = { x0: 104, k: 28 }; const hbx = (m) => HB.x0 + m * HB.k;
 figs['health-bake'] = {
-  title: 'One deploy on the clock: deployTimeout bounds the wait for health, bakeTime runs from the moment every check is Healthy',
-  desc: 'A deploy starts: its bakeStatus is Deploying and every selected HealthCheck is reset to Pending. When every check is Healthy again, here four minutes in, the bake starts and bakeStatus is InProgress. deployTimeout, 15 minutes from the deploy, is the limit for that moment. bakeTime, 10 minutes from the bake start, ends in Succeeded. A check error at any point after the deploy started fails it, before or during the bake; without healthCheckSelector the bake starts at once.',
+  title: 'One check on the clock: bake.time counts from healthySince, bake.timeout is the deadline from the start of the try',
+  desc: 'A try starts: a deploy, or a retry of it. The HealthCheck is Pending until what it watches is healthy, here four minutes in; that moment is its status.healthySince. bake.time, 10 minutes, counts from healthySince, so the check has baked 14 minutes after the start. bake.timeout, 15 minutes, counts from the start of the try and is the deadline for the whole bake. The deploy is Deploying until a check starts to bake, InProgress while checks bake, and Succeeded when every selected check has baked. An error after the try started fails it at once; a check that has not baked at its deadline fails it then.',
   wide: {
     w: 632, h: 290, body: [
-      text({ x: hbx(0), y: 14, t: 'deploy starts' }),
-      text({ x: hbx(4), y: 14, t: 'every check Healthy' }),
-      text({ x: hbx(14), y: 14, t: '`bakeTime` passed', anchor: 'end' }),
+      text({ x: hbx(0), y: 14, t: 'try starts' }),
+      text({ x: hbx(4), y: 14, t: '`healthySince`' }),
+      text({ x: hbx(14), y: 14, t: 'baked', anchor: 'end' }),
       guide(hbx(0), 22, 132), guide(hbx(4), 22, 132), guide(hbx(14), 22, 132),
-      text({ x: 0, y: 48, t: 'bakeStatus', role: 'mono' }),
-      chipSvg({ x: hbx(0) + 6, cy: 44, text: 'Deploying', state: 'blue', anchor: 'start' }),
-      chipSvg({ x: hbx(4) + 6, cy: 44, text: 'InProgress', state: 'yellow', anchor: 'start' }),
-      chipSvg({ x: hbx(14) + 6, cy: 44, text: 'Succeeded', state: 'green', anchor: 'start' }),
-      band({ x: hbx(0), y: 64, w: hbx(4) - hbx(0), state: 'blue' }),
-      band({ x: hbx(4), y: 64, w: hbx(14) - hbx(4), state: 'yellow' }),
-      text({ x: 0, y: 112, t: 'HealthChecks' }),
-      chipSvg({ x: hbx(0) + 6, cy: 108, text: 'Pending', state: 'gray', anchor: 'start' }),
-      chipSvg({ x: hbx(4) + 6, cy: 108, text: 'Healthy', state: 'green', anchor: 'start' }),
-      band({ x: hbx(0), y: 127, w: hbx(4) - hbx(0), h: 2, state: 'gray' }),
-      band({ x: hbx(4), y: 127, w: hbx(14) - hbx(4), h: 2, state: 'green' }),
-      // deployTimeout is the clock until the bake starts (rollout_controller.go:1344-1357: only while BakeStartTime is
-      // nil), so its line ends where InProgress begins; bakeTime picks up from that tick to Succeeded.
-      text({ x: hbx(0) + 6, y: 156, t: '`deployTimeout: 15m`, the limit for the bake to start', role: 'label' }),
-      dim({ x1: hbx(0), x2: hbx(4), y: 170 }),
-      text({ x: hbx(4) + 6, y: 202, t: '`bakeTime: 10m`, no error, then Succeeded', role: 'label' }),
-      dim({ x1: hbx(4), x2: hbx(14), y: 216 }),
+      text({ x: 0, y: 48, t: 'HealthCheck' }),
+      chipSvg({ x: hbx(0) + 6, cy: 44, text: 'Pending', state: 'gray', anchor: 'start' }),
+      chipSvg({ x: hbx(4) + 6, cy: 44, text: 'Healthy', state: 'green', anchor: 'start' }),
+      band({ x: hbx(0), y: 64, w: hbx(4) - hbx(0), state: 'gray' }),
+      band({ x: hbx(4), y: 64, w: hbx(14) - hbx(4), state: 'green' }),
+      text({ x: 0, y: 112, t: 'bakeStatus', role: 'mono' }),
+      chipSvg({ x: hbx(0) + 6, cy: 108, text: 'Deploying', state: 'blue', anchor: 'start' }),
+      chipSvg({ x: hbx(4) + 6, cy: 108, text: 'InProgress', state: 'yellow', anchor: 'start' }),
+      chipSvg({ x: hbx(14) + 6, cy: 108, text: 'Succeeded', state: 'green', anchor: 'start' }),
+      band({ x: hbx(0), y: 127, w: hbx(4) - hbx(0), h: 2, state: 'blue' }),
+      band({ x: hbx(4), y: 127, w: hbx(14) - hbx(4), h: 2, state: 'yellow' }),
+      // bake.time counts from max(healthySince, start of the try) (pkg/bake Evaluate); bake.timeout is absolute from
+      // the start of the try, so its line starts at 0 and passes the end of the bake.
+      text({ x: hbx(4) + 6, y: 156, t: '`time: 10m`, healthy this long', role: 'label' }),
+      dim({ x1: hbx(4), x2: hbx(14), y: 170 }),
+      text({ x: hbx(0) + 6, y: 202, t: '`timeout: 15m`, the deadline from the start', role: 'label' }),
+      dim({ x1: hbx(0), x2: hbx(15), y: 216 }),
       notes({ x: 0, y: 238, w: 632, items: [
-        { k: 'A check error after the deploy starts:', v: 'Failed, before or during the bake.', state: 'red' },
-        { k: 'No `healthCheckSelector`:', v: 'the bake starts at once.', state: 'gray' },
+        { k: 'An error after the try started:', v: 'Failed at once.', state: 'red' },
+        { k: 'Not baked at the deadline:', v: 'Failed, with reason `BakeNotFinished`.', state: 'red' },
       ] }),
     ].join('')
   },
   narrow: {
     w: 318, h: 276, body: [
-      band({ x: 0, y: 12, w: 6, h: 88, state: 'blue' }),
-      band({ x: 0, y: 100, w: 6, h: 160, state: 'yellow' }),
-      chipSvg({ x: 20, cy: 12, text: 'Deploying', state: 'blue', anchor: 'start' }),
-      text({ x: 30 + chipW('Deploying'), y: 16, t: 'deploy starts' }),
-      text({ x: 20, y: 44, t: 'checks reset to Pending' }),
-      chipSvg({ x: 20, cy: 100, text: 'InProgress', state: 'yellow', anchor: 'start' }),
-      text({ x: 30 + chipW('InProgress'), y: 104, t: 'every check Healthy' }),
-      chipSvg({ x: 20, cy: 260, text: 'Succeeded', state: 'green', anchor: 'start' }),
-      text({ x: 30 + chipW('Succeeded'), y: 264, t: '`bakeTime` passed' }),
-      // one measure column, two consecutive clocks: deployTimeout until the bake starts, then bakeTime.
-      dim({ x1: 12, x2: 100, y: 304, v: true }),
-      text({ x: 290, y: 70, t: 'deployTimeout: 15m', role: 'mono', anchor: 'end' }),
+      band({ x: 0, y: 12, w: 6, h: 88, state: 'gray' }),
+      band({ x: 0, y: 100, w: 6, h: 160, state: 'green' }),
+      chipSvg({ x: 20, cy: 12, text: 'Pending', state: 'gray', anchor: 'start' }),
+      text({ x: 30 + chipW('Pending'), y: 16, t: 'try starts' }),
+      text({ x: 20, y: 44, t: 'deadline: 15m from here' }),
+      chipSvg({ x: 20, cy: 100, text: 'Healthy', state: 'green', anchor: 'start' }),
+      text({ x: 30 + chipW('Healthy'), y: 104, t: '`healthySince`' }),
+      chipSvg({ x: 20, cy: 260, text: 'Baked', state: 'green', anchor: 'start' }),
+      text({ x: 30 + chipW('Baked'), y: 264, t: '10m healthy' }),
+      // one measure column: the wait for health, then bake.time from healthySince.
       dim({ x1: 100, x2: 260, y: 304, v: true }),
-      text({ x: 290, y: 184, t: 'bakeTime: 10m', role: 'mono', anchor: 'end' }),
+      text({ x: 290, y: 184, t: 'time: 10m', role: 'mono', anchor: 'end' }),
       dot(24, 171, 'red', 3.5),
-      text({ x: 36, y: 175, t: ['a check error', 'here or before:', 'Failed'] }),
+      text({ x: 36, y: 175, t: ['an error', 'here or before:', 'Failed'] }),
     ].join('')
   }
 };
@@ -674,8 +672,8 @@ figs['promote-waves'] = {
 // the architecture figure's; OpenKruise is an external system, so its steps are lagoon and the controller is mint.
 const cvStep = (x, y, w, title, sub, pct) => plate({ x, y, w, h: 100, kind: 'f', title, sub, mono: true }) + meter({ x: x + 14, y: y + 80, w: w - 28, pct });
 figs['canary-steps'] = {
-  title: 'OpenKruise moves traffic in steps; openkruise-controller unpauses a step once its test passed and its bake time ran',
-  desc: 'Step 1 sends 10% of traffic to one canary replica and pauses. openkruise-controller waits until the RolloutTest smoke-test for step 1 Succeeded, then until the step has stayed ready for step-1-bake-time, and unpauses it. Step 2 sends 50% to five replicas. OpenKruise completes the last step without pausing, and the rollout is Healthy with all traffic on the new version. A failed test or a passed ready-timeout leaves the step paused with Stalled=True.',
+  title: 'OpenKruise moves traffic in steps; openkruise-controller unpauses a step once its test passed and its step check baked',
+  desc: 'Step 1 sends 10% of traffic to one canary replica and pauses. openkruise-controller waits until the RolloutTest smoke-test for step 1 Succeeded and the RolloutStepCheck for step 1 has baked, and unpauses it. Step 2 sends 50% to five replicas. After the last step the rollout is Healthy with all traffic on the new version. A failed test or a step check that misses its timeout leaves the step paused with Stalled=True. A step with no test and no step check stays paused until a person continues it.',
   wide: {
     w: 632, h: 296, body: [
       cvStep(0, 0, 180, 'Step 1', ['replicas: 1', 'traffic: 10%'], 10),
@@ -685,12 +683,12 @@ figs['canary-steps'] = {
       // the wire returns to Step 1; OpenKruise then moves on to Step 2.
       edge([[180, 40], [223, 40]]),
       edge([[406, 40], [449, 40]]),
-      plate({ x: 40, y: 132, w: 330, h: 72, kind: 'k', key: true, title: 'openkruise-controller', sub: ['RolloutTest smoke-test Succeeded,', 'then ready for `step-1-bake-time`'] }),
+      plate({ x: 40, y: 132, w: 330, h: 72, kind: 'k', key: true, title: 'openkruise-controller', sub: ['RolloutTest smoke-test Succeeded,', 'RolloutStepCheck step 1 baked'] }),
       edge([[60, 100], [60, 129]], { label: { x: 68, y: 120, t: 'paused' } }),
       edge([[150, 132], [150, 103]], { kind: 'act', label: { x: 158, y: 120, t: 'unpauses' } }),
       notes({ x: 0, y: 228, w: 632, items: [
-        { k: 'The test fails, or `step-1-ready-timeout` passes:', v: 'the step stays paused, `Stalled=True`.', state: 'red' },
-        { k: 'The last step:', v: 'OpenKruise completes it without pausing, so its tests never run.', state: 'gray' },
+        { k: 'The test fails, or the check misses its timeout:', v: 'the step stays paused, `Stalled=True`.', state: 'red' },
+        { k: 'A step with no test and no step check:', v: 'stays paused until a person continues it.', state: 'gray' },
       ] }),
     ].join('')
   },
@@ -698,7 +696,7 @@ figs['canary-steps'] = {
     w: 318, h: 416, body: [
       cvStep(0, 0, 150, 'Step 1', ['replicas: 1', 'traffic: 10%'], 10),
       cvStep(168, 0, 150, 'Step 2', ['replicas: 5', 'traffic: 50%'], 50),
-      plate({ x: 0, y: 132, w: 290, h: 72, kind: 'k', key: true, title: 'openkruise-controller', sub: ['RolloutTest smoke-test Succeeded,', 'then ready for `step-1-bake-time`'] }),
+      plate({ x: 0, y: 132, w: 290, h: 72, kind: 'k', key: true, title: 'openkruise-controller', sub: ['RolloutTest smoke-test Succeeded,', 'RolloutStepCheck step 1 baked'] }),
       edge([[40, 100], [40, 129]], { label: { x: 48, y: 120, t: 'paused' } }),
       edge([[150, 40], [165, 40]]),
       edge([[110, 132], [110, 103]], { kind: 'act', label: { x: 118, y: 120, t: 'unpauses' } }),
@@ -706,7 +704,7 @@ figs['canary-steps'] = {
       cvStep(0, 236, 318, 'After the last step', ['phase: Healthy', 'all traffic'], 100),
       notes({ x: 0, y: 360, w: 318, items: [
         { k: 'Test fails or times out:', v: 'stays paused.', state: 'red' },
-        { k: 'Last step:', v: 'never pauses.', state: 'gray' },
+        { k: 'No test, no check:', v: 'stays paused.', state: 'gray' },
       ] }),
     ].join('')
   }

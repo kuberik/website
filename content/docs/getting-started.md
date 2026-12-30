@@ -85,20 +85,24 @@ Its `READY` column reads `False` until CI has pushed the first tag; that is expe
 
 ### Create the Rollout
 
-The `Rollout` reads releases from the `OCIReleaseSource` and decides which one to deploy. The [`HealthCheck`](/docs/gates/health-checks/) follows the Flux Kustomization you create in the next step, and the Rollout selects it, so a deploy succeeds only after Flux has applied it and it stayed healthy for the bake time. Both resources are identical in the two modes.
+The `Rollout` reads releases from the `OCIReleaseSource` and decides which one to deploy. The [`ResourceHealthCheck`](/docs/gates/health-checks/) follows the Flux Kustomization you create in the next step, and the Rollout selects it, so a deploy succeeds only after Flux has applied it and it stayed healthy for the bake time. Both resources are identical in the two modes.
 
 ```yaml {filename="rollout.yaml"}
 apiVersion: kuberik.com/v1alpha1
-kind: HealthCheck
+kind: ResourceHealthCheck
 metadata:
   name: hello-world
   namespace: hello-world
   labels:
     app: hello-world
-  annotations:
-    healthcheck.kuberik.com/kustomization: "hello-world"
 spec:
-  class: kustomization
+  target:
+    appliedBy:
+      kind: Kustomization
+      name: hello-world
+  bake:
+    time: 5m       # healthy this long
+    timeout: 15m   # deadline from the start
 ---
 apiVersion: kuberik.com/v1alpha1
 kind: Rollout
@@ -109,15 +113,13 @@ spec:
   releaseSourceRef:
     kind: OCIReleaseSource
     name: hello-world
-  bakeTime: 5m  # healthy this long
-  deployTimeout: 10m
   healthCheckSelector:
     selector:
       matchLabels:
         app: hello-world
 ```
 
-`deployTimeout` fails a deploy whose health checks are not healthy within 10 minutes; without it, a bad build waits in `Deploying` forever and holds every newer release. Without a health check, the bake starts as soon as Kuberik writes the tag, so the deploy succeeds `bakeTime` later whether or not Flux applied anything. See [Verify with Health Checks](/docs/gates/health-checks/) for the other checks.
+`timeout` fails a deploy whose check has not baked 15 minutes after it started; without it, a build that never turns healthy waits in `Deploying` and holds every newer release. Without a health check, the deploy succeeds as soon as Kuberik writes the tag, whether or not Flux applied anything. See [Set a Bake Time](/docs/gates/bake/) for the rule and [Verify with Health Checks](/docs/gates/health-checks/) for the other checks.
 
 ```bash {filename="Terminal"}
 kubectl apply -f rollout.yaml

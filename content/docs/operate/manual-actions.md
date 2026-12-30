@@ -116,7 +116,7 @@ Gates and the unhealthy health-check hold still apply. Its history message reads
 
 ## Retry a failed bake
 
-Set `rollout.kuberik.com/retry` (any value) to bake the same build again. If the latest bake status is `Failed`, the controller resets it to `Deploying` and records `lastRetryTimestamp`: health-check errors from before the retry no longer count and [`deployTimeout`](/docs/gates/health-checks/#select-health-checks-from-the-rollout) starts again. It removes the annotation either way.
+Set `rollout.kuberik.com/retry` (any value) to bake the same build again. If the latest bake status is `Failed`, the controller resets it to `Deploying`, records `lastRetryTimestamp` and raises `attempt` by one: health-check errors from before the retry no longer count, and every check's bake time and [timeout](/docs/gates/bake/#retry-a-failed-deploy) count again from the retry. It removes the annotation either way.
 
 ```bash {filename="Terminal"}
 kubectl -n hello-world annotate rollout hello-world --overwrite rollout.kuberik.com/retry=true
@@ -135,7 +135,7 @@ kubectl -n hello-world get rollout hello-world \
   -o jsonpath='{.status.history[0].version.tag} {.status.history[0].message} {.status.history[0].bakeStatus}{"\n"}'
 ```
 
-A deploy that follows a failed or cancelled bake, or a hand deploy made while a health check is `Unhealthy`, runs with `BakeFailureDisabled=True`: health-check errors and `deployTimeout` do not fail it ([When a bake fails](/docs/concepts/rollouts/#when-a-bake-fails)).
+A deploy that follows a failed or cancelled bake, or a hand deploy made while a health check is `Unhealthy`, runs with `BakeFailureDisabled=True`: health-check errors and timeouts do not fail it ([When a bake fails](/docs/concepts/rollouts/#when-a-bake-fails)).
 
 ## Next steps
 

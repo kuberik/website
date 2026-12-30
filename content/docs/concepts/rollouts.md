@@ -26,8 +26,6 @@ spec:
     kind: OCIReleaseSource
     name: hello-world
   versionHistoryLimit: 5
-  deployTimeout: 10m  # healthy within 10m
-  bakeTime: 15m
   healthCheckSelector:
     selector:
       matchLabels:
@@ -39,9 +37,9 @@ spec:
 | `releaseSourceRef` | The release source that provides new versions, in the Rollout's namespace: `kind` (`OCIReleaseSource`, the default, or `HTTPReleaseSource`) and `name`. |
 | `releasesImagePolicy` | Deprecated and ignored. Use `releaseSourceRef`. |
 | `versionHistoryLimit` | How many past deployments to keep in `status.history` (default `10`). |
-| `bakeTime` | How long the build must stay free of health-check errors once the bake starts (e.g., `5m`, `1h`). |
-| `deployTimeout` | How long to wait for the health checks to become healthy after a deploy. When it passes before the bake starts, the deploy fails. Unset means wait indefinitely. |
-| `healthCheckSelector` | Label selector (and optional namespace selector) for the [HealthCheck](/docs/gates/health-checks/) resources to evaluate. |
+| `bakeTime` | Deprecated. Use [`bake.time` on the health check](/docs/gates/bake/). It keeps working as the bake time of every selected health check that sets no `bake` of its own. |
+| `deployTimeout` | Deprecated. Use [`bake.timeout` on the health check](/docs/gates/bake/#set-the-timeout). It keeps working for every selected health check that sets no `bake` of its own: such a check must have baked `bakeTime` plus `deployTimeout` after the deploy started. |
+| `healthCheckSelector` | Label selector (and optional namespace selector) for the [HealthCheck](/docs/gates/health-checks/) resources to evaluate. Each check carries its own [bake time and timeout](/docs/gates/bake/). |
 | `wantedVersion` | Pins the Rollout to one tag: it deploys that tag and nothing else until you clear the field. See [Operate with kubectl](/docs/operate/manual-actions/#pin-a-version). |
 
 ## Rollout status
@@ -71,16 +69,18 @@ Automatic deploys also wait while any selected health check reports `Unhealthy`.
 
 ## How a deploy is verified
 
-After a deploy, the history entry starts in `Deploying`. The bake starts (`InProgress`) once every selected health check is `Healthy` and has changed state since the deploy, so a check that was healthy before the deploy does not count until it reports on the new build. The deploy:
+After a deploy, the history entry starts in `Deploying`, and turns `InProgress` when the first selected health check is healthy and starts to bake. Only what a check reports after the deploy started counts, so a check that was healthy before the deploy does not count until it reports on the new build. Each check [bakes on its own clock](/docs/gates/bake/): it has baked when it has reported no error since the deploy started, is healthy now, and has been healthy for its bake time. The deploy:
 
-- succeeds when the bake clock has run for `bakeTime` with no error and every check is `Healthy`; the clock stops while any check is not `Healthy`;
-- fails when a health check reports an error at any point after the deploy, before or during the bake;
-- fails when `deployTimeout` passes before the bake starts, or while the bake clock is stopped;
+- succeeds when every selected check has baked;
+- fails when a health check reports an error at any point after the deploy started;
+- fails when a check has not baked at its timeout;
 - is cancelled when a deploy you start by hand replaces it.
 
-{{< fig id="rollout-bake" caption="The bake status of the newest deploy: health starts the bake, bakeTime ends it, any HealthCheck error fails it." >}}
+A retry starts the same rules again for the same build, and `history[0].attempt` counts the tries.
 
-A Rollout with no `bakeTime`, `deployTimeout` or `healthCheckSelector` marks each deploy `Succeeded` straight away.
+{{< fig id="rollout-bake" caption="The bake status of the newest deploy: health starts the bake, the checks' bake times end it, any HealthCheck error fails it." >}}
+
+A Rollout that selects no health checks marks each deploy `Succeeded` straight away, or after the deprecated `bakeTime` if it is set.
 
 ## When a bake fails
 
@@ -88,14 +88,14 @@ When a bake fails, the Rollout sets `Ready=False`, and automatic deploys skip th
 
 ![Part of the Change version dialog deploying the held build 4.45.0-45 of checkout-api to production: the rule it would override, After staging, the four commits to deploy, the Pin build switch, a required reason, the typed confirmation and the Deploy button](/images/docs/dashboard/change-version.png)
 
-When a deploy starts, the Rollout sets the `BakeFailureDisabled` condition for it. The condition is `True`, and health-check errors and `deployTimeout` do not fail that deploy, in two cases:
+When a deploy starts, the Rollout sets the `BakeFailureDisabled` condition for it. The condition is `True`, and health-check errors and timeouts do not fail that deploy, in two cases:
 
 | Reason | When |
 |--------|------|
 | `PreviousBakeFailed` | The previous deploy did not end with a successful bake: it failed, or this deploy cancelled its bake. |
 | `DeployedWithUnhealthyHealthChecks` | A deploy you started by hand began while a selected health check was `Unhealthy`. |
 
-The bake still has to start: it starts the first time every check is `Healthy` after the deploy, and the deploy succeeds `bakeTime` later. Errors during that window do not fail it, so a recovery deploy is not verified the way a normal one is. If the checks never turn healthy, it stays in `Deploying` and the next build has to be deployed by hand. The condition holds until the next deploy starts.
+Every check still has to bake: after an error, a check's bake time counts again from the error. Errors do not fail the deploy, so a recovery deploy is not verified the way a normal one is. If the checks never turn healthy, it stays in `Deploying` and the next build has to be deployed by hand. The condition holds until the next deploy starts.
 
 ## Related
 
